@@ -24,27 +24,36 @@ internal class LibraryRefreshScanner(
 
     suspend fun refreshAllLinkedFolders(
         rootScanner: RootDirectoryScanner,
-        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> },
+        forceFullRescan: Boolean = false,
+        priorChangedCount: Int = 0
     ): List<Novel> = withContext(Dispatchers.IO) {
-        val initialDb = LibraryStateManager.dbMutex.withLock { LibraryStateManager.loadDatabaseLocked(roomDelegate) }
-        val activeNovels = initialDb.novels.filter { !it.isArchived }
+        val initialNovels = LibraryStateManager.dbMutex.withLock {
+            LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
+            }
+        }
+        val activeNovels = initialNovels.filter { !it.isArchived }
 
         val distinctRootUris = activeNovels
             .filter { !it.isWebNovel && it.rootTreeUri.isNotBlank() }
             .map { it.rootTreeUri }
             .distinct()
 
-        AppLogger.i(TAG, "Refreshing linked folders. Found ${distinctRootUris.size} root folders to re-scan: $distinctRootUris")
+        AppLogger.i(TAG, "Refreshing linked folders (forceFullRescan=$forceFullRescan). Found ${distinctRootUris.size} root folders to check: $distinctRootUris")
 
+        var totalChangedCount = priorChangedCount
         for (rootUriStr in distinctRootUris) {
             try {
                 AppLogger.d(TAG, "Re-scanning root directory: $rootUriStr")
-                if (rootUriStr.startsWith("content://")) {
+                val (_, changed) = if (rootUriStr.startsWith("content://")) {
                     val uri = Uri.parse(rootUriStr)
-                    rootScanner.scanRootDirectoryInternal(rootUriStr, uri, onProgress)
+                    rootScanner.scanRootDirectoryWithDelta(rootUriStr, uri, onProgress, forceFullRescan)
                 } else {
-                    rootScanner.scanRootDirectoryInternal(rootUriStr, null, onProgress)
+                    rootScanner.scanRootDirectoryWithDelta(rootUriStr, null, onProgress, forceFullRescan)
                 }
+                totalChangedCount += changed
             } catch (e: SecurityException) {
                 AppLogger.w(TAG, "Permission denied re-scanning root directory $rootUriStr during refresh: ${e.message}", e)
             } catch (e: Exception) {
@@ -52,19 +61,28 @@ internal class LibraryRefreshScanner(
             }
         }
 
-        // Reload DB after directory scans so any newly discovered folders/novels are present
-        val reloadedDb = LibraryStateManager.dbMutex.withLock { LibraryStateManager.loadDatabaseLocked(roomDelegate) }
-        val refreshedActiveNovels = reloadedDb.novels.filter { !it.isArchived }
-        val archivedNovels = reloadedDb.novels.filter { it.isArchived }
+        // Read updated novel metadata only after directory scans
+        val reloadedNovels = LibraryStateManager.dbMutex.withLock {
+            LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
+            }
+        }
+        val refreshedActiveNovels = reloadedNovels.filter { !it.isArchived }
 
         // For any novels not covered by the distinct root scans (e.g. rootTreeUri is blank), do per-novel scan
         val novelsToRefresh = refreshedActiveNovels.filter { it.rootTreeUri !in distinctRootUris && !it.isWebNovel }
 
         if (novelsToRefresh.isEmpty()) {
-            AppLogger.i(TAG, "Refresh complete across all linked root folders. Total active novels: ${refreshedActiveNovels.size}")
-            LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryRefreshed)
+            AppLogger.i(TAG, "Refresh complete across all linked root folders. Active=${refreshedActiveNovels.size}, changed=$totalChangedCount")
+            if (totalChangedCount > 0 || forceFullRescan) {
+                LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryRefreshed)
+            }
             return@withContext refreshedActiveNovels
         }
+
+        val reloadedDb = LibraryStateManager.dbMutex.withLock { LibraryStateManager.loadDatabaseLocked(roomDelegate) }
+        val archivedNovels = reloadedDb.novels.filter { it.isArchived }
 
         val debouncer = ProgressDebouncer(intervalMs = 80L, onProgress = onProgress)
         var totalFilesToScan = 0
@@ -202,6 +220,7 @@ internal class LibraryRefreshScanner(
                 )
                 updatedNovels.add(refreshedNovel)
                 updatedChapters[novel.id] = newChaps
+                totalChangedCount++
             } else {
                 updatedNovels.add(novel)
             }
@@ -209,12 +228,14 @@ internal class LibraryRefreshScanner(
 
         val deduplicatedNovels = LibraryStateManager.dbMutex.withLock {
             val deduplicated = NovelDeduplicator.deduplicateNovels(updatedNovels + archivedNovels, updatedChapters)
-            val finalDb = reloadedDb.copy(
-                novels = deduplicated,
-                chapters = updatedChapters
-            )
-            LibraryStateManager.saveDatabaseLocked(roomDelegate, finalDb)
-            LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryRefreshed)
+            if (totalChangedCount > 0 || forceFullRescan) {
+                val finalDb = reloadedDb.copy(
+                    novels = deduplicated,
+                    chapters = updatedChapters
+                )
+                LibraryStateManager.saveDatabaseLocked(roomDelegate, finalDb)
+                LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryRefreshed)
+            }
             deduplicated.filter { !it.isArchived }
         }
         debouncer.report(totalFilesToScan, totalFilesToScan, "Refresh complete!")
@@ -224,10 +245,16 @@ internal class LibraryRefreshScanner(
     suspend fun refreshEntireLibrary(
         rootScanner: RootDirectoryScanner,
         webDownloader: WebNovelDownloadHandler,
-        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> },
+        forceFullRescan: Boolean = false
     ): List<Novel> = withContext(Dispatchers.IO) {
-        AppLogger.i(TAG, "Refreshing entire library including linked folders and download directories...")
-        webDownloader.scanDownloadedWebNovels()
-        refreshAllLinkedFolders(rootScanner, onProgress)
+        AppLogger.i(TAG, "Refreshing entire library (forceFullRescan=$forceFullRescan)...")
+        val (_, webChanged) = webDownloader.scanDownloadedWebNovelsWithDelta(forceFullRescan)
+        refreshAllLinkedFolders(
+            rootScanner = rootScanner,
+            onProgress = onProgress,
+            forceFullRescan = forceFullRescan,
+            priorChangedCount = webChanged
+        )
     }
 }

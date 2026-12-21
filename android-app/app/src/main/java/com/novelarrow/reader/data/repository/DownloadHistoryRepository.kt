@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.core.util.AtomicFile
 import com.novelarrow.reader.data.model.DownloadHistoryEntry
 import com.novelarrow.reader.util.AppLogger
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -54,14 +57,33 @@ class DownloadHistoryRepository(private val context: Context) {
     val downloadHistoryFlow: StateFlow<List<DownloadHistoryEntry>>
 
     init {
-        val initialEntries = loadHistorySync()
-        synchronized(DownloadHistoryRepository::class.java) {
+        val shouldLoadFromDisk = synchronized(DownloadHistoryRepository::class.java) {
             if (sharedHistoryFlow == null) {
-                sharedHistoryFlow = MutableStateFlow(initialEntries)
+                sharedHistoryFlow = MutableStateFlow(emptyList())
+                true
+            } else {
+                false
             }
         }
         _historyFlow = sharedHistoryFlow!!
         downloadHistoryFlow = _historyFlow.asStateFlow()
+
+        if (shouldLoadFromDisk) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                try {
+                    repoMutex.withLock {
+                        if (_historyFlow.value.isEmpty()) {
+                            val loaded = loadHistorySync()
+                            if (loaded.isNotEmpty()) {
+                                _historyFlow.value = loaded
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Failed to populate download history asynchronously: ${e.message}", e)
+                }
+            }
+        }
     }
 
     private fun loadHistorySync(): List<DownloadHistoryEntry> {

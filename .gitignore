@@ -13,3 +13,13 @@ android-app/app/build/
 android-app/local.properties
 android-app/.kotlin/
 .agents/
+
+# ICM secrets & Python cache
+icm/tools/tg_config.json
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.log
+.vscode/

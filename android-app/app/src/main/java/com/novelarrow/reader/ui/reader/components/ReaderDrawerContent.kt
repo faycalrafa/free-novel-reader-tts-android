@@ -123,7 +123,8 @@ fun LibraryDrawerContent(
     onOpenAudioStudio: () -> Unit = {},
     onOpenArchive: () -> Unit = {},
     onArchiveNovel: (Novel) -> Unit = {},
-    onCloseDrawer: () -> Unit
+    onCloseDrawer: () -> Unit,
+    isDrawerOpen: Boolean = true
 ) {
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -143,7 +144,12 @@ fun LibraryDrawerContent(
         activeActionNovelId = null
         activeActionChapterId = null
         if (selectedTab == 1 && activeChapterIndex in chapters.indices) {
-            chapterListState.animateScrollToItem((activeChapterIndex - 2).coerceAtLeast(0))
+            val target = (activeChapterIndex - 2).coerceAtLeast(0)
+            if (kotlin.math.abs(chapterListState.firstVisibleItemIndex - target) > 20) {
+                chapterListState.scrollToItem(target)
+            } else {
+                chapterListState.animateScrollToItem(target)
+            }
         }
     }
 
@@ -239,6 +245,7 @@ fun LibraryDrawerContent(
                     chapterToDelete = it
                 },
                 onMoveChapter = onMoveChapter,
+                isDrawerOpen = isDrawerOpen,
                 modifier = Modifier.weight(1f)
             )
         }

@@ -60,4 +60,16 @@ interface ChapterDao {
 
     @Query("SELECT COUNT(*) FROM chapters WHERE novelId = :novelId")
     suspend fun getChapterCount(novelId: String): Int
+
+    @Query("DELETE FROM chapters WHERE id IN (:chapterIds)")
+    suspend fun deleteChaptersByIds(chapterIds: List<String>)
+
+    @Query("UPDATE chapters SET orderIndex = :orderIndex WHERE id = :chapterId")
+    suspend fun updateOrderIndex(chapterId: String, orderIndex: Int)
+
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId ORDER BY orderIndex ASC LIMIT :limit OFFSET :offset")
+    suspend fun getChaptersRangeForNovel(novelId: String, offset: Int, limit: Int): List<ChapterEntity>
+
+    @Query("SELECT * FROM chapters WHERE title LIKE '%' || :query || '%' ORDER BY orderIndex ASC LIMIT :limit")
+    suspend fun searchChaptersByTitle(query: String, limit: Int = 40): List<ChapterEntity>
 }

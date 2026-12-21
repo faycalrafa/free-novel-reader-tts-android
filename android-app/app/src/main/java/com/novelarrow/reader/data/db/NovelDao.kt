@@ -63,4 +63,16 @@ interface NovelDao {
 
     @Query("SELECT COUNT(*) FROM novels")
     suspend fun getNovelCount(): Int
+
+    @Query("UPDATE novels SET dirSignature = :signature WHERE id = :novelId")
+    suspend fun updateDirSignature(novelId: String, signature: String)
+
+    @Query("UPDATE novels SET lastUpdated = :timestamp WHERE id = :novelId")
+    suspend fun updateLastUpdated(novelId: String, timestamp: Long = System.currentTimeMillis())
+
+    @Query("SELECT * FROM novels WHERE isArchived = 0 ORDER BY lastUpdated DESC")
+    suspend fun getActiveNovelsOrdered(): List<NovelEntity>
+
+    @Query("SELECT * FROM novels WHERE isArchived = 0 AND title LIKE '%' || :query || '%' ORDER BY lastUpdated DESC LIMIT :limit")
+    suspend fun searchNovelsByTitle(query: String, limit: Int = 25): List<NovelEntity>
 }

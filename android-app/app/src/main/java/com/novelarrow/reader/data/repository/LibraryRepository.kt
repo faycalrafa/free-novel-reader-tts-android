@@ -16,6 +16,13 @@ import java.util.Locale
 sealed class LibraryUpdateEvent {
     data class ChapterDownloaded(val novelTitle: String, val chapterTitle: String) : LibraryUpdateEvent()
     data class BatchCommitted(val novelTitle: String) : LibraryUpdateEvent()
+    data class ProgressUpdated(
+        val novelId: String,
+        val chapterIndex: Int,
+        val chapterId: String?,
+        val paragraphIndex: Int,
+        val isCompleted: Boolean
+    ) : LibraryUpdateEvent()
     object LibraryRefreshed : LibraryUpdateEvent()
     object LibraryChanged : LibraryUpdateEvent()
 }
@@ -100,26 +107,31 @@ class LibraryRepository(private val context: Context) {
 
     suspend fun getNovels(includeArchived: Boolean = false): List<Novel> = withContext(Dispatchers.IO) {
         LibraryStateManager.dbMutex.withLock {
-            val currentDb = LibraryStateManager.loadDatabaseLocked(roomDelegate)
-            val deduplicated = deduplicateNovels(currentDb.novels, currentDb.chapters)
-            if (deduplicated.size != currentDb.novels.size) {
-                LibraryStateManager.saveDatabaseLocked(roomDelegate, currentDb.copy(novels = deduplicated))
+            val novels = LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
             }
-            if (includeArchived) deduplicated else deduplicated.filter { !it.isArchived }
+            if (includeArchived) novels else novels.filter { !it.isArchived }
         }
     }
 
     suspend fun getNovel(novelId: String): Novel? = withContext(Dispatchers.IO) {
         LibraryStateManager.dbMutex.withLock {
-            LibraryStateManager.loadDatabaseLocked(roomDelegate).novels.find { it.id == novelId }
+            val novels = LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
+            }
+            novels.find { it.id == novelId }
         }
     }
 
     suspend fun getArchivedNovels(): List<Novel> = withContext(Dispatchers.IO) {
         LibraryStateManager.dbMutex.withLock {
-            val currentDb = LibraryStateManager.loadDatabaseLocked(roomDelegate)
-            val deduplicated = deduplicateNovels(currentDb.novels, currentDb.chapters)
-            deduplicated.filter { it.isArchived }
+            val novels = LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
+            }
+            novels.filter { it.isArchived }
         }
     }
 
@@ -176,22 +188,49 @@ class LibraryRepository(private val context: Context) {
     }
 
     suspend fun getChapters(novelId: String): List<Chapter> = withContext(Dispatchers.IO) {
+        LibraryStateManager.chaptersCache[novelId]?.let { return@withContext it }
         LibraryStateManager.dbMutex.withLock {
-            val raw = LibraryStateManager.loadDatabaseLocked(roomDelegate).chapters[novelId] ?: emptyList()
-            deduplicateChapters(raw)
+            LibraryStateManager.chaptersCache[novelId]?.let { return@withLock it }
+            val loaded = roomDelegate.loadChaptersForNovel(novelId)
+            LibraryStateManager.chaptersCache[novelId] = loaded
+            loaded
         }
+    }
+
+    suspend fun getChaptersRange(novelId: String, offset: Int, limit: Int): List<Chapter> = withContext(Dispatchers.IO) {
+        if (limit <= 0 || offset < 0) return@withContext emptyList()
+        roomDelegate.getChaptersRangeForNovel(novelId, offset, limit)
+    }
+
+    suspend fun searchNovels(query: String): List<Novel> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        roomDelegate.searchNovelsByTitle(query.trim())
+    }
+
+    suspend fun searchChapters(query: String): List<Chapter> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        roomDelegate.searchChaptersByTitle(query.trim())
     }
 
     suspend fun getLastActiveNovelId(): String? = withContext(Dispatchers.IO) {
         LibraryStateManager.dbMutex.withLock {
-            LibraryStateManager.loadDatabaseLocked(roomDelegate).lastActiveNovelId
+            if (LibraryStateManager.lastActiveLoaded) {
+                LibraryStateManager.lastActiveNovelIdCache
+            } else {
+                roomDelegate.loadLastActiveNovelId().also {
+                    LibraryStateManager.lastActiveNovelIdCache = it
+                    LibraryStateManager.lastActiveLoaded = true
+                }
+            }
         }
     }
 
     suspend fun setLastActiveNovelId(novelId: String?) = withContext(Dispatchers.IO) {
         LibraryStateManager.dbMutex.withLock {
-            val current = LibraryStateManager.loadDatabaseLocked(roomDelegate)
-            LibraryStateManager.saveDatabaseLocked(roomDelegate, current.copy(lastActiveNovelId = novelId))
+            roomDelegate.saveLastActiveNovelId(novelId)
+            LibraryStateManager.lastActiveNovelIdCache = novelId
+            LibraryStateManager.lastActiveLoaded = true
+            LibraryStateManager.cachedDb = LibraryStateManager.cachedDb?.copy(lastActiveNovelId = novelId)
         }
     }
 
@@ -213,7 +252,9 @@ class LibraryRepository(private val context: Context) {
 
     suspend fun commitBatch(novelTitle: String? = null) = webDownloader.commitBatch(novelTitle)
 
-    suspend fun scanDownloadedWebNovels(): List<Novel> = webDownloader.scanDownloadedWebNovels()
+    suspend fun scanDownloadedWebNovels(
+        forceFullRescan: Boolean = false
+    ): List<Novel> = webDownloader.scanDownloadedWebNovels(forceFullRescan)
 
     suspend fun createAndLoadSampleNovel(): Novel = webDownloader.createAndLoadSampleNovel()
 
@@ -228,12 +269,23 @@ class LibraryRepository(private val context: Context) {
     ): List<Novel> = rootScanner.scanRootDirectoryInternal(folderPath, null, onProgress)
 
     suspend fun refreshAllLinkedFolders(
+        forceFullRescan: Boolean = false,
         onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> }
-    ): List<Novel> = refreshScanner.refreshAllLinkedFolders(rootScanner, onProgress)
+    ): List<Novel> = refreshScanner.refreshAllLinkedFolders(
+        rootScanner = rootScanner,
+        onProgress = onProgress,
+        forceFullRescan = forceFullRescan
+    )
 
     suspend fun refreshEntireLibrary(
+        forceFullRescan: Boolean = false,
         onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> }
-    ): List<Novel> = refreshScanner.refreshEntireLibrary(rootScanner, webDownloader, onProgress)
+    ): List<Novel> = refreshScanner.refreshEntireLibrary(
+        rootScanner = rootScanner,
+        webDownloader = webDownloader,
+        onProgress = onProgress,
+        forceFullRescan = forceFullRescan
+    )
 
     suspend fun deleteChapter(
         novelId: String,

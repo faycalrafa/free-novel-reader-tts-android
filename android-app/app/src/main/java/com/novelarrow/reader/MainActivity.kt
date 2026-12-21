@@ -350,7 +350,8 @@ class MainActivity : ComponentActivity() {
                                         scope.launch { drawerState.close() }
                                     },
                                     onArchiveNovel = { novel -> viewModel.archiveNovel(novel) },
-                                    onCloseDrawer = { scope.launch { drawerState.close() } }
+                                    onCloseDrawer = { scope.launch { drawerState.close() } },
+                                    isDrawerOpen = drawerState.isOpen
                                 )
                             }
                         }

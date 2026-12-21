@@ -245,7 +245,7 @@ class ReaderNovelOperationsDelegate(
                     scanCurrentItem = "Discovering library files..."
                 )
             }
-            val novels = libraryRepository.refreshEntireLibrary { current, total, name ->
+            val novels = libraryRepository.refreshEntireLibrary(forceFullRescan = true) { current, total, name ->
                 val progress = if (total > 0) current.toFloat() / total.toFloat() else 0f
                 uiState.update {
                     it.copy(

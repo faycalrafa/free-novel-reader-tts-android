@@ -9,9 +9,6 @@ import com.novelarrow.reader.data.db.toEntity
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.util.AppLogger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -94,13 +91,11 @@ internal class LibraryRoomDelegate(private val context: Context) {
             }
 
             try {
-                CoroutineScope(Dispatchers.IO).launch {
-                    com.novelarrow.reader.data.backup.BackupRestoreManager.saveLibraryBackup(
-                        context,
-                        db.novels,
-                        db.lastActiveNovelId
-                    )
-                }
+                BackgroundPersistenceQueue.enqueueLibraryBackup(
+                    context = context.applicationContext ?: context,
+                    novels = db.novels,
+                    lastActiveNovelId = db.lastActiveNovelId
+                )
             } catch (e: Exception) {
                 AppLogger.w(TAG, "Error initiating library backup: ${e.message}", e)
             }
@@ -185,6 +180,134 @@ internal class LibraryRoomDelegate(private val context: Context) {
         } catch (e: Exception) {
             AppLogger.w(TAG, "Error directly getting chapters for $novelId from Room: ${e.message}", e)
             emptyList()
+        }
+    }
+
+    suspend fun loadNovelsOnly(): List<Novel> {
+        return try {
+            DatabaseMigrator.ingestLegacyJsonIfNeeded(context, database)
+            novelDao.getAllNovels().map { it.toDomain() }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error loading novels from Room database: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    suspend fun loadChaptersForNovel(novelId: String): List<Chapter> {
+        return try {
+            chapterDao.getChaptersForNovel(novelId).map { it.toDomain() }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error loading chapters for $novelId from Room database: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    suspend fun getChaptersRangeForNovel(novelId: String, offset: Int, limit: Int): List<Chapter> {
+        return try {
+            chapterDao.getChaptersRangeForNovel(novelId, offset, limit).map { it.toDomain() }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error loading chapter range for $novelId from Room: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    suspend fun searchNovelsByTitle(query: String, limit: Int = 25): List<Novel> {
+        return try {
+            novelDao.searchNovelsByTitle(query, limit).map { it.toDomain() }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error searching novels for '$query': ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    suspend fun searchChaptersByTitle(query: String, limit: Int = 40): List<Chapter> {
+        return try {
+            chapterDao.searchChaptersByTitle(query, limit).map { it.toDomain() }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error searching chapters for '$query': ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    suspend fun loadLastActiveNovelId(): String? {
+        return try {
+            appMetaDao.getMeta("lastActiveNovelId")
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error loading lastActiveNovelId from Room: ${e.message}", e)
+            null
+        }
+    }
+
+    suspend fun saveLastActiveNovelId(novelId: String?) {
+        try {
+            if (novelId != null) {
+                appMetaDao.setMeta(AppMetaEntity("lastActiveNovelId", novelId))
+            } else {
+                appMetaDao.deleteMeta("lastActiveNovelId")
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error saving lastActiveNovelId to Room: ${e.message}", e)
+        }
+    }
+
+    suspend fun updateChapterCompleted(
+        chapterId: String,
+        isCompleted: Boolean,
+        novelId: String,
+        completedCount: Int,
+        timestamp: Long
+    ) {
+        try {
+            database.withTransaction {
+                chapterDao.setChapterCompleted(chapterId, isCompleted)
+                val existing = novelDao.getNovelById(novelId)
+                if (existing != null) {
+                    novelDao.updateReadingProgress(
+                        novelId = novelId,
+                        chapterIndex = existing.currentChapterIndex,
+                        chapterId = existing.currentChapterId,
+                        completedCount = completedCount,
+                        timestamp = timestamp
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error updating chapter completion for $chapterId: ${e.message}", e)
+        }
+    }
+
+    suspend fun updateNovelMeta(novel: Novel) {
+        try {
+            novelDao.insertNovel(novel.toEntity())
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error updating novel metadata for ${novel.id}: ${e.message}", e)
+        }
+    }
+
+    suspend fun saveNovelWithChaptersDiffed(novel: Novel, chapters: List<Chapter>) {
+        try {
+            database.withTransaction {
+                novelDao.insertNovel(novel.toEntity())
+                val existingEntities = chapterDao.getChaptersForNovel(novel.id)
+                val existingById = existingEntities.associateBy { it.id }
+                val currentIds = chapters.map { it.id }.toSet()
+
+                val removedIds = existingEntities
+                    .filter { it.id !in currentIds }
+                    .map { it.id }
+                removedIds.chunked(500).forEach { chunk ->
+                    chapterDao.deleteChaptersByIds(chunk)
+                }
+
+                val changedEntities = chapters
+                    .map { it.toEntity() }
+                    .filter { existingById[it.id] != it }
+                changedEntities.chunked(500).forEach { chunk ->
+                    chapterDao.insertChapters(chunk)
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error saving diffed novel ${novel.id} with chapters: ${e.message}", e)
         }
     }
 }

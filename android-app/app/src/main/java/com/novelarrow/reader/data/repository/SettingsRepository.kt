@@ -87,8 +87,12 @@ class SettingsRepository(private val context: Context) {
 
         synchronized(SettingsRepository::class.java) {
             if (!sharedSettingsFlows.containsKey(cacheKey) || !sharedBrowserFlows.containsKey(cacheKey)) {
-                val backup = SettingsBackupDelegate.restoreBackupFromNovelReaderRoots(context, json)
                 val isFirstInstall = !settingsFile.exists() && !browserSettingsFile.exists() && !sharedTtsFile.exists()
+                val backup = if (isFirstInstall) {
+                    SettingsBackupDelegate.restoreBackupFromNovelReaderRoots(context, json)
+                } else {
+                    null
+                }
                 val shouldRestoreBackup = isFirstInstall && backup != null
 
                 val loadedReader = if (backup != null && isFirstInstall) {

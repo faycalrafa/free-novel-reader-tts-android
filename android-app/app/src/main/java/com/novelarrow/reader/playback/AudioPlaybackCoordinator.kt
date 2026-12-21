@@ -327,6 +327,7 @@ object AudioPlaybackCoordinator {
     fun cycleSleepTimer() = sleepTimer.cycleSleepTimer()
     fun formatSleepTimerForNotification(): String = sleepTimer.formatSleepTimerForNotification()
     fun restoreLastHearingSession(autoPlay: Boolean = false, callback: (() -> Unit)? = null) = navigator.restoreLastHearingSession(autoPlay, callback)
+    fun playNovelChapterById(novelId: String, chapterId: String? = null, startParagraphIndex: Int? = null, autoPlay: Boolean = true, onComplete: ((Boolean) -> Unit)? = null) = navigator.playNovelChapterById(novelId, chapterId, startParagraphIndex, autoPlay, onComplete)
 
     fun play() {
         if (!_isPlayingState.value) {

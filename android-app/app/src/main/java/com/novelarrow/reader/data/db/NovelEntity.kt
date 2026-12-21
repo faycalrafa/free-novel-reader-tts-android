@@ -27,7 +27,8 @@ data class NovelEntity(
     val subfolderPath: String? = null,
     val folderDocId: String? = null,
     val isLooseRootFiles: Boolean = false,
-    val currentChapterId: String? = null
+    val currentChapterId: String? = null,
+    val dirSignature: String = ""
 ) {
     fun toDomain(): Novel = Novel(
         id = id,
@@ -43,7 +44,8 @@ data class NovelEntity(
         subfolderPath = subfolderPath,
         folderDocId = folderDocId,
         isLooseRootFiles = isLooseRootFiles,
-        currentChapterId = currentChapterId
+        currentChapterId = currentChapterId,
+        dirSignature = dirSignature
     )
 }
 
@@ -61,5 +63,6 @@ fun Novel.toEntity(): NovelEntity = NovelEntity(
     subfolderPath = subfolderPath,
     folderDocId = folderDocId,
     isLooseRootFiles = isLooseRootFiles,
-    currentChapterId = currentChapterId
+    currentChapterId = currentChapterId,
+    dirSignature = dirSignature
 )

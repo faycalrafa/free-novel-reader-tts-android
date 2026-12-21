@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v4.6.1"
+          DATE_TAG="v4.7.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "4.6.1"
-        run: ./gradlew assembleRelease -PappVersionName=4.6.1 --no-daemon
+          APP_VERSION_NAME: "4.7.0"
+        run: ./gradlew assembleRelease -PappVersionName=4.7.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +53,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v4.6.1 (Stable)
+          name: BookReader v4.7.0 (Stable)
           prerelease: false
           body: |
+            ### BookReader v4.7.0 (Performance Optimization & Android Auto) 🚗⚡📖
+
+            #### 🚗 Android Auto Support
+            - **MediaLibraryService & Browse Tree**: Upgraded `NovelAudioPlaybackService` to `MediaLibraryService` with `automotive_app_desc.xml` and `Continue Listening`, `Novels`, and `Audio Studio` tabs.
+            - **Chunked Large Libraries & Audio Studio**: Novels with >100 chapters chunk into 100-chapter folders with pinned `Continue`; Audio Studio MP3 folders and tracks browse and play directly.
+            - **Voice Search, Resumption & Controls**: Added `onSearch`/`onGetSearchResult`, `onPlaybackResumption`, headless playback by ID, and custom `-1 ¶`, `+1 ¶`, and Speed cycle Now Playing actions.
+
+            #### ⚡ 700+ Chapter Performance & Responsiveness
+            - **Room Schema v2 & Lazy Cache**: Non-destructive `MIGRATION_1_2` (`dirSignature`), targeted DAOs, and lazy per-novel `chaptersCache` instead of loading all chapters on startup/mutation.
+            - **Non-Blocking Sync & Delta Scanning**: Off-lock `.progress.json`/backup writes via `BackgroundPersistenceQueue` (compact JSON) and `DirectoryFingerprint` delta scanning with 30 s `ON_RESUME` debounce.
+            - **Fast Cold Start & Smooth Lists**: Async startup I/O in settings/userscript/history repos, O(1) TTS progress ticks, keyed Compose `LazyColumn` rows, and drawer-gated heartbeat animations.
+
             ### BookReader v4.6.1 (Multi-Download First Chapter Triple-Save & Duplicate Content Fix) 🛡️⚡📖
 
             #### 🔄 Resolved Multi-Download First Chapter Triple-Save Bug

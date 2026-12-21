@@ -52,6 +52,7 @@ internal fun ReaderChaptersTab(
     onShareChapter: (Chapter) -> Unit,
     onDeleteChapterRequest: (Chapter) -> Unit,
     onMoveChapter: (fromIndex: Int, toIndex: Int) -> Unit,
+    isDrawerOpen: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     var draggingIndex by remember { mutableStateOf<Int?>(null) }
@@ -109,7 +110,11 @@ internal fun ReaderChaptersTab(
                     }
                 }
             } else {
-                items(chapters.size) { i ->
+                items(
+                    count = chapters.size,
+                    key = { i -> chapters[i].id },
+                    contentType = { "chapter_row" }
+                ) { i ->
                     val chapter = chapters[i]
                     val isCurrent = if (currentChapter != null) {
                         chapter.id == currentChapter.id
@@ -234,32 +239,41 @@ internal fun ReaderChaptersTab(
 
                                 if (isCurrent) {
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    val heartbeatTransition = rememberInfiniteTransition(label = "chapterHeartbeat")
-                                    val heartbeatScale by heartbeatTransition.animateFloat(
-                                        initialValue = 0.8f,
-                                        targetValue = 1.35f,
-                                        animationSpec = infiniteRepeatable(
-                                            animation = tween(700, easing = FastOutSlowInEasing),
-                                            repeatMode = RepeatMode.Reverse
-                                        ),
-                                        label = "heartbeatScale"
-                                    )
-                                    val heartbeatAlpha by heartbeatTransition.animateFloat(
-                                        initialValue = 0.5f,
-                                        targetValue = 1.0f,
-                                        animationSpec = infiniteRepeatable(
-                                            animation = tween(700, easing = FastOutSlowInEasing),
-                                            repeatMode = RepeatMode.Reverse
-                                        ),
-                                        label = "heartbeatAlpha"
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .scale(heartbeatScale)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFFFF9800).copy(alpha = heartbeatAlpha))
-                                    )
+                                    if (isDrawerOpen) {
+                                        val heartbeatTransition = rememberInfiniteTransition(label = "chapterHeartbeat")
+                                        val heartbeatScale by heartbeatTransition.animateFloat(
+                                            initialValue = 0.8f,
+                                            targetValue = 1.35f,
+                                            animationSpec = infiniteRepeatable(
+                                                animation = tween(700, easing = FastOutSlowInEasing),
+                                                repeatMode = RepeatMode.Reverse
+                                            ),
+                                            label = "heartbeatScale"
+                                        )
+                                        val heartbeatAlpha by heartbeatTransition.animateFloat(
+                                            initialValue = 0.5f,
+                                            targetValue = 1.0f,
+                                            animationSpec = infiniteRepeatable(
+                                                animation = tween(700, easing = FastOutSlowInEasing),
+                                                repeatMode = RepeatMode.Reverse
+                                            ),
+                                            label = "heartbeatAlpha"
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .scale(heartbeatScale)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFFF9800).copy(alpha = heartbeatAlpha))
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFFF9800))
+                                        )
+                                    }
                                 }
                             }
                         }

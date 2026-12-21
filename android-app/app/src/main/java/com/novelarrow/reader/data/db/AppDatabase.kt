@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.novelarrow.reader.util.AppLogger
 
 @Database(
@@ -12,7 +14,7 @@ import com.novelarrow.reader.util.AppLogger
         ChapterEntity::class,
         AppMetaEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,6 +26,13 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val TAG = "AppDatabase"
         private const val DB_NAME = "bookreader_room.db"
+
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE novels ADD COLUMN dirSignature TEXT NOT NULL DEFAULT ''")
+                AppLogger.i(TAG, "Migrated Room schema v1 -> v2 (added novels.dirSignature)")
+            }
+        }
 
         @Volatile
         private var instance: AppDatabase? = null
@@ -42,7 +51,7 @@ abstract class AppDatabase : RoomDatabase() {
                 DB_NAME
             )
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                .fallbackToDestructiveMigration(dropAllTables = true)
+                .addMigrations(MIGRATION_1_2)
                 .build()
         }
 

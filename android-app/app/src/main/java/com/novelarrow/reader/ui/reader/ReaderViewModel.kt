@@ -24,6 +24,10 @@ import kotlinx.coroutines.launch
 
 class ReaderViewModel(application: Application) : AndroidViewModel(application) {
 
+    companion object {
+        const val RESUME_DEBOUNCE_MS = 30_000L
+    }
+
     private val libraryRepository = LibraryRepository(application)
     private val settingsRepository = SettingsRepository(application)
 
@@ -216,6 +220,17 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 lastEventTime = now
 
+                if (event is LibraryUpdateEvent.ProgressUpdated) {
+                    contentLoader.syncActiveProgress(
+                        novelId = event.novelId,
+                        chapterIndex = event.chapterIndex,
+                        chapterId = event.chapterId,
+                        paragraphIndex = event.paragraphIndex,
+                        isCompleted = event.isCompleted
+                    )
+                    return@collect
+                }
+
                 AppLogger.d("ReaderViewModel", "Received library update event: $event")
                 val novels = libraryRepository.getNovels()
                 val archived = libraryRepository.getArchivedNovels()
@@ -255,6 +270,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                             _uiState.update { it.copy(inspectedChapters = inspectedChaps) }
                         }
                     }
+                    is LibraryUpdateEvent.ProgressUpdated -> Unit
                 }
             }
         }
@@ -262,29 +278,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onAppResumed() {
         val now = System.currentTimeMillis()
-        if (now - lastResumeRefreshTimeMs < 4000L) {
+        if (lastResumeRefreshTimeMs != 0L && now - lastResumeRefreshTimeMs < RESUME_DEBOUNCE_MS) {
             AppLogger.d("ReaderViewModel", "Skipping onAppResumed refresh (debounced)")
             return
         }
         lastResumeRefreshTimeMs = now
         viewModelScope.launch {
             try {
-                AppLogger.i("ReaderViewModel", "App resumed: executing background library refresh...")
-                libraryRepository.scanDownloadedWebNovels()
-                val refreshedNovels = libraryRepository.refreshAllLinkedFolders()
-                val archived = libraryRepository.getArchivedNovels()
-                _uiState.update {
-                    it.copy(
-                        novels = refreshedNovels,
-                        archivedNovels = archived
-                    )
-                }
-                _uiState.value.currentNovel?.let { cur ->
-                    val updated = refreshedNovels.firstOrNull { it.id == cur.id }
-                    if (updated != null) {
-                        contentLoader.refreshCurrentNovelState(updated)
-                    }
-                }
+                AppLogger.i("ReaderViewModel", "App resumed: executing silent background library refresh...")
+                libraryRepository.refreshEntireLibrary(forceFullRescan = false)
             } catch (e: Exception) {
                 AppLogger.w("ReaderViewModel", "Error in onAppResumed refresh: ${e.message}", e)
             }
@@ -293,8 +295,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun loadInitialLibrary() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            libraryRepository.scanDownloadedWebNovels()
             val novels = libraryRepository.getNovels()
             val archivedNovels = libraryRepository.getArchivedNovels()
             val lastActiveId = libraryRepository.getLastActiveNovelId()
@@ -313,6 +313,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 if (targetNovel != null) {
                     AppLogger.i("ReaderViewModel", "Auto-restoring last active novel on access: ${targetNovel.title} (${targetNovel.id})")
                     selectNovel(targetNovel)
+                }
+            }
+
+            viewModelScope.launch {
+                try {
+                    libraryRepository.scanDownloadedWebNovels(forceFullRescan = false)
+                } catch (e: Exception) {
+                    AppLogger.w("ReaderViewModel", "Background initial web novel scan failed: ${e.message}", e)
                 }
             }
         }

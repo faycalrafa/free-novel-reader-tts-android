@@ -210,199 +210,245 @@ internal class WebNovelDownloadHandler(
         }
     }
 
-    suspend fun scanDownloadedWebNovels(): List<Novel> = withContext(Dispatchers.IO) {
-        LibraryStateManager.dbMutex.withLock {
-            val currentDb = LibraryStateManager.loadDatabaseLocked(roomDelegate)
-            val novelsByNormTitle = mutableMapOf<String, Novel>()
-            val chaptersByNovelId = mutableMapOf<String, MutableList<Chapter>>()
+    suspend fun scanDownloadedWebNovels(forceFullRescan: Boolean = false): List<Novel> =
+        scanDownloadedWebNovelsWithDelta(forceFullRescan).first
 
-            val rootCandidates = BackupRestoreManager.getNovelReaderRoots(context)
-                .filter { it.exists() && it.isDirectory }
-                .toMutableList()
-            if (rootCandidates.isEmpty()) {
-                val extDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                if (extDir != null) {
-                    val fallback = File(extDir, "NovelReader")
-                    fallback.mkdirs()
-                    rootCandidates.add(fallback)
-                }
+    internal suspend fun scanDownloadedWebNovelsWithDelta(
+        forceFullRescan: Boolean = false
+    ): Pair<List<Novel>, Int> = withContext(Dispatchers.IO) {
+        // Step A: Short lock to snapshot cached novel metadata only
+        val currentNovels = LibraryStateManager.dbMutex.withLock {
+            LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
             }
+        }
 
-            val seenPaths = mutableSetOf<String>()
+        // Step B: Lock-free disk scan with directory-fingerprint delta skip
+        val changedNovelsByNorm = mutableMapOf<String, Novel>()
+        val changedChaptersByNovelId = mutableMapOf<String, MutableList<Chapter>>()
+        var skippedCount = 0
 
-            for (root in rootCandidates) {
-                val subdirs = (root.listFiles { f -> f.isDirectory } ?: emptyArray()).toMutableList()
-                val directFiles = (root.listFiles { f -> f.isFile && SafTreeScanner.isSupported(f.name) } ?: emptyArray())
-                if (directFiles.isNotEmpty()) {
-                    subdirs.add(0, root)
+        val rootCandidates = BackupRestoreManager.getNovelReaderRoots(context)
+            .filter { it.exists() && it.isDirectory }
+            .toMutableList()
+        if (rootCandidates.isEmpty()) {
+            val extDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            if (extDir != null) {
+                val fallback = File(extDir, "NovelReader")
+                fallback.mkdirs()
+                rootCandidates.add(fallback)
+            }
+        }
+
+        val seenPaths = mutableSetOf<String>()
+
+        for (root in rootCandidates) {
+            val subdirs = (root.listFiles { f -> f.isDirectory } ?: emptyArray()).toMutableList()
+            val directFiles = (root.listFiles { f -> f.isFile && SafTreeScanner.isSupported(f.name) } ?: emptyArray())
+            if (directFiles.isNotEmpty()) {
+                subdirs.add(0, root)
+            }
+            for (sub in subdirs) {
+                if (sub.name.equals("archive", ignoreCase = true) || sub.name.startsWith(".")) continue
+                val canonical = try {
+                    sub.canonicalPath
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Error resolving canonical path for ${sub.absolutePath}: ${e.message}", e)
+                    sub.absolutePath
                 }
-                for (sub in subdirs) {
-                    if (sub.name.equals("archive", ignoreCase = true) || sub.name.startsWith(".")) continue
-                    if (seenPaths.contains(sub.canonicalPath)) continue
-                    seenPaths.add(sub.canonicalPath)
+                if (!seenPaths.add(canonical)) continue
 
-                    val filesWithDisp = collectFilesRecursively(sub, sub)
-                        .sortedWith { a, b -> NaturalOrderComparator.compare(a.second, b.second) }
+                val dirTitle = sub.name
+                val safeTitle = WebNovelDownloader.sanitizeFileName(dirTitle)
+                val normKey = NovelDeduplicator.normalizeForMatching(dirTitle)
+                val novelId = "web_novel_${safeTitle}"
 
-                    if (filesWithDisp.isEmpty()) continue
-
-                    val dirTitle = sub.name
-                    val safeTitle = WebNovelDownloader.sanitizeFileName(dirTitle)
-                    val normKey = NovelDeduplicator.normalizeForMatching(dirTitle)
-                    val novelId = "web_novel_${safeTitle}"
-
-                    val existingDbNovel = currentDb.novels.firstOrNull {
-                        it.id == novelId || NovelDeduplicator.normalizeForMatching(it.title) == normKey ||
+                val existingDbNovel = currentNovels.firstOrNull {
+                    it.id == novelId || NovelDeduplicator.normalizeForMatching(it.title) == normKey ||
                         (it.rootTreeUri.isNotBlank() && (it.rootTreeUri == sub.absolutePath || it.rootTreeUri == "file://${sub.absolutePath}"))
+                }
+
+                val sig = DirectoryFingerprint.computeLocal(sub)
+                if (!forceFullRescan &&
+                    existingDbNovel != null &&
+                    existingDbNovel.dirSignature.isNotBlank() &&
+                    existingDbNovel.dirSignature == sig &&
+                    normKey !in changedNovelsByNorm
+                ) {
+                    skippedCount++
+                    continue
+                }
+
+                val filesWithDisp = collectFilesRecursively(sub, sub)
+                    .sortedWith { a, b -> NaturalOrderComparator.compare(a.second, b.second) }
+
+                if (filesWithDisp.isEmpty()) continue
+
+                val actualNovelId = existingDbNovel?.id ?: novelId
+                val existingDbChapters = LibraryStateManager.chaptersCache[actualNovelId]
+                    ?: roomDelegate.loadChaptersForNovel(actualNovelId)
+                val existingByUri = existingDbChapters.associateBy { it.fileUri }
+                val existingByTitle = existingDbChapters.associateBy { it.title }
+
+                val folderProgress = FolderProgressSync.readFolderProgress(context, sub.absolutePath, dirTitle, null, json)
+                val progressByTitle = folderProgress?.chapters?.associateBy { it.title } ?: emptyMap()
+                val progressByFile = folderProgress?.chapters?.associateBy { it.fileName } ?: emptyMap()
+
+                val existingChanged = changedNovelsByNorm[normKey]
+                if (existingChanged == null) {
+                    val rawChapters = filesWithDisp.mapIndexed { index, (file, dispName) ->
+                        val fTitle = dispName.substringBeforeLast('.')
+                        val existing = existingByUri[file.absolutePath] ?: existingByTitle[fTitle] ?: existingByTitle[file.nameWithoutExtension]
+                        val prog = progressByTitle[fTitle] ?: progressByTitle[file.nameWithoutExtension] ?: progressByFile[file.name]
+                        val lastPara = maxOf(existing?.lastReadParagraphIndex ?: 0, prog?.lastReadParagraphIndex ?: 0)
+                        val lastOffset = maxOf(existing?.lastScrollOffset ?: 0, prog?.lastScrollOffset ?: 0)
+                        val isComp = (existing?.isCompleted == true) || (prog?.isCompleted == true)
+                        val orderIdx = prog?.orderIndex ?: existing?.orderIndex ?: index
+                        Chapter(
+                            id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(actualNovelId, file.name),
+                            novelId = actualNovelId,
+                            title = fTitle,
+                            fileUri = file.absolutePath,
+                            orderIndex = orderIdx,
+                            sizeBytes = file.length(),
+                            lastReadParagraphIndex = lastPara,
+                            lastScrollOffset = lastOffset,
+                            isCompleted = isComp,
+                            webSourceUrl = existing?.webSourceUrl
+                        )
                     }
-                    val actualNovelId = existingDbNovel?.id ?: novelId
-                    val existingDbChapters = (if (existingDbNovel != null) currentDb.chapters[existingDbNovel.id] else null)
-                        ?: currentDb.chapters[actualNovelId] ?: currentDb.chapters[novelId] ?: emptyList()
-                    val existingByUri = existingDbChapters.associateBy { it.fileUri }
-                    val existingByTitle = existingDbChapters.associateBy { it.title }
+                    val chapters = NovelDeduplicator.deduplicateChapters(rawChapters)
+                        .sortedWith { a, b -> NaturalOrderComparator.compare(a.title, b.title) }
+                        .mapIndexed { idx, ch -> ch.copy(orderIndex = idx) }
+                        .toMutableList()
 
-                    val folderProgress = FolderProgressSync.readFolderProgress(context, sub.absolutePath, dirTitle, null, json)
-                    val progressByTitle = folderProgress?.chapters?.associateBy { it.title } ?: emptyMap()
-                    val progressByFile = folderProgress?.chapters?.associateBy { it.fileName } ?: emptyMap()
+                    val useFolderProgress = folderProgress != null && (existingDbNovel == null || folderProgress.lastUpdated > existingDbNovel.lastUpdated)
+                    val targetChapterId = if (useFolderProgress) {
+                        folderProgress.currentChapterId ?: existingDbNovel?.currentChapterId
+                    } else {
+                        existingDbNovel?.currentChapterId ?: folderProgress?.currentChapterId
+                    }
+                    val targetChapterTitle = if (useFolderProgress) {
+                        folderProgress.currentChapterTitle.ifBlank { null }
+                    } else {
+                        null
+                    }
+                    val resolvedIndex = if (targetChapterId != null) {
+                        val idx = chapters.indexOfFirst { it.id == targetChapterId }
+                        if (idx >= 0) idx else (if (useFolderProgress) folderProgress.currentChapterIndex else existingDbNovel?.currentChapterIndex ?: folderProgress?.currentChapterIndex ?: 0)
+                    } else if (!targetChapterTitle.isNullOrBlank()) {
+                        val idx = chapters.indexOfFirst { it.title.equals(targetChapterTitle, ignoreCase = true) }
+                        if (idx >= 0) idx else (folderProgress?.currentChapterIndex ?: existingDbNovel?.currentChapterIndex ?: 0)
+                    } else {
+                        if (useFolderProgress) folderProgress.currentChapterIndex else existingDbNovel?.currentChapterIndex ?: folderProgress?.currentChapterIndex ?: 0
+                    }.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
 
-                    val existingNovel = novelsByNormTitle[normKey]
-                    if (existingNovel == null) {
-                        val rawChapters = filesWithDisp.mapIndexed { index, (file, dispName) ->
+                    val novel = Novel(
+                        id = actualNovelId,
+                        title = existingDbNovel?.title ?: dirTitle,
+                        rootTreeUri = sub.absolutePath,
+                        chapterCount = chapters.size,
+                        completedCount = chapters.count { it.isCompleted },
+                        currentChapterIndex = resolvedIndex,
+                        lastUpdated = existingDbNovel?.lastUpdated ?: System.currentTimeMillis(),
+                        isWebNovel = existingDbNovel?.isWebNovel ?: true,
+                        webUrl = existingDbNovel?.webUrl,
+                        isArchived = existingDbNovel?.isArchived ?: false,
+                        subfolderPath = sub.absolutePath,
+                        folderDocId = null,
+                        isLooseRootFiles = false,
+                        currentChapterId = chapters.getOrNull(resolvedIndex)?.id,
+                        dirSignature = sig
+                    )
+                    changedNovelsByNorm[normKey] = novel
+                    changedChaptersByNovelId[novel.id] = chapters
+                } else {
+                    val currentChapters = changedChaptersByNovelId[existingChanged.id] ?: mutableListOf()
+                    val existingFileKeys = currentChapters.map { ch ->
+                        try {
+                            File(ch.fileUri).name.lowercase(Locale.ROOT)
+                        } catch (e: Exception) {
+                            AppLogger.w(TAG, "Error getting name for chapter ${ch.id}: ${e.message}", e)
+                            ch.title.lowercase(Locale.ROOT)
+                        }
+                    }.toSet()
+                    for ((file, dispName) in filesWithDisp) {
+                        val fileKey = file.name.lowercase(Locale.ROOT)
+                        if (!existingFileKeys.contains(fileKey)) {
                             val fTitle = dispName.substringBeforeLast('.')
                             val existing = existingByUri[file.absolutePath] ?: existingByTitle[fTitle] ?: existingByTitle[file.nameWithoutExtension]
                             val prog = progressByTitle[fTitle] ?: progressByTitle[file.nameWithoutExtension] ?: progressByFile[file.name]
-                            val lastPara = maxOf(existing?.lastReadParagraphIndex ?: 0, prog?.lastReadParagraphIndex ?: 0)
-                            val lastOffset = maxOf(existing?.lastScrollOffset ?: 0, prog?.lastScrollOffset ?: 0)
-                            val isComp = (existing?.isCompleted == true) || (prog?.isCompleted == true)
-                            val orderIdx = prog?.orderIndex ?: existing?.orderIndex ?: index
-                            Chapter(
-                                id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(actualNovelId, file.name),
-                                novelId = actualNovelId,
-                                title = fTitle,
-                                fileUri = file.absolutePath,
-                                orderIndex = orderIdx,
-                                sizeBytes = file.length(),
-                                lastReadParagraphIndex = lastPara,
-                                lastScrollOffset = lastOffset,
-                                isCompleted = isComp,
-                                webSourceUrl = existing?.webSourceUrl
+                            val lastPara = prog?.lastReadParagraphIndex ?: existing?.lastReadParagraphIndex ?: 0
+                            val lastOffset = prog?.lastScrollOffset ?: existing?.lastScrollOffset ?: 0
+                            val isComp = prog?.isCompleted ?: existing?.isCompleted ?: false
+                            currentChapters.add(
+                                Chapter(
+                                    id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(existingChanged.id, file.name),
+                                    novelId = existingChanged.id,
+                                    title = fTitle,
+                                    fileUri = file.absolutePath,
+                                    orderIndex = currentChapters.size,
+                                    sizeBytes = file.length(),
+                                    lastReadParagraphIndex = lastPara,
+                                    lastScrollOffset = lastOffset,
+                                    isCompleted = isComp,
+                                    webSourceUrl = existing?.webSourceUrl
+                                )
                             )
                         }
-                        val chapters = NovelDeduplicator.deduplicateChapters(rawChapters)
-                            .sortedWith { a, b -> NaturalOrderComparator.compare(a.title, b.title) }
-                            .mapIndexed { idx, ch -> ch.copy(orderIndex = idx) }
-                            .toMutableList()
-
-                        val useFolderProgress = folderProgress != null && (existingDbNovel == null || folderProgress.lastUpdated > existingDbNovel.lastUpdated)
-                        val targetChapterId = if (useFolderProgress) {
-                            folderProgress.currentChapterId ?: existingDbNovel?.currentChapterId
-                        } else {
-                            existingDbNovel?.currentChapterId ?: folderProgress?.currentChapterId
-                        }
-                        val targetChapterTitle = if (useFolderProgress) {
-                            folderProgress.currentChapterTitle.ifBlank { null }
-                        } else {
-                            null
-                        }
-                        val resolvedIndex = if (targetChapterId != null) {
-                            val idx = chapters.indexOfFirst { it.id == targetChapterId }
-                            if (idx >= 0) idx else (if (useFolderProgress) folderProgress.currentChapterIndex else existingDbNovel?.currentChapterIndex ?: folderProgress?.currentChapterIndex ?: 0)
-                        } else if (!targetChapterTitle.isNullOrBlank()) {
-                            val idx = chapters.indexOfFirst { it.title.equals(targetChapterTitle, ignoreCase = true) }
-                            if (idx >= 0) idx else (folderProgress?.currentChapterIndex ?: existingDbNovel?.currentChapterIndex ?: 0)
-                        } else {
-                            if (useFolderProgress) folderProgress.currentChapterIndex else existingDbNovel?.currentChapterIndex ?: folderProgress?.currentChapterIndex ?: 0
-                        }.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
-
-                        val novel = Novel(
-                            id = actualNovelId,
-                            title = existingDbNovel?.title ?: dirTitle,
-                            rootTreeUri = sub.absolutePath,
-                            chapterCount = chapters.size,
-                            completedCount = chapters.count { it.isCompleted },
-                            currentChapterIndex = resolvedIndex,
-                            lastUpdated = existingDbNovel?.lastUpdated ?: System.currentTimeMillis(),
-                            isWebNovel = existingDbNovel?.isWebNovel ?: true,
-                            webUrl = existingDbNovel?.webUrl,
-                            isArchived = existingDbNovel?.isArchived ?: false,
-                            subfolderPath = sub.absolutePath,
-                            folderDocId = null,
-                            isLooseRootFiles = false,
-                            currentChapterId = chapters.getOrNull(resolvedIndex)?.id
-                        )
-                        novelsByNormTitle[normKey] = novel
-                        chaptersByNovelId[novel.id] = chapters
-                    } else {
-                        val currentChapters = chaptersByNovelId[existingNovel.id] ?: mutableListOf()
-                        val existingFileKeys = currentChapters.map { ch ->
-                            try {
-                                File(ch.fileUri).name.lowercase(Locale.ROOT)
-                            } catch (e: Exception) {
-                                AppLogger.w(TAG, "Error getting name for chapter ${ch.id}: ${e.message}", e)
-                                ch.title.lowercase(Locale.ROOT)
-                            }
-                        }.toSet()
-                        for ((file, dispName) in filesWithDisp) {
-                            val fileKey = file.name.lowercase(Locale.ROOT)
-                            if (!existingFileKeys.contains(fileKey)) {
-                                val fTitle = dispName.substringBeforeLast('.')
-                                val existing = existingByUri[file.absolutePath] ?: existingByTitle[fTitle] ?: existingByTitle[file.nameWithoutExtension]
-                                val prog = progressByTitle[fTitle] ?: progressByTitle[file.nameWithoutExtension] ?: progressByFile[file.name]
-                                val lastPara = prog?.lastReadParagraphIndex ?: existing?.lastReadParagraphIndex ?: 0
-                                val lastOffset = prog?.lastScrollOffset ?: existing?.lastScrollOffset ?: 0
-                                val isComp = prog?.isCompleted ?: existing?.isCompleted ?: false
-                                currentChapters.add(
-                                    Chapter(
-                                        id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(existingNovel.id, file.name),
-                                        novelId = existingNovel.id,
-                                        title = fTitle,
-                                        fileUri = file.absolutePath,
-                                        orderIndex = currentChapters.size,
-                                        sizeBytes = file.length(),
-                                        lastReadParagraphIndex = lastPara,
-                                        lastScrollOffset = lastOffset,
-                                        isCompleted = isComp,
-                                        webSourceUrl = existing?.webSourceUrl
-                                    )
-                                )
-                            }
-                        }
-                        val deduped = NovelDeduplicator.deduplicateChapters(currentChapters)
-                            .sortedWith { a, b -> NaturalOrderComparator.compare(a.title, b.title) }
-                            .mapIndexed { idx, ch -> ch.copy(orderIndex = idx) }
-                            .toMutableList()
-                        chaptersByNovelId[existingNovel.id] = deduped
-                        novelsByNormTitle[normKey] = existingNovel.copy(
-                            chapterCount = deduped.size,
-                            completedCount = deduped.count { it.isCompleted },
-                            currentChapterIndex = existingNovel.currentChapterIndex.coerceIn(0, (deduped.size - 1).coerceAtLeast(0)),
-                            currentChapterId = deduped.getOrNull(existingNovel.currentChapterIndex)?.id
-                        )
                     }
+                    val deduped = NovelDeduplicator.deduplicateChapters(currentChapters)
+                        .sortedWith { a, b -> NaturalOrderComparator.compare(a.title, b.title) }
+                        .mapIndexed { idx, ch -> ch.copy(orderIndex = idx) }
+                        .toMutableList()
+                    changedChaptersByNovelId[existingChanged.id] = deduped
+                    changedNovelsByNorm[normKey] = existingChanged.copy(
+                        chapterCount = deduped.size,
+                        completedCount = deduped.count { it.isCompleted },
+                        currentChapterIndex = existingChanged.currentChapterIndex.coerceIn(0, (deduped.size - 1).coerceAtLeast(0)),
+                        currentChapterId = deduped.getOrNull(existingChanged.currentChapterIndex)?.id,
+                        dirSignature = sig
+                    )
                 }
-            }
-
-            val discoveredNovels = novelsByNormTitle.values.toList()
-            if (discoveredNovels.isNotEmpty()) {
-                val existingIds = discoveredNovels.map { it.id }.toSet()
-                val existingNormTitles = discoveredNovels.map { NovelDeduplicator.normalizeForMatching(it.title) }.toSet()
-                val preservedNovels = currentDb.novels.filterNot {
-                    existingIds.contains(it.id) || existingNormTitles.contains(NovelDeduplicator.normalizeForMatching(it.title))
-                }
-                val mergedNovels = NovelDeduplicator.deduplicateNovels(preservedNovels + discoveredNovels, chaptersByNovelId)
-                val mergedChapters = currentDb.chapters.toMutableMap().apply {
-                    putAll(chaptersByNovelId)
-                }
-                LibraryStateManager.saveDatabaseLocked(roomDelegate, currentDb.copy(novels = mergedNovels, chapters = mergedChapters))
-                mergedNovels.filter { !it.isArchived }
-            } else {
-                val deduplicated = NovelDeduplicator.deduplicateNovels(currentDb.novels, currentDb.chapters)
-                if (deduplicated.size != currentDb.novels.size) {
-                    LibraryStateManager.saveDatabaseLocked(roomDelegate, currentDb.copy(novels = deduplicated))
-                }
-                deduplicated.filter { !it.isArchived }
             }
         }
+
+        val changedList = changedNovelsByNorm.values.toList()
+        AppLogger.i(TAG, "Delta scan complete: ${changedList.size} changed, $skippedCount unchanged")
+
+        if (changedList.isEmpty()) {
+            return@withContext Pair(currentNovels.filter { !it.isArchived }, 0)
+        }
+
+        // Step C: Lock and commit only changed novels with targeted diffing
+        val (mergedNovels, lastActiveId) = LibraryStateManager.dbMutex.withLock {
+            val latestNovels = (LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly()).toMutableList()
+            for (novel in changedList) {
+                val chaps = changedChaptersByNovelId[novel.id] ?: emptyList()
+                roomDelegate.saveNovelWithChaptersDiffed(novel, chaps)
+                LibraryStateManager.chaptersCache[novel.id] = chaps
+                val idx = latestNovels.indexOfFirst { it.id == novel.id }
+                if (idx >= 0) {
+                    latestNovels[idx] = novel
+                } else {
+                    latestNovels.add(novel)
+                }
+            }
+            LibraryStateManager.novelsCache = latestNovels
+            LibraryStateManager.cacheInitialized = true
+            LibraryStateManager.cachedDb = null
+            val activeId = LibraryStateManager.lastActiveNovelIdCache ?: roomDelegate.loadLastActiveNovelId()
+            Pair(latestNovels, activeId)
+        }
+
+        BackgroundPersistenceQueue.enqueueLibraryBackup(
+            context = context.applicationContext ?: context,
+            novels = mergedNovels,
+            lastActiveNovelId = lastActiveId
+        )
+
+        Pair(mergedNovels.filter { !it.isArchived }, changedList.size)
     }
 
     suspend fun createAndLoadSampleNovel(): Novel = SampleNovelLoader.createAndLoadSampleNovel(context, roomDelegate)

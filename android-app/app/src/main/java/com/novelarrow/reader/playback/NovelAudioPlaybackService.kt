@@ -6,15 +6,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
-import android.os.Binder
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.SilenceMediaSource
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import com.novelarrow.reader.MainActivity
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.util.AppLogger
@@ -48,14 +49,9 @@ data class PlaybackProgress(
 )
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class NovelAudioPlaybackService : MediaSessionService() {
+class NovelAudioPlaybackService : MediaLibraryService() {
 
-    inner class LocalBinder : Binder() {
-        fun getService(): NovelAudioPlaybackService = this@NovelAudioPlaybackService
-    }
-
-    private val binder = LocalBinder()
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
     private var exoPlayer: ExoPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var currentMediaMetadata: MediaMetadata = MediaMetadata.EMPTY
@@ -277,6 +273,7 @@ class NovelAudioPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AudioPlaybackCoordinator.initialize(applicationContext)
         PlaybackNotificationBuilder.createNotificationChannel(this)
         AudioPlaybackCoordinator.attachService(this)
 
@@ -286,7 +283,13 @@ class NovelAudioPlaybackService : MediaSessionService() {
             noisyReceiverRegistered = true
         }
 
-        val basePlayer = ExoPlayer.Builder(this).build()
+        val speechAttributes = AudioAttributes.Builder()
+            .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
+            .setUsage(C.USAGE_MEDIA)
+            .build()
+        val basePlayer = ExoPlayer.Builder(this)
+            .setAudioAttributes(speechAttributes, /* handleAudioFocus = */ false)
+            .build()
         exoPlayer = basePlayer
 
         basePlayer.addListener(
@@ -314,7 +317,11 @@ class NovelAudioPlaybackService : MediaSessionService() {
             dispatchPause = { dispatchPause() },
             dispatchStop = { dispatchStop() },
             dispatchNextChap = { dispatchNextChap() },
-            dispatchPrevChap = { dispatchPrevChap() }
+            dispatchPrevChap = { dispatchPrevChap() },
+            isCarOrExternalController = {
+                val controllers = mediaSession?.connectedControllers
+                controllers.isNullOrEmpty() || controllers.any { it.packageName != packageName }
+            }
         )
 
         val sessionActivityIntent = PendingIntent.getActivity(
@@ -326,20 +333,17 @@ class NovelAudioPlaybackService : MediaSessionService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val sessionCallback = MediaSessionPlayerDelegate.createSessionCallback(
+        val autoCustomLayout = MediaSessionPlayerDelegate.buildAutoCustomLayout()
+        val autoProvider = AutoMediaLibraryProvider(applicationContext)
+        val libraryCallback = AutoMediaLibraryCallback(
             context = this,
-            dispatchPlay = { dispatchPlay() },
-            dispatchPause = { dispatchPause() },
-            dispatchPrevPara = { dispatchPrevPara() },
-            dispatchNextPara = { dispatchNextPara() },
-            dispatchPrevChap = { dispatchPrevChap() },
-            dispatchNextChap = { dispatchNextChap() },
-            dispatchStop = { dispatchStop() }
+            provider = autoProvider,
+            customLayout = autoCustomLayout
         )
 
-        mediaSession = MediaSession.Builder(this, forwardingPlayer)
+        mediaSession = MediaLibrarySession.Builder(this, forwardingPlayer, libraryCallback)
             .setSessionActivity(sessionActivityIntent)
-            .setCallback(sessionCallback)
+            .setCustomLayout(autoCustomLayout)
             .build()
 
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -356,12 +360,9 @@ class NovelAudioPlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
-    override fun onBind(intent: Intent?): IBinder {
-        super.onBind(intent)
-        return binder
-    }
+    override fun onBind(intent: Intent?): IBinder? = super.onBind(intent)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {

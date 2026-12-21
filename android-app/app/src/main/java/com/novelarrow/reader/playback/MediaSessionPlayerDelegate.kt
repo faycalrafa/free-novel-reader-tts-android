@@ -3,14 +3,17 @@ package com.novelarrow.reader.playback
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -21,6 +24,7 @@ import com.novelarrow.reader.util.AppLogger
 internal object MediaSessionPlayerDelegate {
 
     private const val TAG = "MediaSessionPlayerDelegate"
+    const val ACTION_CYCLE_SPEED = "com.novelarrow.reader.CYCLE_SPEED"
 
     fun createPlayerListener(
         onFocusOrNoisyPause: () -> Unit,
@@ -68,7 +72,8 @@ internal object MediaSessionPlayerDelegate {
         dispatchPause: () -> Unit,
         dispatchStop: () -> Unit,
         dispatchNextChap: () -> Unit,
-        dispatchPrevChap: () -> Unit
+        dispatchPrevChap: () -> Unit,
+        isCarOrExternalController: () -> Boolean = { true }
     ): ForwardingPlayer {
         return object : ForwardingPlayer(basePlayer) {
             override fun isPlaying(): Boolean = if (AudioPlaybackCoordinator.playbackProgressState.value.source == PlaybackSource.AUDIO_FILE) {
@@ -157,6 +162,9 @@ internal object MediaSessionPlayerDelegate {
             }
 
             override fun getDeviceInfo(): DeviceInfo {
+                if (isCarOrExternalController()) {
+                    return super.getDeviceInfo()
+                }
                 val hwSettings = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.hardwareButtonSettings
                 if (hwSettings != null && hwSettings.enabled) {
                     return DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
@@ -233,6 +241,112 @@ internal object MediaSessionPlayerDelegate {
         }
     }
 
+    fun buildAvailableSessionCommands(includeLibraryCommands: Boolean = true): SessionCommands {
+        val base = if (includeLibraryCommands) {
+            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+        } else {
+            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+        }
+        return base.buildUpon()
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_PLAY, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_PAUSE, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_PLAY_PAUSE, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_PREV_PARA, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_NEXT_PARA, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_PREV_CHAP, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_NEXT_CHAP, Bundle.EMPTY))
+            .add(SessionCommand(NovelAudioPlaybackService.ACTION_STOP, Bundle.EMPTY))
+            .add(SessionCommand(ACTION_CYCLE_SPEED, Bundle.EMPTY))
+            .build()
+    }
+
+    fun buildAutoCustomLayout(): List<CommandButton> = listOf(
+        CommandButton.Builder()
+            .setDisplayName("-1 ¶")
+            .setIconResId(android.R.drawable.ic_media_rew)
+            .setSessionCommand(SessionCommand(NovelAudioPlaybackService.ACTION_PREV_PARA, Bundle.EMPTY))
+            .build(),
+        CommandButton.Builder()
+            .setDisplayName("+1 ¶")
+            .setIconResId(android.R.drawable.ic_media_ff)
+            .setSessionCommand(SessionCommand(NovelAudioPlaybackService.ACTION_NEXT_PARA, Bundle.EMPTY))
+            .build(),
+        CommandButton.Builder()
+            .setDisplayName("Speed")
+            .setIconResId(android.R.drawable.ic_menu_recent_history)
+            .setSessionCommand(SessionCommand(ACTION_CYCLE_SPEED, Bundle.EMPTY))
+            .build()
+    )
+
+    fun handleCustomAction(
+        action: String,
+        dispatchPlay: () -> Unit,
+        dispatchPause: () -> Unit,
+        dispatchPrevPara: () -> Unit,
+        dispatchNextPara: () -> Unit,
+        dispatchPrevChap: () -> Unit,
+        dispatchNextChap: () -> Unit,
+        dispatchStop: () -> Unit,
+        dispatchCycleSpeed: () -> Unit = { AudioPlaybackCoordinator.cycleSpeechRate() },
+        isPlayingProvider: () -> Boolean = { AudioPlaybackCoordinator.isPlayingState.value }
+    ): Boolean = when (action) {
+        NovelAudioPlaybackService.ACTION_PLAY -> { dispatchPlay(); true }
+        NovelAudioPlaybackService.ACTION_PAUSE -> { dispatchPause(); true }
+        NovelAudioPlaybackService.ACTION_PLAY_PAUSE -> {
+            if (isPlayingProvider()) dispatchPause() else dispatchPlay()
+            true
+        }
+        NovelAudioPlaybackService.ACTION_PREV_PARA -> { dispatchPrevPara(); true }
+        NovelAudioPlaybackService.ACTION_NEXT_PARA -> { dispatchNextPara(); true }
+        NovelAudioPlaybackService.ACTION_PREV_CHAP -> { dispatchPrevChap(); true }
+        NovelAudioPlaybackService.ACTION_NEXT_CHAP -> { dispatchNextChap(); true }
+        NovelAudioPlaybackService.ACTION_STOP -> { dispatchStop(); true }
+        ACTION_CYCLE_SPEED -> { dispatchCycleSpeed(); true }
+        else -> false
+    }
+
+    fun dispatchCustomAction(
+        action: String,
+        dispatchPlay: () -> Unit,
+        dispatchPause: () -> Unit,
+        dispatchPrevPara: () -> Unit,
+        dispatchNextPara: () -> Unit,
+        dispatchPrevChap: () -> Unit,
+        dispatchNextChap: () -> Unit,
+        dispatchStop: () -> Unit,
+        dispatchCycleSpeed: () -> Unit = { AudioPlaybackCoordinator.cycleSpeechRate() },
+        isPlayingProvider: () -> Boolean = { AudioPlaybackCoordinator.isPlayingState.value }
+    ): Boolean = handleCustomAction(
+        action = action,
+        dispatchPlay = dispatchPlay,
+        dispatchPause = dispatchPause,
+        dispatchPrevPara = dispatchPrevPara,
+        dispatchNextPara = dispatchNextPara,
+        dispatchPrevChap = dispatchPrevChap,
+        dispatchNextChap = dispatchNextChap,
+        dispatchStop = dispatchStop,
+        dispatchCycleSpeed = dispatchCycleSpeed,
+        isPlayingProvider = isPlayingProvider
+    )
+
+    fun handleMediaButtonEvent(context: Context, intent: Intent): Boolean {
+        val keyEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+        }
+        if (keyEvent != null) {
+            val hwSettings = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.hardwareButtonSettings
+            if (hwSettings != null && hwSettings.enabled) {
+                if (HardwareButtonCoordinator.handleActivityKeyEvent(context, keyEvent, hwSettings)) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     fun createSessionCallback(
         context: Context,
         dispatchPlay: () -> Unit,
@@ -248,18 +362,8 @@ internal object MediaSessionPlayerDelegate {
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
             ): MediaSession.ConnectionResult {
-                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_PLAY, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_PAUSE, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_PLAY_PAUSE, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_PREV_PARA, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_NEXT_PARA, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_PREV_CHAP, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_NEXT_CHAP, android.os.Bundle.EMPTY))
-                    .add(SessionCommand(NovelAudioPlaybackService.ACTION_STOP, android.os.Bundle.EMPTY))
-                    .build()
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                    .setAvailableSessionCommands(sessionCommands)
+                    .setAvailableSessionCommands(buildAvailableSessionCommands(includeLibraryCommands = false))
                     .build()
             }
 
@@ -268,19 +372,8 @@ internal object MediaSessionPlayerDelegate {
                 controllerInfo: MediaSession.ControllerInfo,
                 intent: Intent
             ): Boolean {
-                val keyEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
-                } else {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
-                }
-                if (keyEvent != null) {
-                    val hwSettings = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.hardwareButtonSettings
-                    if (hwSettings != null && hwSettings.enabled) {
-                        if (HardwareButtonCoordinator.handleActivityKeyEvent(context, keyEvent, hwSettings)) {
-                            return true
-                        }
-                    }
+                if (handleMediaButtonEvent(context, intent)) {
+                    return true
                 }
                 return super.onMediaButtonEvent(session, controllerInfo, intent)
             }
@@ -289,20 +382,18 @@ internal object MediaSessionPlayerDelegate {
                 session: MediaSession,
                 controllerInfo: MediaSession.ControllerInfo,
                 customCommand: SessionCommand,
-                args: android.os.Bundle
+                args: Bundle
             ): ListenableFuture<SessionResult> {
-                when (customCommand.customAction) {
-                    NovelAudioPlaybackService.ACTION_PLAY -> dispatchPlay()
-                    NovelAudioPlaybackService.ACTION_PAUSE -> dispatchPause()
-                    NovelAudioPlaybackService.ACTION_PLAY_PAUSE -> {
-                        if (AudioPlaybackCoordinator.isPlayingState.value) dispatchPause() else dispatchPlay()
-                    }
-                    NovelAudioPlaybackService.ACTION_PREV_PARA -> dispatchPrevPara()
-                    NovelAudioPlaybackService.ACTION_NEXT_PARA -> dispatchNextPara()
-                    NovelAudioPlaybackService.ACTION_PREV_CHAP -> dispatchPrevChap()
-                    NovelAudioPlaybackService.ACTION_NEXT_CHAP -> dispatchNextChap()
-                    NovelAudioPlaybackService.ACTION_STOP -> dispatchStop()
-                }
+                handleCustomAction(
+                    action = customCommand.customAction,
+                    dispatchPlay = dispatchPlay,
+                    dispatchPause = dispatchPause,
+                    dispatchPrevPara = dispatchPrevPara,
+                    dispatchNextPara = dispatchNextPara,
+                    dispatchPrevChap = dispatchPrevChap,
+                    dispatchNextChap = dispatchNextChap,
+                    dispatchStop = dispatchStop
+                )
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
         }

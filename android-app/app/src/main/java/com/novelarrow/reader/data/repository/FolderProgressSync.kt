@@ -111,11 +111,13 @@ internal object FolderProgressSync {
         novelTitle: String,
         progress: NovelFolderProgress,
         folderDocId: String? = null,
-        json: Json
+        json: Json,
+        compactJson: Json = json,
+        writeFallbackRoots: Boolean = false
     ) {
         try {
             AppLogger.d(TAG, "Saving .progress.json for '$novelTitle' (curIdx=${progress.currentChapterIndex}, chapters=${progress.chapters.size})")
-            val jsonText = json.encodeToString(progress)
+            val jsonText = compactJson.encodeToString(progress)
             if (!folderUriOrPath.isNullOrBlank()) {
                 if (folderUriOrPath.startsWith("/") || folderUriOrPath.startsWith("file://")) {
                     val dir = File(folderUriOrPath.removePrefix("file://"))
@@ -165,25 +167,27 @@ internal object FolderProgressSync {
                 }
             }
 
-            val safeTitle = WebNovelDownloader.sanitizeFileName(novelTitle)
-            val candidateDirs = mutableListOf<File>()
-            candidateDirs.add(File(context.filesDir, "NovelReader/$safeTitle"))
-            candidateDirs.add(File(context.filesDir, "NovelReader/$novelTitle"))
-            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let {
-                candidateDirs.add(File(it, "NovelReader/$safeTitle"))
-                candidateDirs.add(File(it, "NovelReader/$novelTitle"))
-            }
-            for (root in com.novelarrow.reader.data.backup.BackupRestoreManager.getNovelReaderRoots(context)) {
-                candidateDirs.add(File(root, safeTitle))
-                candidateDirs.add(File(root, novelTitle))
-            }
-            for (candidate in candidateDirs.distinctBy { it.absolutePath }) {
-                if (candidate.exists() && candidate.isDirectory) {
-                    try {
-                        File(candidate, ".progress.json").writeText(jsonText, Charsets.UTF_8)
-                        AppLogger.d(TAG, "Synced fallback .progress.json to ${candidate.absolutePath}")
-                    } catch (e: Exception) {
-                        AppLogger.w(TAG, "Failed writing fallback progress in ${candidate.absolutePath}: ${e.message}", e)
+            if (writeFallbackRoots) {
+                val safeTitle = WebNovelDownloader.sanitizeFileName(novelTitle)
+                val candidateDirs = mutableListOf<File>()
+                candidateDirs.add(File(context.filesDir, "NovelReader/$safeTitle"))
+                candidateDirs.add(File(context.filesDir, "NovelReader/$novelTitle"))
+                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let {
+                    candidateDirs.add(File(it, "NovelReader/$safeTitle"))
+                    candidateDirs.add(File(it, "NovelReader/$novelTitle"))
+                }
+                for (root in com.novelarrow.reader.data.backup.BackupRestoreManager.getNovelReaderRoots(context)) {
+                    candidateDirs.add(File(root, safeTitle))
+                    candidateDirs.add(File(root, novelTitle))
+                }
+                for (candidate in candidateDirs.distinctBy { it.absolutePath }) {
+                    if (candidate.exists() && candidate.isDirectory) {
+                        try {
+                            File(candidate, ".progress.json").writeText(jsonText, Charsets.UTF_8)
+                            AppLogger.d(TAG, "Synced fallback .progress.json to ${candidate.absolutePath}")
+                        } catch (e: Exception) {
+                            AppLogger.w(TAG, "Failed writing fallback progress in ${candidate.absolutePath}: ${e.message}", e)
+                        }
                     }
                 }
             }

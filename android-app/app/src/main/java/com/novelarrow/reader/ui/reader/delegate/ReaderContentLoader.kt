@@ -30,37 +30,89 @@ class ReaderContentLoader(
     ) {
         if (novelId == null) return
         uiState.update { state ->
-            val updatedNovels = state.novels.map { nov ->
-                if (nov.id == novelId) nov.copy(
-                    currentChapterIndex = chapterIndex,
-                    currentChapterId = chapterId ?: nov.currentChapterId
-                ) else nov
+            val novelIdx = state.novels.indexOfFirst { it.id == novelId }
+            val updatedNovels = if (novelIdx >= 0) {
+                val existing = state.novels[novelIdx]
+                val nextChapterId = chapterId ?: existing.currentChapterId
+                if (existing.currentChapterIndex == chapterIndex && existing.currentChapterId == nextChapterId) {
+                    state.novels
+                } else {
+                    state.novels.toMutableList().apply {
+                        this[novelIdx] = existing.copy(
+                            currentChapterIndex = chapterIndex,
+                            currentChapterId = nextChapterId
+                        )
+                    }
+                }
+            } else {
+                state.novels
             }
-            val updatedCurrentNovel = if (state.currentNovel?.id == novelId) {
-                state.currentNovel.copy(
-                    currentChapterIndex = chapterIndex,
-                    currentChapterId = chapterId ?: state.currentNovel.currentChapterId
-                )
+
+            val isCurrentNovel = state.currentNovel?.id == novelId
+            val updatedCurrentNovel = if (isCurrentNovel) {
+                val curNov = state.currentNovel
+                val nextChapterId = chapterId ?: curNov.currentChapterId
+                if (curNov.currentChapterIndex == chapterIndex && curNov.currentChapterId == nextChapterId) {
+                    curNov
+                } else {
+                    curNov.copy(
+                        currentChapterIndex = chapterIndex,
+                        currentChapterId = nextChapterId
+                    )
+                }
             } else {
                 state.currentNovel
             }
-            val updatedChapters = state.chapters.map { chap ->
-                if ((chapterId != null && chap.id == chapterId) || chap.orderIndex == chapterIndex) {
-                    chap.copy(
-                        lastReadParagraphIndex = paragraphIndex,
-                        isCompleted = isCompleted || chap.isCompleted
-                    )
-                } else chap
-            }
-            val updatedCurrentChapter = if (state.currentChapter != null &&
-                ((chapterId != null && state.currentChapter.id == chapterId) || state.currentChapter.orderIndex == chapterIndex)
-            ) {
-                state.currentChapter.copy(
-                    lastReadParagraphIndex = paragraphIndex,
-                    isCompleted = isCompleted || state.currentChapter.isCompleted
+
+            if (!isCurrentNovel) {
+                return@update state.copy(
+                    novels = updatedNovels,
+                    currentNovel = updatedCurrentNovel
                 )
+            }
+
+            val currentChap = state.currentChapter
+            val isSameChapter = currentChap != null &&
+                ((chapterId != null && currentChap.id == chapterId) || currentChap.orderIndex == chapterIndex)
+            val updatedCurrentChapter = if (isSameChapter) {
+                val cur = currentChap
+                val nextCompleted = isCompleted || cur.isCompleted
+                if (cur.lastReadParagraphIndex == paragraphIndex && cur.isCompleted == nextCompleted) {
+                    cur
+                } else {
+                    cur.copy(
+                        lastReadParagraphIndex = paragraphIndex,
+                        isCompleted = nextCompleted
+                    )
+                }
             } else {
-                state.currentChapter
+                currentChap
+            }
+
+            val chapterOrderChanged = currentChap != null && currentChap.orderIndex != chapterIndex
+            val completionFlipped = currentChap != null && isSameChapter && isCompleted && !currentChap.isCompleted
+            val updatedChapters = if (chapterOrderChanged || completionFlipped) {
+                val targetIdx = state.chapters.indexOfFirst { chap ->
+                    (chapterId != null && chap.id == chapterId) || chap.orderIndex == chapterIndex
+                }
+                if (targetIdx >= 0) {
+                    val existing = state.chapters[targetIdx]
+                    val nextCompleted = isCompleted || existing.isCompleted
+                    if (existing.lastReadParagraphIndex == paragraphIndex && existing.isCompleted == nextCompleted) {
+                        state.chapters
+                    } else {
+                        state.chapters.toMutableList().apply {
+                            this[targetIdx] = existing.copy(
+                                lastReadParagraphIndex = paragraphIndex,
+                                isCompleted = nextCompleted
+                            )
+                        }
+                    }
+                } else {
+                    state.chapters
+                }
+            } else {
+                state.chapters
             }
 
             state.copy(

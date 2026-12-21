@@ -17,7 +17,8 @@ data class Novel(
     val subfolderPath: String? = null,
     val folderDocId: String? = null,
     val isLooseRootFiles: Boolean = false,
-    val currentChapterId: String? = null
+    val currentChapterId: String? = null,
+    val dirSignature: String = ""
 )
 
 @Serializable

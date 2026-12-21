@@ -2,6 +2,7 @@ package com.novelarrow.reader.playback
 
 import android.content.Context
 import com.novelarrow.reader.data.model.Paragraph
+import com.novelarrow.reader.data.model.ReaderSettings
 import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
@@ -174,6 +175,136 @@ internal object CoordinatorSessionRestorer {
                     onSpeakParagraph()
                 }
                 callback?.invoke()
+            }
+        }
+    }
+
+    fun playNovelChapterById(
+        scope: CoroutineScope,
+        navigator: CoordinatorPlaybackNavigator,
+        contextProvider: () -> Context?,
+        libraryRepositoryProvider: () -> LibraryRepository?,
+        settingsRepositoryProvider: () -> SettingsRepository?,
+        isPlayingFlow: MutableStateFlow<Boolean>,
+        playbackProgressFlow: MutableStateFlow<PlaybackProgress>,
+        onSpeakParagraph: () -> Unit,
+        updateServiceState: () -> Unit,
+        ensureServiceRunning: (Context) -> Unit,
+        novelId: String,
+        chapterId: String? = null,
+        startParagraphIndex: Int? = null,
+        autoPlay: Boolean = true,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val repo = libraryRepositoryProvider()
+                if (repo == null) {
+                    AppLogger.w(TAG, "Cannot play novel by ID: LibraryRepository is null")
+                    withContext(Dispatchers.Main) { onComplete?.invoke(false) }
+                    return@launch
+                }
+                val novel = repo.getNovel(novelId)
+                if (novel == null) {
+                    AppLogger.w(TAG, "Novel not found for id=$novelId")
+                    withContext(Dispatchers.Main) { onComplete?.invoke(false) }
+                    return@launch
+                }
+                val chapters = repo.getChapters(novelId)
+                if (chapters.isEmpty()) {
+                    AppLogger.w(TAG, "No chapters found for novel id=$novelId")
+                    withContext(Dispatchers.Main) { onComplete?.invoke(false) }
+                    return@launch
+                }
+                val targetChap = (if (!chapterId.isNullOrBlank()) chapters.firstOrNull { it.id == chapterId } else null)
+                    ?: novel.currentChapterId?.let { curId -> chapters.firstOrNull { it.id == curId } }
+                    ?: chapters.getOrNull(novel.currentChapterIndex)
+                    ?: chapters.firstOrNull()
+                if (targetChap == null) {
+                    AppLogger.w(TAG, "No target chapter resolved for novel id=$novelId")
+                    withContext(Dispatchers.Main) { onComplete?.invoke(false) }
+                    return@launch
+                }
+                val targetChapIdx = chapters.indexOfFirst { it.id == targetChap.id }.coerceAtLeast(0)
+                val content = try {
+                    repo.readChapterContent(targetChap)
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Failed reading chapter ${targetChap.title}: ${e.message}", e)
+                    ""
+                }
+                if (content.isBlank()) {
+                    AppLogger.w(TAG, "Chapter ${targetChap.title} has blank content")
+                    withContext(Dispatchers.Main) { onComplete?.invoke(false) }
+                    return@launch
+                }
+                val settings = settingsRepositoryProvider()?.getSettings() ?: ReaderSettings()
+                val parsed = ChapterParser.parseWithSettings(
+                    content = content,
+                    fileName = targetChap.title,
+                    settings = settings,
+                    folderPath = targetChap.fileUri.ifBlank { novel.rootTreeUri },
+                    novelUrl = targetChap.webSourceUrl ?: novel.webUrl
+                )
+                val merged = ChapterParser.mergeShortParagraphs(parsed, minWordThreshold = 10)
+                val paraIdx = (startParagraphIndex ?: targetChap.lastReadParagraphIndex)
+                    .coerceIn(0, (merged.size - 1).coerceAtLeast(0))
+                repo.setLastActiveNovelId(novelId)
+
+                withContext(Dispatchers.Main) {
+                    val ctx = contextProvider()
+                    if (autoPlay && ctx != null) {
+                        navigator.playReaderChapter(
+                            context = ctx,
+                            novelId = novel.id,
+                            novelTitle = novel.title,
+                            chapterId = targetChap.id,
+                            chapterTitle = targetChap.title,
+                            chapterIndex = targetChapIdx,
+                            totalChapters = chapters.size,
+                            paragraphs = merged,
+                            startParagraphIndex = paraIdx,
+                            isPreMerged = true
+                        )
+                    } else {
+                        navigator.currentSource = PlaybackSource.READER
+                        navigator.lastActiveSource = PlaybackSource.READER
+                        navigator.currentNovelId = novel.id
+                        navigator.currentNovelTitle = novel.title
+                        navigator.currentChapterId = targetChap.id
+                        navigator.currentChapterTitle = targetChap.title
+                        navigator.currentChapterIndex = targetChapIdx
+                        navigator.totalChaptersCount = chapters.size
+                        navigator.currentParagraphs = merged
+                        navigator.totalParagraphsCount = merged.size
+                        navigator.currentParagraphIndex = paraIdx
+                        navigator.currentProgressText = "Ch. ${targetChapIdx + 1}/${chapters.size} • ¶ ${paraIdx + 1}/${merged.size}"
+                        playbackProgressFlow.update {
+                            it.copy(
+                                isPlaying = autoPlay,
+                                source = PlaybackSource.READER,
+                                novelId = novel.id,
+                                novelTitle = novel.title,
+                                chapterId = targetChap.id,
+                                chapterTitle = targetChap.title,
+                                chapterIndex = targetChapIdx,
+                                totalChapters = chapters.size,
+                                currentParagraphIndex = paraIdx,
+                                totalParagraphs = merged.size,
+                                currentParagraphText = merged.getOrNull(paraIdx)?.spokenText ?: ""
+                            )
+                        }
+                        if (ctx != null) ensureServiceRunning(ctx)
+                        updateServiceState()
+                        if (autoPlay) {
+                            isPlayingFlow.value = true
+                            onSpeakParagraph()
+                        }
+                    }
+                    onComplete?.invoke(true)
+                }
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "playNovelChapterById failed for novel=$novelId chapter=$chapterId: ${e.message}", e)
+                withContext(Dispatchers.Main) { onComplete?.invoke(false) }
             }
         }
     }

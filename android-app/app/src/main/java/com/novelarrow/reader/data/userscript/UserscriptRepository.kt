@@ -3,10 +3,13 @@ package com.novelarrow.reader.data.userscript
 import android.content.Context
 import com.novelarrow.reader.browser.engine.WebScriptInjector
 import com.novelarrow.reader.util.AppLogger
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -60,12 +63,16 @@ class UserscriptRepository(private val context: Context) {
         scriptsFlow = _scriptsFlow.asStateFlow()
 
         // Sync directory in background to detect files placed in Downloads
-        try {
-            UserscriptFileManager.ensureScriptsDirectory(context)
-            syncFromDiskInternal()
-            seedDefaultScripts()
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "Initial sync failed: ${e.message}", e)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                repoMutex.withLock {
+                    UserscriptFileManager.ensureScriptsDirectory(context)
+                    syncFromDiskInternal()
+                    seedDefaultScripts()
+                }
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Initial background sync failed: ${e.message}", e)
+            }
         }
     }
 

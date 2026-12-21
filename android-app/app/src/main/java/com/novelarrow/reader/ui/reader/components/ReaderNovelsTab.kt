@@ -90,7 +90,11 @@ internal fun ReaderNovelsTab(
                     }
                 }
             } else {
-                items(novels.size) { i ->
+                items(
+                    count = novels.size,
+                    key = { i -> novels[i].id },
+                    contentType = { "novel_row" }
+                ) { i ->
                     val novel = novels[i]
                     val isCurrent = novel.id == currentNovel?.id
                     val isActionsVisible = activeActionNovelId == novel.id

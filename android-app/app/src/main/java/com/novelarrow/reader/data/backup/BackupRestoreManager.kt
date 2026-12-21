@@ -8,6 +8,7 @@ import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.data.repository.UserPreferencesBackup
+import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -67,6 +68,7 @@ object BackupRestoreManager {
 
     private const val TAG = "BackupRestoreMgr"
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    private val compactJson = Json { ignoreUnknownKeys = true; prettyPrint = false }
 
     fun getNovelReaderRoots(context: Context): List<File> {
         val roots = mutableListOf<File>()
@@ -118,7 +120,8 @@ object BackupRestoreManager {
     suspend fun saveLibraryBackup(
         context: Context,
         novels: List<Novel>,
-        lastActiveNovelId: String?
+        lastActiveNovelId: String?,
+        mirrorAllRoots: Boolean = false
     ) = withContext(Dispatchers.IO) {
         try {
             val loadedFolders = novels.mapNotNull { novel ->
@@ -150,23 +153,55 @@ object BackupRestoreManager {
                 lastUpdated = System.currentTimeMillis()
             )
 
-            val jsonText = json.encodeToString(backup)
+            val jsonText = compactJson.encodeToString(backup)
             val roots = getNovelReaderRoots(context)
-            for (root in roots) {
-                try {
-                    if (!root.exists()) {
-                        root.mkdirs()
+            if (mirrorAllRoots) {
+                for (root in roots) {
+                    try {
+                        if (!root.exists()) {
+                            root.mkdirs()
+                        }
+                        if (root.exists() && root.isDirectory) {
+                            File(root, ".novelreader_library.json").writeText(jsonText, Charsets.UTF_8)
+                            File(root, ".novelreader_folders.json").writeText(jsonText, Charsets.UTF_8)
+                        }
+                    } catch (e: Exception) {
+                        AppLogger.d(TAG, "Cannot write library backup to ${root.absolutePath}: ${e.message}")
                     }
-                    if (root.exists() && root.isDirectory) {
-                        File(root, ".novelreader_library.json").writeText(jsonText, Charsets.UTF_8)
-                        File(root, ".novelreader_folders.json").writeText(jsonText, Charsets.UTF_8)
+                }
+            } else {
+                val primaryRoot = roots.firstOrNull { it.exists() && it.isDirectory && it.canWrite() }
+                    ?: File(context.filesDir, "NovelReader")
+                var written = false
+                try {
+                    if (!primaryRoot.exists()) {
+                        primaryRoot.mkdirs()
+                    }
+                    if (primaryRoot.exists() && primaryRoot.isDirectory) {
+                        File(primaryRoot, ".novelreader_library.json").writeText(jsonText, Charsets.UTF_8)
+                        File(primaryRoot, ".novelreader_folders.json").writeText(jsonText, Charsets.UTF_8)
+                        written = true
                     }
                 } catch (e: Exception) {
-                    Log.d(TAG, "Cannot write library backup to ${root.absolutePath}: ${e.message}")
+                    AppLogger.w(TAG, "Cannot write library backup to ${primaryRoot.absolutePath}: ${e.message}", e)
+                }
+                if (!written) {
+                    val fallbackRoot = File(context.filesDir, "NovelReader")
+                    if (fallbackRoot.absolutePath != primaryRoot.absolutePath) {
+                        try {
+                            if (!fallbackRoot.exists()) fallbackRoot.mkdirs()
+                            if (fallbackRoot.exists() && fallbackRoot.isDirectory) {
+                                File(fallbackRoot, ".novelreader_library.json").writeText(jsonText, Charsets.UTF_8)
+                                File(fallbackRoot, ".novelreader_folders.json").writeText(jsonText, Charsets.UTF_8)
+                            }
+                        } catch (e: Exception) {
+                            AppLogger.w(TAG, "Cannot write fallback library backup to ${fallbackRoot.absolutePath}: ${e.message}", e)
+                        }
+                    }
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to save library backup: ${e.message}")
+            AppLogger.w(TAG, "Failed to save library backup: ${e.message}", e)
         }
     }
 
@@ -392,7 +427,7 @@ object BackupRestoreManager {
         // 3. Re-save backup to ensure sync
         val novels = libraryRepository.getNovels()
         val lastActive = report.libraryBackup?.lastActiveNovelId ?: libraryRepository.getLastActiveNovelId()
-        saveLibraryBackup(context, novels, lastActive)
+        saveLibraryBackup(context, novels, lastActive, mirrorAllRoots = true)
         settingsRepository.saveBackupToNovelReaderRoots()
     }
 }

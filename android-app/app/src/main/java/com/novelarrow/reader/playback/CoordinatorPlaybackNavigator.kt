@@ -231,6 +231,9 @@ internal class CoordinatorPlaybackNavigator(
         )
     }
 
+    fun playNovelChapterById(novelId: String, chapterId: String? = null, startParagraphIndex: Int? = null, autoPlay: Boolean = true, onComplete: ((Boolean) -> Unit)? = null) =
+        CoordinatorSessionRestorer.playNovelChapterById(scope, this, contextProvider, libraryRepositoryProvider, settingsRepositoryProvider, isPlayingFlow, playbackProgressFlow, onSpeakParagraph, updateServiceState, ensureServiceRunning, novelId, chapterId, startParagraphIndex, autoPlay, onComplete)
+
     @Volatile
     private var preParsedChapterCache: Pair<String, List<Paragraph>>? = null
 

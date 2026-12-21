@@ -28,26 +28,93 @@ internal class RootDirectoryScanner(
     suspend fun scanRootDirectoryInternal(
         treeUriStr: String,
         safTreeUri: Uri?,
-        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit
-    ): List<Novel> = withContext(Dispatchers.IO) {
+        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit,
+        forceFullRescan: Boolean = false
+    ): List<Novel> = scanRootDirectoryWithDelta(
+        treeUriStr = treeUriStr,
+        safTreeUri = safTreeUri,
+        onProgress = onProgress,
+        forceFullRescan = forceFullRescan
+    ).first
+
+    internal suspend fun scanRootDirectoryWithDelta(
+        treeUriStr: String,
+        safTreeUri: Uri?,
+        onProgress: (current: Int, total: Int, currentItemName: String) -> Unit,
+        forceFullRescan: Boolean = false
+    ): Pair<List<Novel>, Int> = withContext(Dispatchers.IO) {
         var rootName = "Imported Folder"
         val debouncer = ProgressDebouncer(intervalMs = 80L, onProgress = onProgress)
 
         debouncer.report(0, 0, "Inspecting folder...")
 
+        val currentNovels = LibraryStateManager.dbMutex.withLock {
+            LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
+                LibraryStateManager.novelsCache = it
+                LibraryStateManager.cacheInitialized = true
+            }
+        }
+
         val subdirFilesMap = mutableMapOf<String, List<ScannedFileItem>>()
+        val subdirSignatures = mutableMapOf<String, String>()
         val looseFiles = mutableListOf<ScannedFileItem>()
+        var looseDirSignature = ""
         val safSubdirDocIds = mutableMapOf<String, String>()
         var rootDocId: String? = null
+        var skippedCount = 0
 
         val isDirectLocal = FileSchemeUtils.isLocalFilePath(treeUriStr)
+        val rootDir = if (isDirectLocal) FileSchemeUtils.toLocalFile(treeUriStr) else null
+
         if (isDirectLocal) {
-            val dir = FileSchemeUtils.toLocalFile(treeUriStr)
-            if (dir != null && dir.exists() && dir.isDirectory) {
-                rootName = dir.name
-                val (subdirs, loose) = SafTreeScanner.scanLocalDirectory(dir)
-                subdirFilesMap.putAll(subdirs)
-                looseFiles.addAll(loose)
+            if (rootDir != null && rootDir.exists() && rootDir.isDirectory) {
+                rootName = rootDir.name
+                val children = rootDir.listFiles() ?: emptyArray()
+                val directLoose = mutableListOf<ScannedFileItem>()
+                for (child in children) {
+                    if (child.name.startsWith(".")) continue
+                    if (child.isDirectory) {
+                        val sig = DirectoryFingerprint.computeLocal(child)
+                        val existingSubNovel = currentNovels.firstOrNull {
+                            it.subfolderPath == child.absolutePath ||
+                                (it.rootTreeUri == treeUriStr && it.title == child.name)
+                        }
+                        if (!forceFullRescan &&
+                            existingSubNovel != null &&
+                            existingSubNovel.dirSignature.isNotBlank() &&
+                            existingSubNovel.dirSignature == sig &&
+                            existingSubNovel.chapterCount > 0
+                        ) {
+                            skippedCount++
+                            continue
+                        }
+                        val subFiles = mutableListOf<ScannedFileItem>()
+                        SafTreeScanner.collectLocalFiles(child, subFiles)
+                        if (subFiles.isNotEmpty()) {
+                            subdirFilesMap[child.name] = subFiles
+                            subdirSignatures[child.name] = sig
+                        }
+                    } else if (child.isFile && SafTreeScanner.isSupported(child.name)) {
+                        directLoose.add(ScannedFileItem(child.absolutePath, child.name, child.length()))
+                    }
+                }
+                if (directLoose.isNotEmpty()) {
+                    looseDirSignature = computeFilesSignature(directLoose, rootDir)
+                    val existingLoose = currentNovels.firstOrNull {
+                        (it.isLooseRootFiles && it.rootTreeUri == treeUriStr) ||
+                            (it.rootTreeUri == treeUriStr && (it.title == rootName || it.title == "$rootName (Chapters)"))
+                    }
+                    if (!forceFullRescan &&
+                        existingLoose != null &&
+                        existingLoose.dirSignature.isNotBlank() &&
+                        existingLoose.dirSignature == looseDirSignature &&
+                        existingLoose.chapterCount > 0
+                    ) {
+                        skippedCount++
+                    } else {
+                        looseFiles.addAll(directLoose)
+                    }
+                }
             }
         } else {
             val resolvedUri = safTreeUri ?: try {
@@ -109,12 +176,9 @@ internal class RootDirectoryScanner(
         }
 
         val totalFilesCount = looseFiles.size + subdirFilesMap.values.sumOf { it.size }
-        val currentDb = LibraryStateManager.dbMutex.withLock { LibraryStateManager.loadDatabaseLocked(roomDelegate) }
         var currentProgressIndex = 0
         val newNovels = mutableListOf<Novel>()
         val chaptersMap = mutableMapOf<String, List<Chapter>>()
-
-        val rootDir = if (isDirectLocal) FileSchemeUtils.toLocalFile(treeUriStr) else null
 
         // 1. Process subdirectories as individual novel playlists
         for ((dirName, novelFiles) in subdirFilesMap) {
@@ -144,7 +208,7 @@ internal class RootDirectoryScanner(
             val effectiveRootUri = localNovelDir?.parentFile?.absolutePath ?: treeUriStr
             val folderDocId = if (localNovelDir != null) null else safSubdirDocIds[dirName]
 
-            val existingDbNovel = currentDb.novels.firstOrNull {
+            val existingDbNovel = currentNovels.firstOrNull {
                 (folderDocId != null && it.folderDocId == folderDocId) ||
                 (subfolderPath != null && it.subfolderPath == subfolderPath) ||
                 (it.rootTreeUri == effectiveRootUri && it.title == dirName)
@@ -156,7 +220,8 @@ internal class RootDirectoryScanner(
             } else {
                 UUID.randomUUID().toString()
             }
-            val existingDbChapters = currentDb.chapters[novelId] ?: emptyList()
+            val existingDbChapters = LibraryStateManager.chaptersCache[novelId]
+                ?: roomDelegate.loadChaptersForNovel(novelId)
 
             val folderProgress = FolderProgressSync.readFolderProgress(
                 context = context,
@@ -194,6 +259,10 @@ internal class RootDirectoryScanner(
                 if (useFolderProgress) folderProgress.currentChapterIndex else existingDbNovel?.currentChapterIndex ?: folderProgress?.currentChapterIndex ?: 0
             }.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
 
+            val dirSig = when {
+                isDirectLocal -> subdirSignatures[dirName] ?: rootDir?.let { DirectoryFingerprint.computeLocal(File(it, dirName)) } ?: ""
+                else -> ""
+            }
             val novel = Novel(
                 id = novelId,
                 title = existingDbNovel?.title ?: dirName,
@@ -204,7 +273,8 @@ internal class RootDirectoryScanner(
                 subfolderPath = subfolderPath,
                 folderDocId = folderDocId,
                 isLooseRootFiles = false,
-                currentChapterId = chapters.getOrNull(resolvedIndex)?.id
+                currentChapterId = chapters.getOrNull(resolvedIndex)?.id,
+                dirSignature = dirSig
             )
 
             newNovels.add(novel)
@@ -213,7 +283,7 @@ internal class RootDirectoryScanner(
 
         // 2. Loose files in root folder
         if (looseFiles.isNotEmpty()) {
-            val novelTitle = if (subdirFilesMap.isEmpty()) rootName else "$rootName (Chapters)"
+            val novelTitle = if (subdirFilesMap.isEmpty() && skippedCount == 0) rootName else "$rootName (Chapters)"
             val localNovelDir = if (!isDirectLocal) {
                 ChapterImportStorageHelper.getNovelStorageDir(context, novelTitle)
             } else null
@@ -239,7 +309,7 @@ internal class RootDirectoryScanner(
             val effectiveRootUri = localNovelDir?.absolutePath ?: treeUriStr
             val folderDocId = if (localNovelDir != null) null else rootDocId
 
-            val existingDbNovel = currentDb.novels.firstOrNull {
+            val existingDbNovel = currentNovels.firstOrNull {
                 (it.isLooseRootFiles && it.rootTreeUri == effectiveRootUri) ||
                 (it.rootTreeUri == effectiveRootUri && it.title == novelTitle)
             }
@@ -250,7 +320,8 @@ internal class RootDirectoryScanner(
             } else {
                 UUID.randomUUID().toString()
             }
-            val existingDbChapters = currentDb.chapters[novelId] ?: emptyList()
+            val existingDbChapters = LibraryStateManager.chaptersCache[novelId]
+                ?: roomDelegate.loadChaptersForNovel(novelId)
 
             val folderProgress = FolderProgressSync.readFolderProgress(
                 context = context,
@@ -298,39 +369,69 @@ internal class RootDirectoryScanner(
                 subfolderPath = subfolderPath,
                 folderDocId = folderDocId,
                 isLooseRootFiles = true,
-                currentChapterId = chapters.getOrNull(resolvedIndex)?.id
+                currentChapterId = chapters.getOrNull(resolvedIndex)?.id,
+                dirSignature = if (isDirectLocal) looseDirSignature else ""
             )
 
             newNovels.add(novel)
             chaptersMap[novelId] = chapters
         }
 
-        debouncer.report(totalFilesCount, totalFilesCount, "Saving library database...")
-
-        val mergedNovels = LibraryStateManager.dbMutex.withLock {
-            val dbBefore = LibraryStateManager.loadDatabaseLocked(roomDelegate)
-            val mergedN = if (newNovels.isNotEmpty()) {
-                val newIds = newNovels.map { it.id }.toSet()
-                dbBefore.novels.filterNot { it.rootTreeUri == treeUriStr || newIds.contains(it.id) } + newNovels
-            } else {
-                dbBefore.novels
-            }
-
-            val mergedChapters = dbBefore.chapters.toMutableMap()
-            for ((k, v) in chaptersMap) {
-                mergedChapters[k] = v
-            }
-
-            val updatedDb = dbBefore.copy(
-                novels = mergedN,
-                chapters = mergedChapters,
-                lastActiveNovelId = newNovels.firstOrNull()?.id ?: dbBefore.lastActiveNovelId
-            )
-            LibraryStateManager.saveDatabaseLocked(roomDelegate, updatedDb)
-            LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryChanged)
-            mergedN
+        if (newNovels.isEmpty()) {
+            AppLogger.i(TAG, "Root scan delta: 0 changed, $skippedCount unchanged for $treeUriStr")
+            return@withContext Pair(currentNovels, 0)
         }
 
-        mergedNovels
+        debouncer.report(totalFilesCount, totalFilesCount, "Saving library database...")
+
+        val (mergedNovels, activeId) = LibraryStateManager.dbMutex.withLock {
+            val latestNovels = (LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly()).toMutableList()
+            for (novel in newNovels) {
+                val chaps = chaptersMap[novel.id] ?: emptyList()
+                roomDelegate.saveNovelWithChaptersDiffed(novel, chaps)
+                LibraryStateManager.chaptersCache[novel.id] = chaps
+                val idx = latestNovels.indexOfFirst { it.id == novel.id }
+                if (idx >= 0) {
+                    latestNovels[idx] = novel
+                } else {
+                    latestNovels.add(novel)
+                }
+            }
+            val newLastActive = newNovels.first().id
+            roomDelegate.saveLastActiveNovelId(newLastActive)
+            LibraryStateManager.novelsCache = latestNovels
+            LibraryStateManager.lastActiveNovelIdCache = newLastActive
+            LibraryStateManager.lastActiveLoaded = true
+            LibraryStateManager.cacheInitialized = true
+            LibraryStateManager.cachedDb = null
+            LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryChanged)
+            Pair(latestNovels, newLastActive)
+        }
+
+        BackgroundPersistenceQueue.enqueueLibraryBackup(
+            context = context.applicationContext ?: context,
+            novels = mergedNovels,
+            lastActiveNovelId = activeId
+        )
+
+        AppLogger.i(TAG, "Root scan delta: ${newNovels.size} changed, $skippedCount unchanged for $treeUriStr")
+        Pair(mergedNovels, newNovels.size)
+    }
+
+    private fun computeFilesSignature(files: List<ScannedFileItem>, rootDir: File?): String {
+        return try {
+            val sorted = files.sortedBy { it.displayName }
+            var maxMod = 0L
+            var nameHash = 17
+            for (item in sorted) {
+                nameHash = 31 * nameHash + item.displayName.hashCode()
+                val mod = if (rootDir != null) File(item.uriStr).lastModified() else 0L
+                if (mod > maxMod) maxMod = mod
+            }
+            "${sorted.size}|$maxMod|$nameHash"
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Failed computing loose files signature: ${e.message}", e)
+            ""
+        }
     }
 }
