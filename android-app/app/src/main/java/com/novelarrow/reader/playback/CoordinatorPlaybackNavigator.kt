@@ -55,6 +55,9 @@ internal class CoordinatorPlaybackNavigator(
     var lastActiveBrowserParagraphs: List<Paragraph> = emptyList()
     var lastActiveBrowserParagraphIndex: Int = 0
 
+    private fun neighborText(paras: List<Paragraph>, idx: Int): Pair<String, String> =
+        (paras.getOrNull(idx - 1)?.spokenText ?: "") to (paras.getOrNull(idx + 1)?.spokenText ?: "")
+
     fun playReaderChapter(
         context: Context,
         novelId: String,
@@ -93,19 +96,16 @@ internal class CoordinatorPlaybackNavigator(
 
         currentProgressText = "Ch. ${chapterIndex + 1}/$totalChapters • ¶ ${clampedStart + 1}/${effectiveParas.size}"
 
+        val (prevText, nextText) = neighborText(effectiveParas, clampedStart)
         playbackProgressFlow.update {
             it.copy(
-                isPlaying = true,
-                source = PlaybackSource.READER,
-                novelId = novelId,
-                novelTitle = novelTitle,
-                chapterId = chapterId,
-                chapterTitle = chapterTitle,
-                chapterIndex = chapterIndex,
-                totalChapters = totalChapters,
-                currentParagraphIndex = clampedStart,
-                totalParagraphs = effectiveParas.size,
-                currentParagraphText = effectiveParas.getOrNull(clampedStart)?.spokenText ?: ""
+                isPlaying = true, source = PlaybackSource.READER,
+                novelId = novelId, novelTitle = novelTitle,
+                chapterId = chapterId, chapterTitle = chapterTitle,
+                chapterIndex = chapterIndex, totalChapters = totalChapters,
+                currentParagraphIndex = clampedStart, totalParagraphs = effectiveParas.size,
+                currentParagraphText = effectiveParas.getOrNull(clampedStart)?.spokenText ?: "",
+                previousParagraphText = prevText, nextParagraphText = nextText
             )
         }
         isPlayingFlow.value = true
@@ -151,19 +151,16 @@ internal class CoordinatorPlaybackNavigator(
 
         currentProgressText = "¶ ${clampedStart + 1}/${effectiveParas.size}"
 
+        val (prevText, nextText) = neighborText(effectiveParas, clampedStart)
         playbackProgressFlow.update {
             it.copy(
-                isPlaying = true,
-                source = PlaybackSource.BROWSER,
-                novelId = null,
-                novelTitle = "Web Reading",
-                chapterId = null,
-                chapterTitle = chapterTitle,
-                chapterIndex = 0,
-                totalChapters = 1,
-                currentParagraphIndex = clampedStart,
-                totalParagraphs = effectiveParas.size,
-                currentParagraphText = effectiveParas.getOrNull(clampedStart)?.spokenText ?: ""
+                isPlaying = true, source = PlaybackSource.BROWSER,
+                novelId = null, novelTitle = "Web Reading",
+                chapterId = null, chapterTitle = chapterTitle,
+                chapterIndex = 0, totalChapters = 1,
+                currentParagraphIndex = clampedStart, totalParagraphs = effectiveParas.size,
+                currentParagraphText = effectiveParas.getOrNull(clampedStart)?.spokenText ?: "",
+                previousParagraphText = prevText, nextParagraphText = nextText
             )
         }
         isPlayingFlow.value = true
@@ -182,11 +179,13 @@ internal class CoordinatorPlaybackNavigator(
         currentParagraphs = effective
         totalParagraphsCount = effective.size
         currentParagraphIndex = currentParagraphIndex.coerceIn(0, (effective.size - 1).coerceAtLeast(0))
+        val (prevText, nextText) = neighborText(effective, currentParagraphIndex)
         playbackProgressFlow.update {
             it.copy(
                 totalParagraphs = effective.size,
                 currentParagraphIndex = currentParagraphIndex,
-                currentParagraphText = effective.getOrNull(currentParagraphIndex)?.spokenText ?: ""
+                currentParagraphText = effective.getOrNull(currentParagraphIndex)?.spokenText ?: "",
+                previousParagraphText = prevText, nextParagraphText = nextText
             )
         }
         updateServiceState()
@@ -377,7 +376,8 @@ internal class CoordinatorPlaybackNavigator(
         val next = currentParagraphIndex + 1
         if (next < currentParagraphs.size) {
             currentParagraphIndex = next
-            playbackProgressFlow.update { it.copy(currentParagraphIndex = next, currentParagraphText = currentParagraphs.getOrNull(next)?.spokenText ?: "") }
+            val (prevText, nextText) = neighborText(currentParagraphs, next)
+            playbackProgressFlow.update { it.copy(currentParagraphIndex = next, currentParagraphText = currentParagraphs.getOrNull(next)?.spokenText ?: "", previousParagraphText = prevText, nextParagraphText = nextText) }
             updateProgressTextAndService(next)
             onSpeakParagraph()
         } else {
@@ -399,7 +399,8 @@ internal class CoordinatorPlaybackNavigator(
         val prev = currentParagraphIndex - 1
         if (prev >= 0) {
             currentParagraphIndex = prev
-            playbackProgressFlow.update { it.copy(currentParagraphIndex = prev, currentParagraphText = currentParagraphs.getOrNull(prev)?.spokenText ?: "") }
+            val (prevText, nextText) = neighborText(currentParagraphs, prev)
+            playbackProgressFlow.update { it.copy(currentParagraphIndex = prev, currentParagraphText = currentParagraphs.getOrNull(prev)?.spokenText ?: "", previousParagraphText = prevText, nextParagraphText = nextText) }
             updateProgressTextAndService(prev)
             onSpeakParagraph()
         } else {
@@ -419,11 +420,9 @@ internal class CoordinatorPlaybackNavigator(
         if (currentParagraphs.isEmpty()) return
         val target = targetPara.coerceIn(0, currentParagraphs.size - 1)
         currentParagraphIndex = target
+        val (prevText, nextText) = neighborText(currentParagraphs, target)
         playbackProgressFlow.update {
-            it.copy(
-                currentParagraphIndex = target,
-                currentParagraphText = currentParagraphs.getOrNull(target)?.spokenText ?: ""
-            )
+            it.copy(currentParagraphIndex = target, currentParagraphText = currentParagraphs.getOrNull(target)?.spokenText ?: "", previousParagraphText = prevText, nextParagraphText = nextText)
         }
         updateProgressTextAndService(target)
         if (isPlayingFlow.value) {
@@ -471,12 +470,9 @@ internal class CoordinatorPlaybackNavigator(
             lastActiveBrowserParagraphIndex = idx
         }
         isPlayingFlow.value = true
+        val (prevText, nextText) = neighborText(currentParagraphs, idx)
         playbackProgressFlow.update {
-            it.copy(
-                isPlaying = true,
-                currentParagraphIndex = idx,
-                currentParagraphText = para?.spokenText ?: ""
-            )
+            it.copy(isPlaying = true, currentParagraphIndex = idx, currentParagraphText = para?.spokenText ?: "", previousParagraphText = prevText, nextParagraphText = nextText)
         }
         updateProgressTextAndService(idx)
     }

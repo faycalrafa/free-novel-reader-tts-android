@@ -1,17 +1,22 @@
 package com.novelarrow.reader.playback
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import com.novelarrow.reader.util.AppLogger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class ServicePlaybackStateCoordinator(
@@ -20,10 +25,18 @@ internal class ServicePlaybackStateCoordinator(
     private val mediaSessionProvider: () -> MediaSession?,
     private val acquireWakeLock: () -> Unit,
     private val releaseWakeLock: () -> Unit,
-    private val onMetadataUpdated: (MediaMetadata) -> Unit
+    private val onMetadataUpdated: (MediaMetadata) -> Unit,
+    private val forwardingPlayerProvider: () -> AutoForwardingPlayer? = { null }
 ) {
 
     private val TAG = "ServicePlaybackStateCoordinator"
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
+    private var artworkGeneration = 0L
+    private var lastAppliedSpeedLabel: String? = null
+    private var lastBuiltNotification: Notification? = null
 
     var currentNovelTitle: String = "BookReader"
         private set
@@ -58,7 +71,7 @@ internal class ServicePlaybackStateCoordinator(
         totalParagraphs: Int = totalParagraphsCount
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post {
+            mainHandler.post {
                 updatePlaybackState(
                     isPlaying,
                     novelTitle,
@@ -80,29 +93,101 @@ internal class ServicePlaybackStateCoordinator(
         currentParagraphIndex = currentParagraph
         totalParagraphsCount = totalParagraphs
 
-        val PARAGRAPH_UNIT_MS = 1_000L
+        val paragraphUnitMs = 1_000L
         val safeParas = totalParagraphs.coerceAtLeast(1)
-        virtualDurationMs = safeParas.toLong() * PARAGRAPH_UNIT_MS
-        virtualPositionMs = (currentParagraph.coerceIn(0, safeParas).toLong() * PARAGRAPH_UNIT_MS).coerceIn(0L, virtualDurationMs)
+        virtualDurationMs = safeParas.toLong() * paragraphUnitMs
+        virtualPositionMs = (currentParagraph.coerceIn(0, safeParas).toLong() * paragraphUnitMs)
+            .coerceIn(0L, virtualDurationMs)
 
+        val progress = AudioPlaybackCoordinator.playbackProgressState.value
+        val speechRate = AudioPlaybackCoordinator.currentSpeechRate
+        val speedLabel = AutoParagraphWindowTimeline.formatSpeedLabel(speechRate)
+
+        if (speedLabel != lastAppliedSpeedLabel) {
+            lastAppliedSpeedLabel = speedLabel
+            val layout = MediaSessionPlayerDelegate.buildAutoCustomLayout(speechRate)
+            mediaSessionProvider()?.let { s ->
+                try {
+                    s.setCustomLayout(layout)
+                    s.setMediaButtonPreferences(layout)
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Failed updating Auto speed layout: ${e.message}", e)
+                }
+            }
+        }
+
+        val isTtsReading = progress.source != PlaybackSource.AUDIO_FILE &&
+            progress.currentParagraphText.isNotBlank()
         val (coverBitmap, coverArtworkBytes) = PlaybackNotificationBuilder.getBookCoverArtwork(service)
 
-        val metadata = MediaMetadata.Builder()
-            .setTitle(chapterTitle.ifBlank { "BookReader" })
-            .setArtist(novelTitle.ifBlank { "Text-to-Speech" })
-            .setAlbumTitle(novelTitle.ifBlank { "BookReader" })
-            .setDisplayTitle(chapterTitle.ifBlank { "BookReader" })
-            .setSubtitle(paragraphProgress)
-            .setArtworkData(coverArtworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-            .build()
-        onMetadataUpdated(metadata)
+        val cardInput = if (isTtsReading) {
+            AutoParagraphCardInput(
+                novelTitle = novelTitle,
+                chapterTitle = chapterTitle,
+                previousParagraph = progress.previousParagraphText,
+                currentParagraph = progress.currentParagraphText,
+                nextParagraph = progress.nextParagraphText,
+                progressFooter = if (totalParagraphs > 0) "¶ ${currentParagraph + 1}/$totalParagraphs" else paragraphProgress,
+                speedLabel = speedLabel
+            )
+        } else {
+            null
+        }
+        val cached = cardInput?.let { AutoParagraphArtworkRenderer.getCached(it) }
+
+        val descriptionText = if (isTtsReading) {
+            listOf(
+                progress.previousParagraphText.trim(),
+                "▶ ${progress.currentParagraphText.trim()}",
+                progress.nextParagraphText.trim()
+            ).filter { it.isNotBlank() }.joinToString("\n\n")
+        } else {
+            null
+        }
+
+        fun buildMetadata(artworkBytes: ByteArray, description: String?): MediaMetadata =
+            MediaMetadata.Builder()
+                .setTitle(chapterTitle.ifBlank { "BookReader" })
+                .setArtist(novelTitle.ifBlank { "Text-to-Speech" })
+                .setAlbumTitle(novelTitle.ifBlank { "BookReader" })
+                .setDisplayTitle(chapterTitle.ifBlank { "BookReader" })
+                .setSubtitle(paragraphProgress)
+                .setDescription(description)
+                .setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                .build()
+
+        fun buildTimeline(metadata: MediaMetadata): AutoParagraphWindowTimeline? {
+            if (!isTtsReading) return null
+            return AutoParagraphWindowTimeline.build(
+                chapterTitle = chapterTitle,
+                novelTitle = novelTitle,
+                currentParagraphIndex = currentParagraph,
+                totalParagraphs = totalParagraphs,
+                previousText = progress.previousParagraphText,
+                currentText = progress.currentParagraphText,
+                nextText = progress.nextParagraphText,
+                speechRate = speechRate,
+                currentMediaMetadata = metadata,
+                durationMs = virtualDurationMs
+            )
+        }
+
+        val initialMetadata = buildMetadata(cached?.jpegBytes ?: coverArtworkBytes, descriptionText)
+        val initialTimeline = buildTimeline(initialMetadata)
+        onMetadataUpdated(initialMetadata)
 
         val exoPlayer = playerProvider()
         try {
-            exoPlayer?.setPlaylistMetadata(metadata)
+            exoPlayer?.setPlaylistMetadata(initialMetadata)
         } catch (e: Exception) {
             AppLogger.w(TAG, "Failed to update playlist metadata on exoPlayer: ${e.message}", e)
         }
+        forwardingPlayerProvider()?.notifyPlaybackStateChanged(
+            metadata = initialMetadata,
+            timeline = initialTimeline,
+            isPlaying = isPlaying,
+            speechRate = speechRate
+        )
 
         val notification = PlaybackNotificationBuilder.buildForegroundNotification(
             context = service,
@@ -110,20 +195,20 @@ internal class ServicePlaybackStateCoordinator(
             chapterTitle = chapterTitle,
             progressText = paragraphProgress,
             isPlaying = isPlaying,
-            coverBitmap = coverBitmap,
+            coverBitmap = cached?.bitmap ?: coverBitmap,
             mediaSession = mediaSessionProvider(),
             totalParagraphsCount = totalParagraphsCount,
             currentParagraphIndex = currentParagraphIndex
         )
+        lastBuiltNotification = notification
         val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (isPlaying) {
             acquireWakeLock()
-
             if (exoPlayer?.playbackState == Player.STATE_IDLE) {
                 exoPlayer.prepare()
             }
-            if (AudioPlaybackCoordinator.playbackProgressState.value.source != PlaybackSource.AUDIO_FILE) {
+            if (progress.source != PlaybackSource.AUDIO_FILE) {
                 try {
                     exoPlayer?.seekTo(virtualPositionMs)
                 } catch (e: Exception) {
@@ -136,25 +221,10 @@ internal class ServicePlaybackStateCoordinator(
             if (exoPlayer?.isPlaying != true) {
                 exoPlayer?.play()
             }
-
-            if (!isForegroundServiceStarted) {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        service.startForeground(NovelAudioPlaybackService.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-                    } else {
-                        service.startForeground(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
-                    }
-                    isForegroundServiceStarted = true
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "Error starting foreground service: ${e.message}", e)
-                }
-            } else {
-                manager.notify(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
-            }
+            postForegroundOrNotify(manager, notification, allowStartForeground = true)
         } else {
             releaseWakeLock()
-
-            if (AudioPlaybackCoordinator.playbackProgressState.value.source != PlaybackSource.AUDIO_FILE) {
+            if (progress.source != PlaybackSource.AUDIO_FILE) {
                 try {
                     exoPlayer?.seekTo(virtualPositionMs)
                 } catch (e: Exception) {
@@ -167,22 +237,112 @@ internal class ServicePlaybackStateCoordinator(
             if (exoPlayer?.isPlaying == true) {
                 exoPlayer.pause()
             }
-
-            if (!isForegroundServiceStarted) {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        service.startForeground(NovelAudioPlaybackService.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-                    } else {
-                        service.startForeground(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
-                    }
-                    isForegroundServiceStarted = true
-                } catch (e: Exception) {
-                    manager.notify(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
-                }
-            } else {
-                manager.notify(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
-            }
+            postForegroundOrNotify(manager, notification, allowStartForeground = true)
         }
+
+        if (cardInput != null && cached == null) {
+            val gen = ++artworkGeneration
+            artworkScope.launch {
+                val rendered = AutoParagraphArtworkRenderer.render(cardInput)
+                if (gen != artworkGeneration) return@launch
+                mainHandler.post {
+                    if (gen != artworkGeneration) return@post
+                    val richMetadata = buildMetadata(rendered.jpegBytes, descriptionText)
+                    onMetadataUpdated(richMetadata)
+                    try {
+                        playerProvider()?.setPlaylistMetadata(richMetadata)
+                    } catch (e: Exception) {
+                        AppLogger.w(TAG, "Failed to update rich playlist metadata: ${e.message}", e)
+                    }
+                    val richTimeline = buildTimeline(richMetadata)
+                    forwardingPlayerProvider()?.notifyPlaybackStateChanged(
+                        metadata = richMetadata,
+                        timeline = richTimeline,
+                        isPlaying = isPlaying,
+                        speechRate = speechRate
+                    )
+                    val richNotification = PlaybackNotificationBuilder.buildForegroundNotification(
+                        context = service,
+                        novelTitle = novelTitle,
+                        chapterTitle = chapterTitle,
+                        progressText = paragraphProgress,
+                        isPlaying = isPlaying,
+                        coverBitmap = rendered.bitmap,
+                        mediaSession = mediaSessionProvider(),
+                        totalParagraphsCount = totalParagraphsCount,
+                        currentParagraphIndex = currentParagraphIndex
+                    )
+                    lastBuiltNotification = richNotification
+                    if (isForegroundServiceStarted) {
+                        safeNotify(manager, richNotification)
+                    }
+                }
+            }
+        } else {
+            artworkGeneration++
+        }
+    }
+
+    fun refreshNotificationIfActive(startInForegroundRequired: Boolean) {
+        val notification = lastBuiltNotification ?: run {
+            val (coverBitmap, _) = PlaybackNotificationBuilder.getBookCoverArtwork(service)
+            PlaybackNotificationBuilder.buildForegroundNotification(
+                context = service,
+                novelTitle = currentNovelTitle,
+                chapterTitle = currentChapterTitle,
+                progressText = currentProgressText,
+                isPlaying = AudioPlaybackCoordinator.isPlayingState.value,
+                coverBitmap = coverBitmap,
+                mediaSession = mediaSessionProvider(),
+                totalParagraphsCount = totalParagraphsCount,
+                currentParagraphIndex = currentParagraphIndex
+            ).also { lastBuiltNotification = it }
+        }
+        val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (startInForegroundRequired && !isForegroundServiceStarted) {
+            postForegroundOrNotify(manager, notification, allowStartForeground = true)
+        } else if (isForegroundServiceStarted || startInForegroundRequired) {
+            safeNotify(manager, notification)
+        }
+    }
+
+    private fun postForegroundOrNotify(
+        manager: NotificationManager,
+        notification: Notification,
+        allowStartForeground: Boolean
+    ) {
+        if (allowStartForeground && !isForegroundServiceStarted) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    service.startForeground(
+                        NovelAudioPlaybackService.NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                    )
+                } else {
+                    service.startForeground(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
+                }
+                isForegroundServiceStarted = true
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Error starting foreground service: ${e.message}", e)
+                safeNotify(manager, notification)
+            }
+        } else {
+            safeNotify(manager, notification)
+        }
+    }
+
+    private fun safeNotify(manager: NotificationManager, notification: Notification) {
+        try {
+            manager.notify(NovelAudioPlaybackService.NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Error posting notification: ${e.message}", e)
+        }
+    }
+
+    fun release() {
+        artworkGeneration++
+        artworkScope.cancel()
     }
 
     fun stopServicePlayback() {

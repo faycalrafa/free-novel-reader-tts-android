@@ -61,7 +61,9 @@ internal object CoordinatorSessionRestorer {
                             totalChapters = 1,
                             currentParagraphIndex = idx,
                             totalParagraphs = paragraphs.size,
-                            currentParagraphText = paragraphs.getOrNull(idx)?.spokenText ?: ""
+                            currentParagraphText = paragraphs.getOrNull(idx)?.spokenText ?: "",
+                            previousParagraphText = paragraphs.getOrNull(idx - 1)?.spokenText ?: "",
+                            nextParagraphText = paragraphs.getOrNull(idx + 1)?.spokenText ?: ""
                         )
                     }
 
@@ -161,7 +163,9 @@ internal object CoordinatorSessionRestorer {
                         totalChapters = chapters.size,
                         currentParagraphIndex = paraIdx,
                         totalParagraphs = parsed.size,
-                        currentParagraphText = parsed.getOrNull(paraIdx)?.spokenText ?: ""
+                        currentParagraphText = parsed.getOrNull(paraIdx)?.spokenText ?: "",
+                        previousParagraphText = parsed.getOrNull(paraIdx - 1)?.spokenText ?: "",
+                        nextParagraphText = parsed.getOrNull(paraIdx + 1)?.spokenText ?: ""
                     )
                 }
 
@@ -290,7 +294,9 @@ internal object CoordinatorSessionRestorer {
                                 totalChapters = chapters.size,
                                 currentParagraphIndex = paraIdx,
                                 totalParagraphs = merged.size,
-                                currentParagraphText = merged.getOrNull(paraIdx)?.spokenText ?: ""
+                                currentParagraphText = merged.getOrNull(paraIdx)?.spokenText ?: "",
+                                previousParagraphText = merged.getOrNull(paraIdx - 1)?.spokenText ?: "",
+                                nextParagraphText = merged.getOrNull(paraIdx + 1)?.spokenText ?: ""
                             )
                         }
                         if (ctx != null) ensureServiceRunning(ctx)

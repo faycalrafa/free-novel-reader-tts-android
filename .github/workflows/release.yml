@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v4.7.0"
+          DATE_TAG="v4.8.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "4.7.0"
-        run: ./gradlew assembleRelease -PappVersionName=4.7.0 --no-daemon
+          APP_VERSION_NAME: "4.8.0"
+        run: ./gradlew assembleRelease -PappVersionName=4.8.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +53,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v4.7.0 (Stable)
+          name: BookReader v4.8.0 (Stable)
           prerelease: false
           body: |
+            ### BookReader v4.8.0 (Android Auto 3-Paragraph View, Live Speed & Crash Fix) 🚗📖⚡
+
+            #### 🚗 3-Paragraph Now Playing Card & Queue Timeline
+            - **Dynamic Reading Card Artwork**: Added `AutoParagraphArtworkRenderer` (512×512 memoized dark card rendered off the main thread) displaying the previous (top), current (center, highlighted), and next (bottom) paragraphs plus progress and speed badges.
+            - **Paragraph Window Timeline & Description**: Added `AutoParagraphWindowTimeline` exposing `[prev, current, next]` as a seekable Media3 queue window alongside formatted 3-paragraph `MediaMetadata.description`.
+
+            #### ⚡ Visible Speed Toggle & Overflow Controls
+            - **Live Speed Badge**: Promoted the Speed cycle button (`1.0x`–`2.0x`) with dynamic badge icons (`ic_auto_speed_*`) directly onto the Android Auto player bar beside Play/Pause and Next Chapter, with native `setPlaybackSpeed` support and `-1 ¶` / `+1 ¶` in overflow.
+
+            #### 🛡️ Open-Source Android Auto Crash & Notification Fixes
+            - **Crash-Safe `AutoForwardingPlayer`**: Intercepts URI-less playlist mutations (`setMediaItems`/`addMediaItems`/`clearMediaItems`), handles `searchQuery` voice dispatch and blank-ID restore, guards `onConnect`/`onGetLibraryRoot`/`onCustomCommand`/`onMediaButtonEvent`, and makes `onConnect` permissive.
+            - **Notification Channel Ownership**: Overrode `onUpdateNotification` without calling `super` to eliminate the notification ID `1001` channel race with `DefaultMediaNotificationProvider`.
+
             ### BookReader v4.7.0 (Performance Optimization & Android Auto) 🚗⚡📖
 
             #### 🚗 Android Auto Support
@@ -459,35 +472,6 @@ jobs:
               - Moved "Clear All Library and Progress" to the bottom of Settings with confirmation modal.
             - **Boot Flow Improvement**:
               - App boots into the Home screen (`EmptyState`) with the "CONTINUE READING" quick-play card instead of forcing the last chapter directly into the reader.
-
-            **BookReader v3.2.0** is a comprehensive UX overhaul: dedicated settings routes, voice engine & selection screens, audio studio library with granular MP3 generation progress, smarter web downloads, and branding refinements.
-
-            #### Key Updates in this release:
-
-            - **Settings Architecture Overhaul (M1)**:
-              - Deconstructed monolithic settings dialogs into dedicated navigation routes.
-              - **Pronunciation Rules Screen**: dedicated route with individual active/inactive toggles, add/edit/delete flows, live test preview, and granular scope filtering (`GLOBAL`, `FOLDER`, `URL_PATTERN`).
-              - **Skip Words Screen**: standalone route with responsive `FlowRow` wrapping dialogs.
-              - All dialogs and button layouts adapt gracefully to narrow screens without squashing.
-
-            - **Voice Engine & Selection Routes (M2)**:
-              - Replaced TTS voice dropdown with a dedicated Voice Engine route.
-              - Hierarchical voice picker organized neatly by language and locale.
-              - Instant audio preview buttons next to each voice for sampling before selection.
-
-            - **Audio Studio Library & Granular Progress (M3)**:
-              - Audio section now defaults to a generated audio file/folder library view.
-              - Top-right `+` button opens the Audio Generator workflow.
-              - Tapping any audio file plays it immediately through the global persistent bottom media controller.
-              - MP3 generation displays real-time granular progress: `Paragraph X / Total` and `Chapter Y / Total`.
-
-            - **Web Multi-Download: Centered Progress & Content Change Detection (M4)**:
-              - Centered download progress overlay with dark scrim, chapter counts, and cancel controls.
-              - DOM content transition verification: waits for page content to actually change before scraping, preventing duplicate chapter captures.
-
-            - **About Screen & Branding (M5)**:
-              - App launcher icon displayed above the "BookReader" title on the About screen.
-              - README reframed as a personal hobby project.
 
             **Download and install `app-release.apk` or `update-latest.apk` below:**
           files: |

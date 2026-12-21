@@ -5,7 +5,7 @@ One job: BookReader TTS Android application (Kotlin, Jetpack Compose M3, Room SQ
 ## Public interfaces
 
 - `MainActivity` — `AppScreen` navigation host, `ON_RESUME` lifecycle hook, share intents (`ACTION_SEND`), hardware volume key dispatch.
-- `NovelAudioPlaybackService` — Media3 `MediaLibraryService` (Android Auto browse tree via `AutoMediaLibraryProvider` + `AutoMediaLibraryCallback`, custom `-1 ¶`/`+1 ¶`/Speed actions, headless playback by ID) hosting foreground playback notification and `ExoPlayer` (`handleAudioFocus = false`).
+- `NovelAudioPlaybackService` — Media3 `MediaLibraryService` (Android Auto browse tree via `AutoMediaLibraryProvider` + `AutoMediaLibraryCallback`, `AutoParagraphArtworkRenderer` live 3-paragraph reading card, `AutoParagraphWindowTimeline` queue window, `AutoForwardingPlayer` crash-safe URI-less guard & speed control, visible live Speed toggle with `-1 ¶`/`+1 ¶` in overflow, `onUpdateNotification` channel ownership, headless playback by ID) hosting foreground playback notification and `ExoPlayer` (`handleAudioFocus = false`).
 - `BookReaderTileService` — Quick Settings tile to resume reading.
 - `AudioExportService` — Foreground `dataSync` service for WAV/MP3 export, novel fusion, and zipping.
 - `BrowserBridge` — Debounced `@JavascriptInterface` bridge for WebView userscripts and live TTS extraction.

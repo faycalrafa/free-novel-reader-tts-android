@@ -80,7 +80,8 @@ object AudioPlaybackCoordinator {
         onPauseRequested = { if (_isPlayingState.value) pause() },
         onVoicesUpdated = { voices ->
             _playbackProgressState.update { it.copy(availableVoices = voices) }
-        }
+        },
+        onSpeechRateChanged = { updateServiceState() }
     )
 
     private val navigator: CoordinatorPlaybackNavigator = CoordinatorPlaybackNavigator(

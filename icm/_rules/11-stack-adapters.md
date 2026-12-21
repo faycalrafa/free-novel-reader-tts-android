@@ -81,7 +81,7 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 |---|---|
 | Default branch | `main` |
 | CI/CD release workflow | `.github/workflows/release.yml` (builds & publishes GitHub release on push to `main`) |
-| Version sources (update ALL 3 synchronously; `versionCode` +1) | 1. `android-app/app/build.gradle.kts` (`versionCode = 60`, fallback `"4.7.0"`) · 2. `.github/workflows/release.yml` (`DATE_TAG`, `APP_VERSION_NAME`, `-PappVersionName`, release `name` & `body`) · 3. `android-app/app/src/main/java/com/novelarrow/reader/data/updater/AppUpdateManager.kt` (`getInstalledVersionName()` fallback `"4.7.0"`) |
+| Version sources (update ALL 3 synchronously; `versionCode` +1) | 1. `android-app/app/build.gradle.kts` (`versionCode = 61`, fallback `"4.8.0"`) · 2. `.github/workflows/release.yml` (`DATE_TAG`, `APP_VERSION_NAME`, `-PappVersionName`, release `name` & `body`) · 3. `android-app/app/src/main/java/com/novelarrow/reader/data/updater/AppUpdateManager.kt` (`getInstalledVersionName()` fallback `"4.8.0"`) |
 | Push policy | Always run `git pull origin main` before starting; push to `origin main` only after explicit approval, tests passing, and version bump |
 | Browser automation allowed by default | `no` |
 | Human-in-the-loop channel | `icm/tools/tg_config.json` (git-ignored, `chmod 600`) or `TG_BOT_TOKEN` / `TG_CHAT_ID` |

@@ -1,0 +1,6 @@
+pass
+slice 1: pass — cd android-app && ./gradlew testDebugUnitTest --tests "com.novelarrow.reader.playback.AutoMediaLibraryCallbackTest" --tests "com.novelarrow.reader.playback.AutoMediaLibraryProviderTest" → BUILD SUCCESSFUL (13 tests, 0 failures, 0 errors)
+
+slice 2: pass — cd android-app && ./gradlew testDebugUnitTest --tests "com.novelarrow.reader.playback.AutoParagraphArtworkRendererTest" --tests "com.novelarrow.reader.playback.ReaderPlaybackAndTtsToggleTest" --tests "com.novelarrow.reader.playback.HeadlessPlaybackByIdTest" → BUILD SUCCESSFUL (10 tests, 0 failures, 0 errors)
+slice 3: pass — cd android-app && ./gradlew testDebugUnitTest → BUILD SUCCESSFUL (324 tests, 0 failures, 0 errors)
+slice 4: pass — cd android-app && ./gradlew testDebugUnitTest && ./gradlew assembleRelease -PappVersionName=4.8.0 && cd .. && python3 -I icm/_tools/links.py && python3 -I icm/_tools/check_caps.py --skip assets --skip source; python3 -I icm/_tools/check_icm.py → BUILD SUCCESSFUL (324 tests, 0 failures, 0 errors; APK built; links 0 broken; caps 16 pre-existing violations, 0 new; icm 0 violations)

@@ -43,6 +43,8 @@ data class PlaybackProgress(
     val currentParagraphIndex: Int = 0,
     val totalParagraphs: Int = 0,
     val currentParagraphText: String = "",
+    val previousParagraphText: String = "",
+    val nextParagraphText: String = "",
     val availableVoices: List<Voice> = emptyList(),
     val audioFilePositionMs: Long = 0L,
     val audioFileDurationMs: Long = 0L
@@ -53,6 +55,7 @@ class NovelAudioPlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
     private var exoPlayer: ExoPlayer? = null
+    private var forwardingPlayer: AutoForwardingPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var currentMediaMetadata: MediaMetadata = MediaMetadata.EMPTY
     private var silenceMediaSource: SilenceMediaSource? = null
@@ -75,7 +78,8 @@ class NovelAudioPlaybackService : MediaLibraryService() {
             mediaSessionProvider = { mediaSession },
             acquireWakeLock = { acquireWakeLock() },
             releaseWakeLock = { releaseWakeLock() },
-            onMetadataUpdated = { currentMediaMetadata = it }
+            onMetadataUpdated = { currentMediaMetadata = it },
+            forwardingPlayerProvider = { forwardingPlayer }
         )
     }
 
@@ -118,49 +122,19 @@ class NovelAudioPlaybackService : MediaLibraryService() {
         var instance: NovelAudioPlaybackService? = null
             private set
 
-        val isPlayingState: StateFlow<Boolean>
-            get() = AudioPlaybackCoordinator.isPlayingState
+        val isPlayingState: StateFlow<Boolean> get() = AudioPlaybackCoordinator.isPlayingState
+        val currentInfo: StateFlow<String> get() = AudioPlaybackCoordinator.currentInfo
+        val playbackProgressState: StateFlow<PlaybackProgress> get() = AudioPlaybackCoordinator.playbackProgressState
+        val availableVoicesState: StateFlow<List<android.speech.tts.Voice>> get() = AudioPlaybackCoordinator.availableVoicesState
 
-        val currentInfo: StateFlow<String>
-            get() = AudioPlaybackCoordinator.currentInfo
-
-        val playbackProgressState: StateFlow<PlaybackProgress>
-            get() = AudioPlaybackCoordinator.playbackProgressState
-
-        val availableVoicesState: StateFlow<List<android.speech.tts.Voice>>
-            get() = AudioPlaybackCoordinator.availableVoicesState
-
-        fun dispatchPlay() {
-            AudioPlaybackCoordinator.play()
-        }
-
-        fun dispatchPause() {
-            AudioPlaybackCoordinator.pause()
-        }
-
-        fun dispatchStop() {
-            AudioPlaybackCoordinator.stop()
-        }
-
-        fun dispatchNextPara() {
-            AudioPlaybackCoordinator.nextParagraph()
-        }
-
-        fun dispatchPrevPara() {
-            AudioPlaybackCoordinator.previousParagraph()
-        }
-
-        fun dispatchNextChap() {
-            AudioPlaybackCoordinator.nextChapter()
-        }
-
-        fun dispatchPrevChap() {
-            AudioPlaybackCoordinator.previousChapter()
-        }
-
-        fun dispatchSeekToPara(targetPara: Int) {
-            AudioPlaybackCoordinator.seekToParagraph(targetPara)
-        }
+        fun dispatchPlay() = AudioPlaybackCoordinator.play()
+        fun dispatchPause() = AudioPlaybackCoordinator.pause()
+        fun dispatchStop() = AudioPlaybackCoordinator.stop()
+        fun dispatchNextPara() = AudioPlaybackCoordinator.nextParagraph()
+        fun dispatchPrevPara() = AudioPlaybackCoordinator.previousParagraph()
+        fun dispatchNextChap() = AudioPlaybackCoordinator.nextChapter()
+        fun dispatchPrevChap() = AudioPlaybackCoordinator.previousChapter()
+        fun dispatchSeekToPara(targetPara: Int) = AudioPlaybackCoordinator.seekToParagraph(targetPara)
 
         fun playReaderChapter(
             context: Context,
@@ -306,7 +280,7 @@ class NovelAudioPlaybackService : MediaLibraryService() {
         basePlayer.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ALL
         basePlayer.prepare()
 
-        val forwardingPlayer = MediaSessionPlayerDelegate.createForwardingPlayer(
+        val autoForwarding = MediaSessionPlayerDelegate.createForwardingPlayer(
             context = this,
             basePlayer = basePlayer,
             currentMetadataProvider = { currentMediaMetadata },
@@ -321,8 +295,13 @@ class NovelAudioPlaybackService : MediaLibraryService() {
             isCarOrExternalController = {
                 val controllers = mediaSession?.connectedControllers
                 controllers.isNullOrEmpty() || controllers.any { it.packageName != packageName }
-            }
+            },
+            dispatchSeekToPara = { dispatchSeekToPara(it) },
+            dispatchSetSpeed = { AudioPlaybackCoordinator.updateSpeechRate(it) },
+            speechRateProvider = { AudioPlaybackCoordinator.currentSpeechRate },
+            dispatchPrepareRestore = { AudioPlaybackCoordinator.restoreLastHearingSession(autoPlay = false) }
         )
+        forwardingPlayer = autoForwarding
 
         val sessionActivityIntent = PendingIntent.getActivity(
             this,
@@ -333,17 +312,19 @@ class NovelAudioPlaybackService : MediaLibraryService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val autoCustomLayout = MediaSessionPlayerDelegate.buildAutoCustomLayout()
+        val autoCustomLayout = MediaSessionPlayerDelegate.buildAutoCustomLayout(AudioPlaybackCoordinator.currentSpeechRate)
         val autoProvider = AutoMediaLibraryProvider(applicationContext)
         val libraryCallback = AutoMediaLibraryCallback(
             context = this,
             provider = autoProvider,
-            customLayout = autoCustomLayout
+            customLayout = autoCustomLayout,
+            customLayoutProvider = { MediaSessionPlayerDelegate.buildAutoCustomLayout(AudioPlaybackCoordinator.currentSpeechRate) }
         )
 
-        mediaSession = MediaLibrarySession.Builder(this, forwardingPlayer, libraryCallback)
+        mediaSession = MediaLibrarySession.Builder(this, autoForwarding, libraryCallback)
             .setSessionActivity(sessionActivityIntent)
             .setCustomLayout(autoCustomLayout)
+            .setSessionExtras(MediaSessionPlayerDelegate.buildSessionExtras())
             .build()
 
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -362,42 +343,45 @@ class NovelAudioPlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
-    override fun onBind(intent: Intent?): IBinder? = super.onBind(intent)
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        stateCoordinator.refreshNotificationIfActive(startInForegroundRequired)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = try {
+        super.onBind(intent)
+    } catch (e: Exception) {
+        AppLogger.e("NovelAudioPlaybackService", "Error in onBind: ${e.message}", e)
+        null
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_UPDATE_STATE -> {
-                val isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false)
-                val novelTitle = intent.getStringExtra(EXTRA_NOVEL_TITLE) ?: stateCoordinator.currentNovelTitle
-                val chapterTitle = intent.getStringExtra(EXTRA_CHAPTER_TITLE) ?: stateCoordinator.currentChapterTitle
-                val progressText = intent.getStringExtra(EXTRA_PROGRESS_TEXT) ?: stateCoordinator.currentProgressText
-                val chapIdx = intent.getIntExtra(EXTRA_CHAPTER_INDEX, stateCoordinator.currentChapterIndex)
-                val totalChaps = intent.getIntExtra(EXTRA_TOTAL_CHAPTERS, stateCoordinator.totalChaptersCount)
-                val curPara = intent.getIntExtra(EXTRA_PROGRESS_CURRENT, stateCoordinator.currentParagraphIndex)
-                val totalParas = intent.getIntExtra(EXTRA_PROGRESS_TOTAL, stateCoordinator.totalParagraphsCount)
-                updatePlaybackState(
-                    isPlaying = isPlaying,
-                    novelTitle = novelTitle,
-                    chapterTitle = chapterTitle,
-                    paragraphProgress = progressText,
-                    chapterIndex = chapIdx,
-                    totalChapters = totalChaps,
-                    currentParagraph = curPara,
-                    totalParagraphs = totalParas
-                )
+        return try {
+            when (intent?.action) {
+                ACTION_UPDATE_STATE -> {
+                    val isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false)
+                    val novelTitle = intent.getStringExtra(EXTRA_NOVEL_TITLE) ?: stateCoordinator.currentNovelTitle
+                    val chapterTitle = intent.getStringExtra(EXTRA_CHAPTER_TITLE) ?: stateCoordinator.currentChapterTitle
+                    val progressText = intent.getStringExtra(EXTRA_PROGRESS_TEXT) ?: stateCoordinator.currentProgressText
+                    val chapIdx = intent.getIntExtra(EXTRA_CHAPTER_INDEX, stateCoordinator.currentChapterIndex)
+                    val totalChaps = intent.getIntExtra(EXTRA_TOTAL_CHAPTERS, stateCoordinator.totalChaptersCount)
+                    val curPara = intent.getIntExtra(EXTRA_PROGRESS_CURRENT, stateCoordinator.currentParagraphIndex)
+                    val totalParas = intent.getIntExtra(EXTRA_PROGRESS_TOTAL, stateCoordinator.totalParagraphsCount)
+                    updatePlaybackState(isPlaying, novelTitle, chapterTitle, progressText, chapIdx, totalChaps, curPara, totalParas)
+                }
+                ACTION_PLAY -> dispatchPlay()
+                ACTION_PAUSE -> dispatchPause()
+                ACTION_PLAY_PAUSE -> if (AudioPlaybackCoordinator.isPlayingState.value) dispatchPause() else dispatchPlay()
+                ACTION_PREV_PARA -> dispatchPrevPara()
+                ACTION_NEXT_PARA -> dispatchNextPara()
+                ACTION_PREV_CHAP -> dispatchPrevChap()
+                ACTION_NEXT_CHAP -> dispatchNextChap()
+                ACTION_STOP -> dispatchStop()
             }
-            ACTION_PLAY -> dispatchPlay()
-            ACTION_PAUSE -> dispatchPause()
-            ACTION_PLAY_PAUSE -> {
-                if (AudioPlaybackCoordinator.isPlayingState.value) dispatchPause() else dispatchPlay()
-            }
-            ACTION_PREV_PARA -> dispatchPrevPara()
-            ACTION_NEXT_PARA -> dispatchNextPara()
-            ACTION_PREV_CHAP -> dispatchPrevChap()
-            ACTION_NEXT_CHAP -> dispatchNextChap()
-            ACTION_STOP -> dispatchStop()
+            super.onStartCommand(intent, flags, startId)
+        } catch (e: Exception) {
+            AppLogger.e("NovelAudioPlaybackService", "Error in onStartCommand: ${e.message}", e)
+            START_STICKY
         }
-        return super.onStartCommand(intent, flags, startId)
     }
 
     fun updatePlaybackState(
@@ -459,6 +443,8 @@ class NovelAudioPlaybackService : MediaLibraryService() {
         }
         instance = null
         releaseWakeLock()
+        stateCoordinator.release()
+        forwardingPlayer = null
         mediaSession?.run {
             player.release()
             release()

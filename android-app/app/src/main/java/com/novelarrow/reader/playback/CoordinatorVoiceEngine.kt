@@ -19,7 +19,8 @@ internal class CoordinatorVoiceEngine(
     private val settingsRepositoryProvider: () -> SettingsRepository?,
     private val onSpeakRequested: () -> Unit,
     private val onPauseRequested: () -> Unit,
-    private val onVoicesUpdated: (List<Voice>) -> Unit
+    private val onVoicesUpdated: (List<Voice>) -> Unit,
+    private val onSpeechRateChanged: (Float) -> Unit = {}
 ) {
 
     private val TAG = "CoordinatorVoiceEngine"
@@ -41,10 +42,14 @@ internal class CoordinatorVoiceEngine(
     val previewingVoiceName: StateFlow<String?> = _previewingVoiceName.asStateFlow()
 
     fun initSettings(rate: Float, pitch: Float, voiceName: String?) {
+        val rateChanged = rate != currentSpeechRate
         currentSpeechRate = rate
         currentSpeechPitch = pitch
         currentVoiceName = voiceName
         _currentSpeechRateState.value = rate
+        if (rateChanged) {
+            onSpeechRateChanged(rate)
+        }
     }
 
     fun setLanguageOverride(locale: Locale?) {
@@ -62,6 +67,7 @@ internal class CoordinatorVoiceEngine(
         currentSpeechRate = rate
         _currentSpeechRateState.value = rate
         applyTtsSettings()
+        onSpeechRateChanged(rate)
         onSpeakRequested()
         scope.launch(Dispatchers.IO) {
             settingsRepositoryProvider()?.setSpeechRate(rate)
@@ -96,6 +102,7 @@ internal class CoordinatorVoiceEngine(
         currentVoiceName = voiceName
         _currentSpeechRateState.value = rate
         applyTtsSettings()
+        onSpeechRateChanged(rate)
         scope.launch(Dispatchers.IO) {
             settingsRepositoryProvider()?.setSpeechRate(rate)
             settingsRepositoryProvider()?.setSpeechPitch(pitch)

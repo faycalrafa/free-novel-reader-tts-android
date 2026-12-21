@@ -46,7 +46,8 @@ internal class AutoMediaLibraryCallback(
     private val restoreLastSession: () -> Unit = {
         AudioPlaybackCoordinator.restoreLastHearingSession(autoPlay = true)
     },
-    private val isPlayingProvider: () -> Boolean = { AudioPlaybackCoordinator.isPlayingState.value }
+    private val isPlayingProvider: () -> Boolean = { AudioPlaybackCoordinator.isPlayingState.value },
+    private val customLayoutProvider: () -> List<CommandButton> = { customLayout }
 ) : MediaLibrarySession.Callback {
 
     companion object {
@@ -58,15 +59,21 @@ internal class AutoMediaLibraryCallback(
         session: MediaSession,
         controller: MediaSession.ControllerInfo
     ): MediaSession.ConnectionResult {
-        val builder = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-            .setAvailableSessionCommands(
-                MediaSessionPlayerDelegate.buildAvailableSessionCommands(includeLibraryCommands = true)
-            )
-            .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
-        if (customLayout.isNotEmpty()) {
-            builder.setCustomLayout(customLayout)
+        return try {
+            val layout = customLayoutProvider().ifEmpty { customLayout }
+            val builder = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(
+                    MediaSessionPlayerDelegate.buildAvailableSessionCommands(includeLibraryCommands = true)
+                )
+                .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+            if (layout.isNotEmpty()) {
+                builder.setCustomLayout(layout)
+            }
+            builder.build()
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "onConnect failed for ${controller.packageName}: ${e.message}", e)
+            MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
         }
-        return builder.build()
     }
 
     override fun onGetLibraryRoot(
@@ -74,7 +81,12 @@ internal class AutoMediaLibraryCallback(
         browser: MediaSession.ControllerInfo,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<MediaItem>> {
-        return Futures.immediateFuture(LibraryResult.ofItem(provider.getRootItem(), params))
+        return try {
+            Futures.immediateFuture(LibraryResult.ofItem(provider.getRootItem(), params))
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "onGetLibraryRoot failed: ${e.message}", e)
+            Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_INVALID_STATE))
+        }
     }
 
     override fun onGetChildren(
@@ -123,7 +135,7 @@ internal class AutoMediaLibraryCallback(
             fallback = { mediaItems.toMutableList() }
         ) {
             val resolved = resolveMediaItems(mediaItems)
-            resolved.firstOrNull { dispatchMediaItemId(it.mediaId) }
+            dispatchOrFallback(mediaItems, resolved)
             resolved.toMutableList()
         }
     }
@@ -144,7 +156,7 @@ internal class AutoMediaLibraryCallback(
                 return@futureFromSuspend MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
             }
             val safeIndex = if (startIndex in resolved.indices) startIndex else 0
-            dispatchMediaItemId(resolved[safeIndex].mediaId)
+            dispatchOrFallback(mediaItems, resolved, preferredIndex = safeIndex)
             MediaSession.MediaItemsWithStartPosition(resolved, safeIndex, startPositionMs)
         }
     }
@@ -206,25 +218,30 @@ internal class AutoMediaLibraryCallback(
         customCommand: SessionCommand,
         args: Bundle
     ): ListenableFuture<SessionResult> {
-        val handled = MediaSessionPlayerDelegate.handleCustomAction(
-            action = customCommand.customAction,
-            dispatchPlay = dispatchPlay,
-            dispatchPause = dispatchPause,
-            dispatchPrevPara = dispatchPrevPara,
-            dispatchNextPara = dispatchNextPara,
-            dispatchPrevChap = dispatchPrevChap,
-            dispatchNextChap = dispatchNextChap,
-            dispatchStop = dispatchStop,
-            dispatchCycleSpeed = dispatchCycleSpeed,
-            isPlayingProvider = isPlayingProvider
-        )
-        val resultCode = if (handled) {
-            SessionResult.RESULT_SUCCESS
-        } else {
-            AppLogger.w(TAG, "Unsupported custom command: ${customCommand.customAction}")
-            SessionResult.RESULT_ERROR_NOT_SUPPORTED
+        return try {
+            val handled = MediaSessionPlayerDelegate.handleCustomAction(
+                action = customCommand.customAction,
+                dispatchPlay = dispatchPlay,
+                dispatchPause = dispatchPause,
+                dispatchPrevPara = dispatchPrevPara,
+                dispatchNextPara = dispatchNextPara,
+                dispatchPrevChap = dispatchPrevChap,
+                dispatchNextChap = dispatchNextChap,
+                dispatchStop = dispatchStop,
+                dispatchCycleSpeed = dispatchCycleSpeed,
+                isPlayingProvider = isPlayingProvider
+            )
+            val resultCode = if (handled) {
+                SessionResult.RESULT_SUCCESS
+            } else {
+                AppLogger.w(TAG, "Unsupported custom command: ${customCommand.customAction}")
+                SessionResult.RESULT_ERROR_NOT_SUPPORTED
+            }
+            Futures.immediateFuture(SessionResult(resultCode))
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "onCustomCommand(${customCommand.customAction}) failed: ${e.message}", e)
+            Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_UNKNOWN))
         }
-        return Futures.immediateFuture(SessionResult(resultCode))
     }
 
     override fun onMediaButtonEvent(
@@ -232,10 +249,16 @@ internal class AutoMediaLibraryCallback(
         controllerInfo: MediaSession.ControllerInfo,
         intent: Intent
     ): Boolean {
-        if (MediaSessionPlayerDelegate.handleMediaButtonEvent(context, intent)) {
-            return true
+        return try {
+            if (MediaSessionPlayerDelegate.handleMediaButtonEvent(context, intent)) {
+                true
+            } else {
+                super.onMediaButtonEvent(session, controllerInfo, intent)
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "onMediaButtonEvent failed: ${e.message}", e)
+            false
         }
-        return super.onMediaButtonEvent(session, controllerInfo, intent)
     }
 
     internal fun dispatchMediaItemId(mediaId: String): Boolean {
@@ -259,6 +282,35 @@ internal class AutoMediaLibraryCallback(
                 AppLogger.w(TAG, "Auto dispatch ignored non-playable mediaId='$mediaId' ($parsed)")
                 false
             }
+        }
+    }
+
+    internal suspend fun dispatchOrFallback(
+        mediaItems: List<MediaItem>,
+        resolved: List<MediaItem>,
+        preferredIndex: Int? = null
+    ) {
+        val dispatched = if (preferredIndex != null && preferredIndex in resolved.indices) {
+            dispatchMediaItemId(resolved[preferredIndex].mediaId)
+        } else {
+            resolved.firstOrNull { dispatchMediaItemId(it.mediaId) } != null
+        }
+        if (dispatched) return
+
+        val query = mediaItems.firstNotNullOfOrNull {
+            it.requestMetadata.searchQuery?.trim()?.takeIf(String::isNotEmpty)
+        }
+        if (query != null) {
+            val match = provider.search(query, 0, 1).firstOrNull()
+            if (match != null) {
+                val hitDispatched = dispatchMediaItemId(match.mediaId)
+                AppLogger.i(TAG, "searchQuery='$query' matched '${match.mediaId}' dispatched=$hitDispatched")
+            } else {
+                AppLogger.w(TAG, "searchQuery='$query' returned no playable match")
+            }
+        } else if (mediaItems.any { it.mediaId.isBlank() }) {
+            AppLogger.i(TAG, "Blank mediaId fallback: restoring last session")
+            restoreLastSession()
         }
     }
 
