@@ -79,3 +79,16 @@
 - Known limit: typing in a very large editable file is slow, because the text field draws every line again after each change. In the desktop test environment a redraw took about 0.8 s at 190,000 characters and 37 s at 1.1 million; not measured on a phone, which should be much faster. Viewing and searching such files is not affected. Editing one section at a time would fix it.
 - Found, not fixed (outside the slice): chapter files are read as UTF-8 whatever their encoding, so saving a file in another encoding stores replacement characters. The reader could keep the edited chapter's id in `ReaderChapterOperationsDelegate`, so a save after playback moved on goes to the right file.
 - Checked by rendered images: view, edit, search, no-wrap, 1.1 MB text, formatting, saving and rotation. Not checked on a device: keyboard, clipboard, system bars, and the rename and discard dialogs.
+
+## Slice 6 — Build ambient scenes and card
+
+- Created `ambient/`: `AmbientScene.kt`, `AmbientMath.kt`, `GlowSprites.kt`, `RainThunderScene.kt`, `SnowfallScene.kt`, `FirefliesScene.kt`, `StarlightScene.kt`, `EmbersScene.kt`; `playback/CardAnimationController.kt`. `playback/MediaCardPalettes.kt` replaces `AutoParagraphAnimationOverlay.kt`.
+- Files changed: `playback/AutoParagraphArtworkRenderer.kt`, `playback/ServicePlaybackStateCoordinator.kt`.
+- Tests added: `AmbientSceneTest.kt` (8 tests), and 6 in `AutoParagraphArtworkRendererTest.kt` (bitmap reuse, palettes, controller). Changed there: frames are asked for by seconds, native graphics are on, and the test of the old 18-frame thunder cycle is gone with that function.
+- For slice 7: keep one scene from `AmbientScenes.of(theme)` per view, because a scene reuses its paints and must stay on one thread at a time. The first call builds the shared sprites, so make it off the main thread. `t` is in seconds; `unit` is pixels per dp.
+- Deviations (additions inside the listed files):
+  - A new paragraph, a pause, or a screen-off card now keeps the scene. Before, the card went back to the cover and then to a plain card at each paragraph.
+  - The scene clock stops while the card is not animating, so motion continues from the same picture.
+  - Snowfall also has faint hills and pines, and rain has ripples. The card draws scenes at 88 % intensity, and its grey text is lighter with a soft shadow; text sizes and layout are unchanged.
+- Contrast is tested on rendered frames: at least 99 % of each reader page keeps 4.5:1 with the body text, and 97 % of the card with its grey text. Single small sparks and lightning bolts can be brighter; on the card, the check leaves out the 2 seconds after a strike.
+- Checked by rendered images of all five themes on the card and on dark and light reader pages. Not checked on a device: real frame time at 90 Hz, and how smoothly the system shows 4 card updates per second.

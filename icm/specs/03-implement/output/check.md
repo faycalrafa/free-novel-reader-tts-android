@@ -6,3 +6,4 @@ pass
 - Slice 3 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 378 tests, 0 failures
 - Slice 4 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 383 tests, 0 failures; `./gradlew assembleDebug` → exit 0; both greps clean
 - Slice 5 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 406 tests, 0 failures; `./gradlew assembleDebug` → exit 0; `monaco` only in `ChangelogScreen.kt`; assets folder gone
+- Slice 6 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 419 tests, 0 failures; 5 PNG files in `android-app/app/build/ambient-preview/`

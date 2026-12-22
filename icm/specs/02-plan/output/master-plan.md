@@ -32,7 +32,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 - [x] Slice 3 — Preload and queue next chapter
 - [x] Slice 4 — Apply Linear dark theme
 - [x] Slice 5 — Replace Monaco with native editor
-- [ ] Slice 6 — Build ambient scenes and card
+- [x] Slice 6 — Build ambient scenes and card
 - [ ] Slice 7 — Reader ambience and picker screen
 - [ ] Slice 8 — Split oversized logic and tests
 - [ ] Slice 9 — Split oversized screens
@@ -210,6 +210,7 @@ Added 2026-12-22 after slice 2 found it; covers spec requirement 6.
 1. `AmbientBackground(theme, active, isDark, modifier)`: a `Canvas` that draws the scene through `drawIntoCanvas { it.nativeCanvas }`. Time comes from `withFrameNanos` and is read only in the draw phase, so no recomposition happens per frame. It fades in over 900 ms and out over 700 ms; at zero opacity the frame loop ends and nothing is drawn. It stops when the lifecycle is below `RESUMED`.
 2. `rememberAmbientMotionAllowed()`: false when `Settings.Global.ANIMATOR_DURATION_SCALE` is 0 or battery saver is on, updated live. When false and active, draw one still frame.
 3. Reader: place it behind `ReaderContentView` when `readerAmbientEnabled`, the theme is not `NONE` and the opened novel is playing. Particles behind text use lower intensity than the card, and in Light they use darker, low-opacity tints. Text keeps at least 4.5:1.
+   In the reader, lightning is at most 45 % as strong as on the card, so it glows behind the text instead of crossing it brightly; pass this through `AmbientStyle.intensity`, and edit `P/ambient/RainThunderScene.kt` only if it ignores that value for the bolt. Keep one scene instance per view and build it off Main.
 4. Current paragraph: ease the highlight colour over 350 ms and animate the marker bar's height and opacity, with no layout jump: reserve its width on every row. Replace the fixed 140 dp spacer only if the dock covers text.
 5. `AmbientAnimationScreen`: top bar with back; large live preview shaped like the media card with sample text; `LazyVerticalGrid` with adaptive 150 dp tiles showing live scenes, theme name, and a selected state (1.5 dp `primary` border and check icon); the off option is a still tile named "Static (Off)"; a "Show in reader" switch with a one-line description. Tiles have `Role.RadioButton` and `selected` semantics. Selecting applies at once.
 6. Settings menu: one navigation row "Ambient animation" with the current theme name as subtitle. Back from the new screen returns to where it was opened from.

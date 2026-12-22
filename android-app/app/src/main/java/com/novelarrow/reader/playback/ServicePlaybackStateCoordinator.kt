@@ -15,11 +15,8 @@ import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -43,14 +40,23 @@ internal class ServicePlaybackStateCoordinator(
 
     @Volatile
     private var artworkGeneration = 0L
-    private var animationJob: Job? = null
     private var lastAnimationInput: AutoParagraphCardInput? = null
     private var lastAnimationIsPlaying = false
     private var lastAnimationHideTitles = false
     private var lastAnimationDescription: String? = null
-    private var lastAnimationSpeechRate = 1.0f
+
+    /** The card in the current notification and what it shows. */
     @Volatile
-    private var lastAnimationFrameIndex = 0
+    private var shownCard: RenderedArtwork? = null
+    private var shownCardInput: AutoParagraphCardInput? = null
+
+    private val cardAnimation = CardAnimationController(
+        context = service,
+        scope = artworkScope,
+        shownBitmap = { shownCard?.bitmap },
+        onFrame = { input, frame -> postCard(input, frame, isPlaying = true, hideTitles = true) }
+    )
+
     private var lastAppliedSpeedLabel: String? = null
     private var lastBuiltNotification: Notification? = null
 
@@ -121,7 +127,6 @@ internal class ServicePlaybackStateCoordinator(
             }
         }
 
-        stopAnimation()
         val isTtsReading = progress.source != PlaybackSource.AUDIO_FILE &&
             progress.currentParagraphText.isNotBlank()
         val animTheme = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.mediaCardAnimationTheme
@@ -142,7 +147,10 @@ internal class ServicePlaybackStateCoordinator(
         } else {
             null
         }
-        val cached = cardInput?.let { AutoParagraphArtworkRenderer.getCached(it) }
+        if (cardInput != lastAnimationInput || !isPlaying) cardAnimation.stop()
+        val ready = cardInput?.let(::readyCard)
+        // Until the new card is drawn the previous one stays, so the cover does not flash in between.
+        val initialCard = ready ?: shownCard?.takeIf { cardInput != null }
 
         val descriptionText = if (isTtsReading) {
             listOf(
@@ -158,7 +166,6 @@ internal class ServicePlaybackStateCoordinator(
         lastAnimationIsPlaying = isPlaying
         lastAnimationHideTitles = isTtsReading
         lastAnimationDescription = descriptionText
-        lastAnimationSpeechRate = speechRate
 
         fun buildMetadata(artworkBytes: ByteArray, description: String?): MediaMetadata =
             buildMediaMetadata(artworkBytes, description, isTtsReading, chapterTitle, novelTitle, paragraphProgress)
@@ -179,7 +186,7 @@ internal class ServicePlaybackStateCoordinator(
             )
         }
 
-        val initialMetadata = buildMetadata(cached?.jpegBytes ?: coverArtworkBytes, descriptionText)
+        val initialMetadata = buildMetadata(initialCard?.jpegBytes ?: coverArtworkBytes, descriptionText)
         val initialTimeline = buildTimeline(initialMetadata)
         onMetadataUpdated(initialMetadata)
 
@@ -196,7 +203,7 @@ internal class ServicePlaybackStateCoordinator(
             speechRate = speechRate
         )
 
-        val notification = buildNotification(isPlaying, cached?.bitmap ?: coverBitmap, isTtsReading)
+        val notification = buildNotification(isPlaying, initialCard?.bitmap ?: coverBitmap, isTtsReading)
         lastBuiltNotification = notification
         val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -223,10 +230,10 @@ internal class ServicePlaybackStateCoordinator(
             postForegroundOrNotify(manager, notification, allowStartForeground = true)
         }
 
-        if (cardInput != null && cached == null) {
+        if (cardInput != null && ready == null) {
             val gen = ++artworkGeneration
             artworkScope.launch {
-                val rendered = AutoParagraphArtworkRenderer.render(cardInput)
+                val rendered = renderCard(cardInput)
                 if (gen != artworkGeneration) return@launch
                 mainHandler.post {
                     if (gen != artworkGeneration) return@post
@@ -243,13 +250,17 @@ internal class ServicePlaybackStateCoordinator(
                     )
                     val richNotification = buildNotification(isPlaying, rendered.bitmap, isTtsReading)
                     lastBuiltNotification = richNotification
+                    shownCard = rendered
+                    shownCardInput = cardInput
                     if (isForegroundServiceStarted) safeNotify(manager, richNotification)
-                    startOrRestartAnimation(cardInput, isPlaying, isTtsReading, animTheme, descriptionText, speechRate, manager)
+                    cardAnimation.show(cardInput, isPlaying)
                 }
             }
         } else {
             artworkGeneration++
-            startOrRestartAnimation(cardInput, isPlaying, isTtsReading, animTheme, descriptionText, speechRate, manager)
+            shownCard = ready
+            shownCardInput = cardInput
+            cardAnimation.show(cardInput, isPlaying)
         }
     }
 
@@ -287,46 +298,29 @@ internal class ServicePlaybackStateCoordinator(
         .setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
         .build()
 
-    private fun startOrRestartAnimation(
-        cardInput: AutoParagraphCardInput?,
-        isPlaying: Boolean,
-        isTtsReading: Boolean,
-        animTheme: MediaCardAnimationTheme,
-        descriptionText: String?,
-        speechRate: Float,
-        manager: NotificationManager
-    ) {
-        stopAnimation()
-        if (!isPlaying || !isTtsReading || animTheme == MediaCardAnimationTheme.NONE || cardInput == null) {
-            return
-        }
-        val gen = artworkGeneration
-        lastAnimationSpeechRate = speechRate
-        animationJob = artworkScope.launch {
-            var frame = 0
-            while (isActive) {
-                delay(500L)
-                if (!isActive) break
-                val frameIdx = frame++
-                lastAnimationFrameIndex = frameIdx
-                val rendered = AutoParagraphArtworkRenderer.renderAnimatedFrame(cardInput, frameIdx)
-                if (!isActive) break
-                mainHandler.post {
-                    if (gen != artworkGeneration || animationJob?.isActive != true) return@post
-                    val frameMeta = buildMediaMetadata(rendered.jpegBytes, descriptionText, hideTitles = true)
-                    onMetadataUpdated(frameMeta)
-                    forwardingPlayerProvider()?.notifyMetadataOnlyChanged(frameMeta)
-                    val frameNotification = buildNotification(isPlaying = true, coverBitmap = rendered.bitmap, hideTitles = true)
-                    lastBuiltNotification = frameNotification
-                    if (isForegroundServiceStarted) safeNotify(manager, frameNotification)
-                }
-            }
-        }
-    }
+    /** The card for [input] when it exists already; a pause keeps the last animated frame. */
+    private fun readyCard(input: AutoParagraphCardInput): RenderedArtwork? =
+        shownCard?.takeIf { shownCardInput == input }
+            ?: AutoParagraphArtworkRenderer.getCached(input).takeIf { input.animationTheme == MediaCardAnimationTheme.NONE }
 
-    private fun stopAnimation() {
-        animationJob?.cancel()
-        animationJob = null
+    /** A still at the current scene time, so the scene stays visible between paragraphs and while paused. */
+    private fun renderCard(input: AutoParagraphCardInput): RenderedArtwork =
+        if (input.animationTheme == MediaCardAnimationTheme.NONE) {
+            AutoParagraphArtworkRenderer.render(input)
+        } else {
+            AutoParagraphArtworkRenderer.renderAnimatedFrame(input, cardAnimation.sceneSeconds())
+        }
+
+    private fun postCard(input: AutoParagraphCardInput, card: RenderedArtwork, isPlaying: Boolean, hideTitles: Boolean) {
+        val metadata = buildMediaMetadata(card.jpegBytes, lastAnimationDescription, hideTitles)
+        onMetadataUpdated(metadata)
+        forwardingPlayerProvider()?.notifyMetadataOnlyChanged(metadata)
+        val notification = buildNotification(isPlaying, card.bitmap, hideTitles)
+        lastBuiltNotification = notification
+        shownCard = card
+        shownCardInput = input
+        val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (isForegroundServiceStarted) safeNotify(manager, notification)
     }
 
     fun refreshAnimationTheme() {
@@ -336,29 +330,19 @@ internal class ServicePlaybackStateCoordinator(
         }
         val newTheme = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.mediaCardAnimationTheme
             ?: MediaCardAnimationTheme.RAIN_THUNDER
-        stopAnimation()
         val updatedInput = lastAnimationInput?.copy(animationTheme = newTheme) ?: return
+        cardAnimation.stop()
         lastAnimationInput = updatedInput
-        val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val gen = ++artworkGeneration
         val hideTitles = lastAnimationHideTitles
-        val desc = lastAnimationDescription
         val playing = lastAnimationIsPlaying
-        val rate = lastAnimationSpeechRate
         artworkScope.launch {
-            val rendered = AutoParagraphArtworkRenderer.render(updatedInput)
+            val rendered = renderCard(updatedInput)
             if (gen != artworkGeneration) return@launch
             mainHandler.post {
                 if (gen != artworkGeneration) return@post
-                val meta = buildMediaMetadata(rendered.jpegBytes, desc, hideTitles)
-                onMetadataUpdated(meta)
-                forwardingPlayerProvider()?.notifyMetadataOnlyChanged(meta)
-                val notification = buildNotification(isPlaying = playing, coverBitmap = rendered.bitmap, hideTitles = hideTitles)
-                lastBuiltNotification = notification
-                if (isForegroundServiceStarted) safeNotify(manager, notification)
-                if (playing && hideTitles && newTheme != MediaCardAnimationTheme.NONE) {
-                    startOrRestartAnimation(updatedInput, playing, hideTitles, newTheme, desc, rate, manager)
-                }
+                postCard(updatedInput, rendered, playing, hideTitles)
+                cardAnimation.show(updatedInput, playing)
             }
         }
     }
@@ -412,13 +396,13 @@ internal class ServicePlaybackStateCoordinator(
     }
 
     fun release() {
-        stopAnimation()
+        cardAnimation.release()
         artworkGeneration++
         artworkScope.cancel()
     }
 
     fun stopServicePlayback() {
-        stopAnimation()
+        cardAnimation.stop()
         releaseWakeLock()
         val exoPlayer = playerProvider()
         if (exoPlayer?.isPlaying == true) {

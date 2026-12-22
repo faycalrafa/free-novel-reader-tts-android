@@ -2,7 +2,6 @@ package com.novelarrow.reader.playback
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -11,6 +10,9 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
+import com.novelarrow.reader.ambient.AmbientScene
+import com.novelarrow.reader.ambient.AmbientScenes
+import com.novelarrow.reader.ambient.AmbientStyle
 import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.util.AppLogger
 import java.io.ByteArrayOutputStream
@@ -44,8 +46,21 @@ internal object AutoParagraphArtworkRenderer {
     private const val CARD_RIGHT = 496f
     private const val CARD_BOTTOM = 354f
     private const val CARD_RADIUS = 18f
+    private const val TEXT_SHADOW_PX = 7f
     private const val JPEG_QUALITY_STATIC = 88
     private const val JPEG_QUALITY_ANIMATED = 80
+
+    private val SCENE_STYLE = AmbientStyle(
+        isDark = true,
+        density = 0.8f,
+        intensity = 0.88f,
+        motionScale = 0.35f,
+        unit = SIZE_PX / 300f
+    )
+
+    private val sceneLock = Any()
+    private var lastScene: AmbientScene? = null
+    private var lastSceneTheme: MediaCardAnimationTheme? = null
 
     @Volatile
     private var lastKey: AutoParagraphCardInput? = null
@@ -78,7 +93,7 @@ internal object AutoParagraphArtworkRenderer {
         }
 
         val rendered = try {
-            val palette = AutoParagraphAnimationOverlay.paletteFor(input.animationTheme)
+            val palette = MediaCardPalettes.paletteFor(input.animationTheme)
             val textLayer = getOrBuildTextLayer(input)
             val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -95,20 +110,36 @@ internal object AutoParagraphArtworkRenderer {
         return rendered
     }
 
-    fun renderAnimatedFrame(input: AutoParagraphCardInput, frameIndex: Int): RenderedArtwork {
-        return try {
-            val palette = AutoParagraphAnimationOverlay.paletteFor(input.animationTheme)
-            val textLayer = getOrBuildTextLayer(input)
-            val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
+    /**
+     * Draws the card with its scene at [timeSec]. [reuse] is a mutable card-sized bitmap that nothing
+     * shows any more; without it a new bitmap is allocated.
+     */
+    fun renderAnimatedFrame(
+        input: AutoParagraphCardInput,
+        timeSec: Float,
+        reuse: Bitmap? = null
+    ): RenderedArtwork = synchronized(sceneLock) {
+        try {
+            val scene = sceneFor(input.animationTheme)
+            val size = SIZE_PX.toFloat()
+            val bitmap = reuse ?: Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-            canvas.drawColor(palette.bgColor)
-            AutoParagraphAnimationOverlay.drawBackgroundLayer(canvas, SIZE_PX, input.animationTheme, frameIndex)
-            canvas.drawBitmap(textLayer, 0f, 0f, null)
-            AutoParagraphAnimationOverlay.drawForegroundLayer(canvas, SIZE_PX, input.animationTheme, frameIndex)
+            canvas.drawColor(MediaCardPalettes.paletteFor(input.animationTheme).bgColor)
+            scene.drawBackground(canvas, size, size, timeSec, SCENE_STYLE)
+            canvas.drawBitmap(getOrBuildTextLayer(input), 0f, 0f, null)
+            scene.drawForeground(canvas, size, size, timeSec, SCENE_STYLE)
             RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap, JPEG_QUALITY_ANIMATED))
         } catch (e: Exception) {
             AppLogger.w(TAG, "Failed rendering animated artwork frame: ${e.message}", e)
             renderFallback(input.animationTheme)
+        }
+    }
+
+    private fun sceneFor(theme: MediaCardAnimationTheme): AmbientScene {
+        lastScene?.let { if (lastSceneTheme == theme) return it }
+        return AmbientScenes.of(theme).also {
+            lastScene = it
+            lastSceneTheme = theme
         }
     }
 
@@ -125,7 +156,7 @@ internal object AutoParagraphArtworkRenderer {
     }
 
     private fun buildTextLayer(input: AutoParagraphCardInput): Bitmap {
-        val palette = AutoParagraphAnimationOverlay.paletteFor(input.animationTheme)
+        val palette = MediaCardPalettes.paletteFor(input.animationTheme)
         val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
@@ -140,6 +171,7 @@ internal object AutoParagraphArtworkRenderer {
             color = palette.mutedTextColor
             textSize = 17f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            setShadowLayer(TEXT_SHADOW_PX, 0f, 0f, palette.bgColor)
         }
         val prevText = input.previousParagraph.normalizeWhitespace().ifBlank { "Start of chapter" }
         drawCenteredLayout(
@@ -162,7 +194,7 @@ internal object AutoParagraphArtworkRenderer {
         val cardStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.accentColor
             style = Paint.Style.STROKE
-            strokeWidth = 3f
+            strokeWidth = 1.5f
         }
         canvas.drawRoundRect(cardRect, CARD_RADIUS, CARD_RADIUS, cardFillPaint)
         canvas.drawRoundRect(cardRect, CARD_RADIUS, CARD_RADIUS, cardStrokePaint)
@@ -204,12 +236,14 @@ internal object AutoParagraphArtworkRenderer {
             textSize = 16f
             textAlign = Paint.Align.LEFT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            setShadowLayer(TEXT_SHADOW_PX, 0f, 0f, palette.bgColor)
         }
         val footerRightPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.accentColor
             textSize = 17f
             textAlign = Paint.Align.RIGHT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            setShadowLayer(TEXT_SHADOW_PX, 0f, 0f, palette.bgColor)
         }
         canvas.drawText(input.progressFooter, HORIZONTAL_PAD, 493f, footerLeftPaint)
         canvas.drawText(input.speedLabel, SIZE_PX - HORIZONTAL_PAD, 493f, footerRightPaint)
@@ -249,7 +283,7 @@ internal object AutoParagraphArtworkRenderer {
 
     private fun renderFallback(theme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER): RenderedArtwork {
         val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawColor(AutoParagraphAnimationOverlay.paletteFor(theme).bgColor)
+        Canvas(bitmap).drawColor(MediaCardPalettes.paletteFor(theme).bgColor)
         return RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap, JPEG_QUALITY_STATIC))
     }
 
