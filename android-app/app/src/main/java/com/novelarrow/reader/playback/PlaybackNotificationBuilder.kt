@@ -88,7 +88,8 @@ internal object PlaybackNotificationBuilder {
         coverBitmap: Bitmap?,
         mediaSession: MediaSession?,
         totalParagraphsCount: Int,
-        currentParagraphIndex: Int
+        currentParagraphIndex: Int,
+        hideOverlayTitles: Boolean = false
     ): Notification {
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -157,9 +158,9 @@ internal object PlaybackNotificationBuilder {
         ).build()
 
         val builder = NotificationCompat.Builder(context, NovelAudioPlaybackService.CHANNEL_ID)
-            .setContentTitle(chapterTitle.ifBlank { "BookReader" })
-            .setContentText(novelTitle.ifBlank { "BookReader" })
-            .setSubText(progressText)
+            .setContentTitle(if (hideOverlayTitles) "\u200B" else chapterTitle.ifBlank { "BookReader" })
+            .setContentText(if (hideOverlayTitles) "" else novelTitle.ifBlank { "BookReader" })
+            .setSubText(if (hideOverlayTitles) "" else progressText)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(openAppPendingIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

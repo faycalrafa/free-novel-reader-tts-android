@@ -4,6 +4,7 @@ import android.app.Application
 import com.novelarrow.reader.data.model.*
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
+import com.novelarrow.reader.playback.NovelAudioPlaybackService
 import com.novelarrow.reader.playback.QuickToolbarNotificationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -18,6 +19,13 @@ class ReaderSettingsDelegate(
 ) {
     fun updateTheme(theme: ThemeMode) {
         scope.launch { settingsRepository.setTheme(theme) }
+    }
+
+    fun updateMediaCardAnimationTheme(theme: MediaCardAnimationTheme) {
+        scope.launch {
+            settingsRepository.setMediaCardAnimationTheme(theme)
+            NovelAudioPlaybackService.instance?.refreshMediaCardAnimation()
+        }
     }
 
     fun updateFontSize(sizeSp: Float) {

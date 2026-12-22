@@ -148,6 +148,8 @@ fun AppNavHost(
                         GlobalSettingsScreen(
                             currentTheme = uiState.settings.theme,
                             onThemeChange = { viewModel.updateTheme(it) },
+                            currentMediaCardTheme = uiState.settings.mediaCardAnimationTheme,
+                            onMediaCardThemeChange = { viewModel.updateMediaCardAnimationTheme(it) },
                             onOpenDrawer = onOpenDrawer,
                             onNavigateToToolbarSettings = { navigateToSubScreen(AppScreen.TOOLBAR_SETTINGS) },
                             onNavigateToHardwareButtons = { navigateToSubScreen(AppScreen.HARDWARE_BUTTON_SETTINGS) },

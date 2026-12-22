@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import com.novelarrow.reader.data.model.Novel
+import com.novelarrow.reader.data.repository.FileIdentityDeduplicator
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.data.repository.UserPreferencesBackup
@@ -114,7 +115,7 @@ object BackupRestoreManager {
 
         roots.add(File(context.filesDir, "novelreader"))
         roots.add(File(context.filesDir, "NovelReader"))
-        return roots.distinctBy { it.absolutePath }
+        return FileIdentityDeduplicator.deduplicateDirectories(roots)
     }
 
     suspend fun saveLibraryBackup(

@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v4.8.0"
+          DATE_TAG="v4.9.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "4.8.0"
-        run: ./gradlew assembleRelease -PappVersionName=4.8.0 --no-daemon
+          APP_VERSION_NAME: "4.9.0"
+        run: ./gradlew assembleRelease -PappVersionName=4.9.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +53,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v4.8.0 (Stable)
+          name: BookReader v4.9.0 (Stable)
           prerelease: false
           body: |
+            ### BookReader v4.9.0 (Crash Fix, Scan/TTS Fixes, Animated Cards & 48h Logs) 🛡️✨
+
+            #### 🛡️ Media3 Crash, Scan, Toolbar & TTS Fixes
+            - **Media3 Crash Fix**: Added `AutoForwardingListener` and clamped timeline indices to eliminate `PlayerInfo.Builder.build()` `IllegalStateException` crashes, plus metadata-only listener notifications.
+            - **Library Scan & Churn Fixes**: Added `FileIdentityDeduplicator` (inode/case-insensitive root dedup), multi-root `dirSignature` delta scanning, single-flight coalescing across startup/resume scans, redundant quick-toolbar FGS guard, and TTS default-voice reset dedup.
+
+            #### ✨ Clean Media Cards & 5 Ambient Animation Themes
+            - **Unobstructed Cards**: Removed overlapping title/subtitle/header overlays on mobile and Android Auto TTS reading cards.
+            - **Theme Picker**: Added `AutoParagraphAnimationOverlay` with 5 selectable ambient themes (`Rain & Thunder`, `Snowfall`, `Fireflies`, `Starlight`, `Embers`) plus `Static (Off)` in Global Settings.
+
+            #### 🧾 48-Hour Persistent Error & Crash Logs
+            - **Durable Diagnostics**: Added `PersistentErrorLogStore` (JSONL with 48h retention and synchronous fatal crash capture in `AppLogger`) reflected in Dev Logs and exports.
+
             ### BookReader v4.8.0 (Android Auto 3-Paragraph View, Live Speed & Crash Fix) 🚗📖⚡
 
             #### 🚗 3-Paragraph Now Playing Card & Queue Timeline

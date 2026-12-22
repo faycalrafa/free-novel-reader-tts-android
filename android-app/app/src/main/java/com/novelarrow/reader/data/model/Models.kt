@@ -195,6 +195,16 @@ data class HardwareButtonSettings(
 )
 
 @Serializable
+enum class MediaCardAnimationTheme(val label: String, val emoji: String) {
+    RAIN_THUNDER("Rain & Thunder", "⛈️"),
+    SNOWFALL("Snowfall", "❄️"),
+    FIREFLIES("Fireflies", "✨"),
+    STARLIGHT("Starlight", "🌌"),
+    EMBERS("Embers", "🔥"),
+    NONE("Static (Off)", "🚫")
+}
+
+@Serializable
 data class ReaderSettings(
     val theme: ThemeMode = ThemeMode.SEPIA,
     val fontSizeSp: Float = 16f,
@@ -230,7 +240,8 @@ data class ReaderSettings(
     val quickToolbarSettings: QuickToolbarSettings = QuickToolbarSettings(),
     val hardwareButtonSettings: HardwareButtonSettings = HardwareButtonSettings(),
     val ignoredSelectors: List<String> = emptyList(),
-    val soundCuesEnabled: Boolean = true
+    val soundCuesEnabled: Boolean = true,
+    val mediaCardAnimationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER
 )
 
 @Serializable

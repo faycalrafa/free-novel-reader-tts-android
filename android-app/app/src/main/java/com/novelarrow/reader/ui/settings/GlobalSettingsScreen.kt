@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.clip
+import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.data.model.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +63,8 @@ import com.novelarrow.reader.data.model.ThemeMode
 fun GlobalSettingsScreen(
     currentTheme: ThemeMode = ThemeMode.SEPIA,
     onThemeChange: (ThemeMode) -> Unit = {},
+    currentMediaCardTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER,
+    onMediaCardThemeChange: (MediaCardAnimationTheme) -> Unit = {},
     onOpenDrawer: () -> Unit,
     onNavigateToToolbarSettings: () -> Unit,
     onNavigateToHardwareButtons: () -> Unit,
@@ -159,6 +162,13 @@ fun GlobalSettingsScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            MediaCardAnimationPickerCard(
+                selectedTheme = currentMediaCardTheme,
+                onSelectTheme = onMediaCardThemeChange
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 

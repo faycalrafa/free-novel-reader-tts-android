@@ -88,7 +88,7 @@ internal object FolderProgressSync {
                 candidateDirs.add(File(root, safeTitle))
                 candidateDirs.add(File(root, novelTitle))
             }
-            for (candidate in candidateDirs.distinctBy { it.absolutePath }) {
+            for (candidate in FileIdentityDeduplicator.deduplicateDirectories(candidateDirs)) {
                 val pFile = File(candidate, ".progress.json")
                 if (pFile.exists() && pFile.isFile && pFile.length() > 0L) {
                     val text = pFile.readText(Charsets.UTF_8)
@@ -180,7 +180,7 @@ internal object FolderProgressSync {
                     candidateDirs.add(File(root, safeTitle))
                     candidateDirs.add(File(root, novelTitle))
                 }
-                for (candidate in candidateDirs.distinctBy { it.absolutePath }) {
+                for (candidate in FileIdentityDeduplicator.deduplicateDirectories(candidateDirs)) {
                     if (candidate.exists() && candidate.isDirectory) {
                         try {
                             File(candidate, ".progress.json").writeText(jsonText, Charsets.UTF_8)

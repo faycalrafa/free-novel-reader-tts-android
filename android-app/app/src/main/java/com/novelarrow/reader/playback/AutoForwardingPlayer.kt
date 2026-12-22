@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import com.novelarrow.reader.data.model.HardwareButtonSettings
 import com.novelarrow.reader.util.AppLogger
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -48,20 +49,45 @@ internal class AutoForwardingPlayer(
     }
 
     private val sessionListeners = CopyOnWriteArraySet<Player.Listener>()
+    private val listenerWrappers = ConcurrentHashMap<Player.Listener, AutoForwardingListener>()
 
     @Volatile
     private var paragraphTimeline: AutoParagraphWindowTimeline? = null
 
     private fun isAudioFile(): Boolean = sourceProvider() == PlaybackSource.AUDIO_FILE
 
+    internal fun isAudioFileSource(): Boolean = isAudioFile()
+
+    internal fun isUsingParagraphTimeline(): Boolean = !isAudioFile() && paragraphTimeline != null
+
+    internal fun notifyMetadataOnlyChanged(metadata: MediaMetadata) {
+        for (listener in sessionListeners) {
+            try {
+                listener.onMediaMetadataChanged(metadata)
+                listener.onPlaylistMetadataChanged(metadata)
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Metadata listener notification failed: ${e.message}", e)
+            }
+        }
+    }
+
+    private fun clampedIndex(raw: Int): Int {
+        val tl = currentTimeline
+        return if (tl.isEmpty) 0 else raw.coerceIn(0, tl.windowCount - 1)
+    }
+
     override fun addListener(listener: Player.Listener) {
         sessionListeners.add(listener)
-        super.addListener(listener)
+        val wrapper = listenerWrappers.computeIfAbsent(listener) { AutoForwardingListener(this, it) }
+        basePlayer.addListener(wrapper)
     }
 
     override fun removeListener(listener: Player.Listener) {
         sessionListeners.remove(listener)
-        super.removeListener(listener)
+        val wrapper = listenerWrappers.remove(listener)
+        if (wrapper != null) {
+            basePlayer.removeListener(wrapper)
+        }
     }
 
     fun updateParagraphTimeline(timeline: AutoParagraphWindowTimeline?) {
@@ -177,18 +203,21 @@ internal class AutoForwardingPlayer(
 
     override fun getCurrentMediaItemIndex(): Int {
         val tl = paragraphTimeline
-        return if (!isAudioFile() && tl != null) tl.activeWindowIndex else super.getCurrentMediaItemIndex()
+        val raw = if (!isAudioFile() && tl != null) tl.activeWindowIndex else super.getCurrentMediaItemIndex()
+        return clampedIndex(raw)
     }
 
     @Suppress("DEPRECATION")
     override fun getCurrentWindowIndex(): Int {
         val tl = paragraphTimeline
-        return if (!isAudioFile() && tl != null) tl.activeWindowIndex else super.getCurrentWindowIndex()
+        val raw = if (!isAudioFile() && tl != null) tl.activeWindowIndex else super.getCurrentWindowIndex()
+        return clampedIndex(raw)
     }
 
     override fun getCurrentPeriodIndex(): Int {
         val tl = paragraphTimeline
-        return if (!isAudioFile() && tl != null) tl.activeWindowIndex else super.getCurrentPeriodIndex()
+        val raw = if (!isAudioFile() && tl != null) tl.activeWindowIndex else super.getCurrentPeriodIndex()
+        return clampedIndex(raw)
     }
 
     override fun getMediaItemCount(): Int {

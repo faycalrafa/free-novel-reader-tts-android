@@ -134,7 +134,7 @@ fun DevLogsScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                text = "Last 60m • ${filteredLogs.size}/${allLogs.size} entries",
+                                text = "60m logs • 48h errors/crashes • ${filteredLogs.size}/${allLogs.size}",
                                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 fontSize = 11.sp
                             )
@@ -285,13 +285,13 @@ fun DevLogsScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (allLogs.isEmpty()) "No logs captured in the last 60 minutes" else "No logs match the current filter",
+                        text = if (allLogs.isEmpty()) "No logs captured (60m live / 48h errors & crashes)" else "No logs match the current filter",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Logs are retained for 1 hour. Tap the Refresh icon above to dump system logcat.",
+                        text = "Live logs kept 1h; errors & crashes persisted 48h. Tap Refresh to dump system logcat.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         fontSize = 11.sp

@@ -2,15 +2,18 @@ package com.novelarrow.reader.playback
 
 import android.content.Context
 import android.os.Looper
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaConstants
 import androidx.test.core.app.ApplicationProvider
 import com.novelarrow.reader.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -218,5 +221,139 @@ class AutoParagraphTimelineIntegrationTest {
         )
         assertTrue(extras.getBoolean(MediaConstants.EXTRAS_KEY_SLOT_RESERVATION_SEEK_TO_NEXT))
         assertTrue(extras.getBoolean(MediaConstants.EXTRAS_KEY_SLOT_RESERVATION_SEEK_TO_PREV))
+    }
+
+    @Test
+    fun basePlayerTimelineCallback_forwardsParagraphTimelineWithConsistentIndex() {
+        val looper = Looper.getMainLooper()
+        var capturedListener: Player.Listener? = null
+        val basePlayer = Proxy.newProxyInstance(
+            Player::class.java.classLoader,
+            arrayOf(Player::class.java)
+        ) { _, method, args ->
+            if (method.name == "addListener" && args != null && args.isNotEmpty()) {
+                capturedListener = args[0] as Player.Listener
+            }
+            when (method.returnType) {
+                Boolean::class.javaPrimitiveType -> false
+                Int::class.javaPrimitiveType -> 0
+                Long::class.javaPrimitiveType -> 0L
+                Float::class.javaPrimitiveType -> 1.0f
+                Looper::class.java -> looper
+                PlaybackParameters::class.java -> PlaybackParameters.DEFAULT
+                Player.Commands::class.java -> Player.Commands.EMPTY
+                MediaMetadata::class.java -> MediaMetadata.EMPTY
+                Timeline::class.java -> Timeline.EMPTY
+                else -> null
+            }
+        } as Player
+
+        val forwarding = createPlayer(basePlayer)
+        var receivedTimeline: Timeline? = null
+        var discontinuityCalled = false
+        val delegate = object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                receivedTimeline = timeline
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int
+            ) {
+                discontinuityCalled = true
+            }
+        }
+
+        forwarding.addListener(delegate)
+        assertNotNull(capturedListener)
+
+        val timeline = AutoParagraphWindowTimeline.build(
+            chapterTitle = "Chapter 1",
+            novelTitle = "Novel A",
+            currentParagraphIndex = 3,
+            totalParagraphs = 10,
+            previousText = "Prev para",
+            currentText = "Current para",
+            nextText = "Next para",
+            speechRate = 1.0f,
+            currentMediaMetadata = MediaMetadata.EMPTY,
+            durationMs = 10_000L
+        )
+        assertNotNull(timeline)
+        forwarding.updateParagraphTimeline(timeline)
+
+        capturedListener!!.onTimelineChanged(Timeline.EMPTY, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
+        val pos = Player.PositionInfo(
+            null, 0, null, null, 0, 0L, 0L, C.INDEX_UNSET, C.INDEX_UNSET
+        )
+        capturedListener!!.onPositionDiscontinuity(pos, pos, Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+
+        assertNotNull(receivedTimeline)
+        assertEquals(3, receivedTimeline!!.windowCount)
+        assertTrue(
+            "Expected currentMediaItemIndex (${forwarding.currentMediaItemIndex}) < windowCount (${receivedTimeline!!.windowCount})",
+            forwarding.currentMediaItemIndex < receivedTimeline!!.windowCount
+        )
+        assertFalse(discontinuityCalled)
+    }
+
+    @Test
+    fun notifyMetadataOnlyChanged_emitsMetadataWithoutTimelineChanged() {
+        val forwarding = createPlayer(recordingBasePlayer(mutableListOf()))
+        var mediaMetaCount = 0
+        var playlistMetaCount = 0
+        var timelineCount = 0
+        var receivedMediaMeta: MediaMetadata? = null
+        var receivedPlaylistMeta: MediaMetadata? = null
+
+        val listener = object : Player.Listener {
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                mediaMetaCount++
+                receivedMediaMeta = mediaMetadata
+            }
+
+            override fun onPlaylistMetadataChanged(mediaMetadata: MediaMetadata) {
+                playlistMetaCount++
+                receivedPlaylistMeta = mediaMetadata
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                timelineCount++
+            }
+        }
+
+        forwarding.addListener(listener)
+        val newMeta = MediaMetadata.Builder().setTitle("Updated Frame").build()
+        forwarding.notifyMetadataOnlyChanged(newMeta)
+
+        assertEquals(1, mediaMetaCount)
+        assertEquals(1, playlistMetaCount)
+        assertEquals(newMeta, receivedMediaMeta)
+        assertEquals(newMeta, receivedPlaylistMeta)
+        assertEquals(0, timelineCount)
+    }
+
+    @Test
+    fun coordinatorVoiceEngine_skipsRedundantDefaultVoiceReset() {
+        assertTrue(CoordinatorVoiceEngine.shouldApplyVoice(hasApplied = false, last = null, next = null))
+        assertFalse(CoordinatorVoiceEngine.shouldApplyVoice(hasApplied = true, last = null, next = null))
+        assertTrue(CoordinatorVoiceEngine.shouldApplyVoice(hasApplied = true, last = null, next = "en-us-x-sfg-local"))
+        assertFalse(
+            CoordinatorVoiceEngine.shouldApplyVoice(
+                hasApplied = true,
+                last = "en-us-x-sfg-local",
+                next = "en-us-x-sfg-local"
+            )
+        )
+        // Resetting hasApplied = false (e.g. after stopVoicePreview or engine switch) re-applies voice.
+        assertTrue(CoordinatorVoiceEngine.shouldApplyVoice(hasApplied = false, last = null, next = null))
+        assertTrue(
+            CoordinatorVoiceEngine.shouldApplyVoice(
+                hasApplied = false,
+                last = "en-us-x-sfg-local",
+                next = "en-us-x-sfg-local"
+            )
+        )
     }
 }

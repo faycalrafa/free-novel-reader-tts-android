@@ -413,6 +413,7 @@ class NovelAudioPlaybackService : MediaLibraryService() {
     fun seekAudioFile(positionMs: Long) = audioFileDelegate.seekAudioFile(positionMs)
 
     fun stopServicePlayback() = stateCoordinator.stopServicePlayback()
+    fun refreshMediaCardAnimation() = stateCoordinator.refreshAnimationTheme()
 
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld != true) {

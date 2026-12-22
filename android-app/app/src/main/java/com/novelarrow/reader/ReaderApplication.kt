@@ -10,6 +10,7 @@ class ReaderApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AppLogger.initialize(applicationContext)
 
         AppLogger.i("ReaderApp", "BookReader starting up...")
 
@@ -21,7 +22,7 @@ class ReaderApplication : Application() {
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
-                AppLogger.e("CrashHandler", "Fatal crash on thread ${thread.name}: ${throwable.message}", throwable)
+                AppLogger.recordFatalCrashSync("CrashHandler", "Fatal crash on thread ${thread.name}: ${throwable.message}", throwable)
                 val crashFile = File(filesDir, "latest_crash.txt")
                 val crashInfo = buildString {
                     appendLine("Thread: ${thread.name}")

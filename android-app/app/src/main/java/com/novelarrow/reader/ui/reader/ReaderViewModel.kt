@@ -316,6 +316,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
 
+            lastResumeRefreshTimeMs = System.currentTimeMillis()
             viewModelScope.launch {
                 try {
                     libraryRepository.scanDownloadedWebNovels(forceFullRescan = false)
@@ -400,6 +401,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     // Settings facade
     fun updateTheme(theme: ThemeMode) = settingsDelegate.updateTheme(theme)
+    fun updateMediaCardAnimationTheme(theme: MediaCardAnimationTheme) = settingsDelegate.updateMediaCardAnimationTheme(theme)
     fun updateFontSize(sizeSp: Float) = settingsDelegate.updateFontSize(sizeSp)
     fun updateSpeechRate(rate: Float) = settingsDelegate.updateSpeechRate(rate)
     fun cycleSpeechRate() = settingsDelegate.cycleSpeechRate()

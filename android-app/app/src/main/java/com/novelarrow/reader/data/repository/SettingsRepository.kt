@@ -4,6 +4,7 @@ import android.content.Context
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.BrowserTab
 import com.novelarrow.reader.data.model.ContentSelectorRule
+import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.ReaderSettings
@@ -146,6 +147,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setTheme(theme: ThemeMode) = updateSettings { it.copy(theme = theme) }
+    suspend fun setMediaCardAnimationTheme(theme: MediaCardAnimationTheme) = updateSettings { it.copy(mediaCardAnimationTheme = theme) }
     suspend fun setFontSize(size: Float) = updateSettings { it.copy(fontSizeSp = size) }
     suspend fun setAutoScroll(enabled: Boolean) = updateSettings { it.copy(autoScroll = enabled) }
     suspend fun setAutoNext(enabled: Boolean) = updateSettings { it.copy(autoNextChapter = enabled) }

@@ -11,6 +11,7 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
+import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.util.AppLogger
 import java.io.ByteArrayOutputStream
 
@@ -21,7 +22,8 @@ internal data class AutoParagraphCardInput(
     val currentParagraph: String,
     val nextParagraph: String,
     val progressFooter: String,
-    val speedLabel: String
+    val speedLabel: String,
+    val animationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER
 )
 
 internal data class RenderedArtwork(
@@ -34,14 +36,6 @@ internal object AutoParagraphArtworkRenderer {
     private const val TAG = "AutoParagraphArtworkRenderer"
     const val SIZE_PX = 512
 
-    private const val BG_COLOR = "#0F172A"
-    private const val CARD_FILL_COLOR = "#1E293B"
-    private const val ACCENT_COLOR = "#38BDF8"
-    private const val DIVIDER_COLOR = "#1E293B"
-    private const val HEADER_COLOR = "#94A3B8"
-    private const val MUTED_TEXT_COLOR = "#7C8CA3"
-    private const val CURRENT_TEXT_COLOR = "#F8FAFC"
-
     private const val HORIZONTAL_PAD = 24f
     private const val TEXT_WIDTH = (SIZE_PX - 2 * 24)
     private const val CARD_TEXT_PAD = 18f
@@ -50,13 +44,20 @@ internal object AutoParagraphArtworkRenderer {
     private const val CARD_RIGHT = 496f
     private const val CARD_BOTTOM = 354f
     private const val CARD_RADIUS = 18f
-    private const val JPEG_QUALITY = 88
+    private const val JPEG_QUALITY_STATIC = 88
+    private const val JPEG_QUALITY_ANIMATED = 80
 
     @Volatile
     private var lastKey: AutoParagraphCardInput? = null
 
     @Volatile
     private var lastArtwork: RenderedArtwork? = null
+
+    @Volatile
+    private var lastTextLayerKey: AutoParagraphCardInput? = null
+
+    @Volatile
+    private var lastTextLayer: Bitmap? = null
 
     fun getCached(input: AutoParagraphCardInput): RenderedArtwork? {
         return if (lastKey == input) lastArtwork else null
@@ -65,6 +66,8 @@ internal object AutoParagraphArtworkRenderer {
     internal fun clearCacheForTesting() {
         lastKey = null
         lastArtwork = null
+        lastTextLayerKey = null
+        lastTextLayer = null
     }
 
     fun render(input: AutoParagraphCardInput): RenderedArtwork {
@@ -75,10 +78,16 @@ internal object AutoParagraphArtworkRenderer {
         }
 
         val rendered = try {
-            renderCard(input)
+            val palette = AutoParagraphAnimationOverlay.paletteFor(input.animationTheme)
+            val textLayer = getOrBuildTextLayer(input)
+            val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(palette.bgColor)
+            canvas.drawBitmap(textLayer, 0f, 0f, null)
+            RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap, JPEG_QUALITY_STATIC))
         } catch (e: Exception) {
             AppLogger.w(TAG, "Failed rendering 3-paragraph artwork card: ${e.message}", e)
-            renderFallback()
+            renderFallback(input.animationTheme)
         }
 
         lastKey = input
@@ -86,43 +95,49 @@ internal object AutoParagraphArtworkRenderer {
         return rendered
     }
 
-    private fun renderCard(input: AutoParagraphCardInput): RenderedArtwork {
+    fun renderAnimatedFrame(input: AutoParagraphCardInput, frameIndex: Int): RenderedArtwork {
+        return try {
+            val palette = AutoParagraphAnimationOverlay.paletteFor(input.animationTheme)
+            val textLayer = getOrBuildTextLayer(input)
+            val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(palette.bgColor)
+            AutoParagraphAnimationOverlay.drawBackgroundLayer(canvas, SIZE_PX, input.animationTheme, frameIndex)
+            canvas.drawBitmap(textLayer, 0f, 0f, null)
+            AutoParagraphAnimationOverlay.drawForegroundLayer(canvas, SIZE_PX, input.animationTheme, frameIndex)
+            RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap, JPEG_QUALITY_ANIMATED))
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Failed rendering animated artwork frame: ${e.message}", e)
+            renderFallback(input.animationTheme)
+        }
+    }
+
+    private fun getOrBuildTextLayer(input: AutoParagraphCardInput): Bitmap {
+        val cachedKey = lastTextLayerKey
+        val cachedLayer = lastTextLayer
+        if (cachedKey == input && cachedLayer != null) {
+            return cachedLayer
+        }
+        val layer = buildTextLayer(input)
+        lastTextLayerKey = input
+        lastTextLayer = layer
+        return layer
+    }
+
+    private fun buildTextLayer(input: AutoParagraphCardInput): Bitmap {
+        val palette = AutoParagraphAnimationOverlay.paletteFor(input.animationTheme)
         val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.parseColor(BG_COLOR))
 
         val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(DIVIDER_COLOR)
+            color = palette.dividerColor
             strokeWidth = 1.5f
         }
-        canvas.drawLine(HORIZONTAL_PAD, 48f, SIZE_PX - HORIZONTAL_PAD, 48f, dividerPaint)
         canvas.drawLine(HORIZONTAL_PAD, 470f, SIZE_PX - HORIZONTAL_PAD, 470f, dividerPaint)
 
-        // Top header (y = 14..46)
-        val headerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(HEADER_COLOR)
-            textSize = 16f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        }
-        val headerText = input.chapterTitle.ifBlank { input.novelTitle }.normalizeWhitespace()
-        val ellipsizedHeader = TextUtils.ellipsize(
-            headerText,
-            headerPaint,
-            SIZE_PX - 2 * HORIZONTAL_PAD,
-            TextUtils.TruncateAt.END
-        )
-        canvas.drawText(
-            ellipsizedHeader,
-            0,
-            ellipsizedHeader.length,
-            HORIZONTAL_PAD,
-            35f,
-            headerPaint
-        )
-
-        // Top muted zone (y = 54..158)
+        // Top muted zone shifted up so Android Auto app icon badge never overlaps text (y = 26..154)
         val mutedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(MUTED_TEXT_COLOR)
+            color = palette.mutedTextColor
             textSize = 17f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
@@ -134,18 +149,18 @@ internal object AutoParagraphArtworkRenderer {
             width = TEXT_WIDTH,
             maxLines = 4,
             left = HORIZONTAL_PAD,
-            zoneTop = 54f,
-            zoneBottom = 158f
+            zoneTop = 26f,
+            zoneBottom = 154f
         )
 
         // Center highlighted card
         val cardRect = RectF(CARD_LEFT, CARD_TOP, CARD_RIGHT, CARD_BOTTOM)
         val cardFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(CARD_FILL_COLOR)
+            color = palette.cardFillColor
             style = Paint.Style.FILL
         }
         val cardStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(ACCENT_COLOR)
+            color = palette.accentColor
             style = Paint.Style.STROKE
             strokeWidth = 3f
         }
@@ -153,7 +168,7 @@ internal object AutoParagraphArtworkRenderer {
         canvas.drawRoundRect(cardRect, CARD_RADIUS, CARD_RADIUS, cardStrokePaint)
 
         val currentPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(CURRENT_TEXT_COLOR)
+            color = palette.currentTextColor
             textSize = 21f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -185,13 +200,13 @@ internal object AutoParagraphArtworkRenderer {
 
         // Footer (y = 472..502)
         val footerLeftPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(HEADER_COLOR)
+            color = palette.headerColor
             textSize = 16f
             textAlign = Paint.Align.LEFT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
         val footerRightPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(ACCENT_COLOR)
+            color = palette.accentColor
             textSize = 17f
             textAlign = Paint.Align.RIGHT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -199,7 +214,7 @@ internal object AutoParagraphArtworkRenderer {
         canvas.drawText(input.progressFooter, HORIZONTAL_PAD, 493f, footerLeftPaint)
         canvas.drawText(input.speedLabel, SIZE_PX - HORIZONTAL_PAD, 493f, footerRightPaint)
 
-        return RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap))
+        return bitmap
     }
 
     private fun drawCenteredLayout(
@@ -232,15 +247,15 @@ internal object AutoParagraphArtworkRenderer {
         canvas.restore()
     }
 
-    private fun renderFallback(): RenderedArtwork {
+    private fun renderFallback(theme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER): RenderedArtwork {
         val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawColor(Color.parseColor(BG_COLOR))
-        return RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap))
+        Canvas(bitmap).drawColor(AutoParagraphAnimationOverlay.paletteFor(theme).bgColor)
+        return RenderedArtwork(bitmap = bitmap, jpegBytes = compressJpeg(bitmap, JPEG_QUALITY_STATIC))
     }
 
-    private fun compressJpeg(bitmap: Bitmap): ByteArray {
+    private fun compressJpeg(bitmap: Bitmap, quality: Int): ByteArray {
         val output = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
         return output.toByteArray()
     }
 

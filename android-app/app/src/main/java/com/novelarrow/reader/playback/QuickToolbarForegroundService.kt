@@ -32,16 +32,19 @@ import java.util.Locale
 class QuickToolbarForegroundService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private lateinit var settingsRepo: SettingsRepository
     private var isForegroundActive = false
+    private var lastRenderedStateKey: String? = null
 
     override fun onCreate() {
         super.onCreate()
+        settingsRepo = SettingsRepository(applicationContext)
         AppLogger.i(TAG, "QuickToolbarForegroundService created")
         createNotificationChannel()
 
         // Observe settings changes to update toolbar dynamically
         serviceScope.launch {
-            SettingsRepository(applicationContext).settingsFlow
+            settingsRepo.settingsFlow
                 .map { it.quickToolbarSettings }
                 .distinctUntilChanged()
                 .collect {
@@ -77,6 +80,8 @@ class QuickToolbarForegroundService : Service() {
         super.onDestroy()
         serviceScope.cancel()
         isForegroundActive = false
+        isForegroundRunning = false
+        lastRenderedStateKey = null
         AppLogger.i(TAG, "QuickToolbarForegroundService destroyed")
     }
 
@@ -88,19 +93,23 @@ class QuickToolbarForegroundService : Service() {
             ACTION_STOP -> {
                 AppLogger.i(TAG, "Stopping foreground toolbar service")
                 isForegroundActive = false
+                isForegroundRunning = false
+                lastRenderedStateKey = null
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_RESTORE_TOOLBAR -> {
                 // User swiped toolbar on Android 14+; re-check if user wanted it enabled
-                val settingsRepo = SettingsRepository(applicationContext)
                 val isEnabled = settingsRepo.settingsFlow.value.quickToolbarSettings.enabled
                 if (isEnabled) {
                     AppLogger.d(TAG, "Restoring toolbar notification after swipe-dismiss on Android 14+")
+                    lastRenderedStateKey = null
                     updateForegroundNotification()
                 } else {
                     isForegroundActive = false
+                    isForegroundRunning = false
+                    lastRenderedStateKey = null
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return START_NOT_STICKY
@@ -117,14 +126,30 @@ class QuickToolbarForegroundService : Service() {
 
     private fun updateForegroundNotification() {
         try {
-            val settingsRepo = SettingsRepository(applicationContext)
             val toolbarSettings = settingsRepo.settingsFlow.value.quickToolbarSettings
 
             if (!toolbarSettings.enabled) {
                 AppLogger.d(TAG, "Toolbar disabled in preferences, stopping service")
                 isForegroundActive = false
+                isForegroundRunning = false
+                lastRenderedStateKey = null
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
+                return
+            }
+
+            val isPlaying = AudioPlaybackCoordinator.isPlayingState.value
+            val progress = AudioPlaybackCoordinator.playbackProgressState.value
+            val speedText = formatSpeed(AudioPlaybackCoordinator.currentSpeechRateState.value)
+            val sleepTimerText = AudioPlaybackCoordinator.formatSleepTimerForNotification()
+            val progressText = formatChapterProgress(
+                chapterIndex = progress.chapterIndex,
+                totalChapters = progress.totalChapters,
+                paragraphIndex = progress.currentParagraphIndex,
+                totalParagraphs = progress.totalParagraphs
+            )
+            val stateKey = "$toolbarSettings|$isPlaying|$progressText|$speedText|$sleepTimerText"
+            if (isForegroundActive && stateKey == lastRenderedStateKey) {
                 return
             }
 
@@ -142,11 +167,13 @@ class QuickToolbarForegroundService : Service() {
                     startForeground(NOTIFICATION_ID, notification)
                 }
                 isForegroundActive = true
+                isForegroundRunning = true
             }
 
             // Force immediate layout pass in SystemUI
             val notificationManager = getSystemService(NotificationManager::class.java)
             notificationManager?.notify(NOTIFICATION_ID, notification)
+            lastRenderedStateKey = stateKey
 
             val channel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 notificationManager?.getNotificationChannel(CHANNEL_ID)
@@ -174,7 +201,6 @@ class QuickToolbarForegroundService : Service() {
 
     private fun buildToolbarNotification(): Notification {
         val appContext = applicationContext
-        val settingsRepo = SettingsRepository(appContext)
         val toolbarSettings = settingsRepo.settingsFlow.value.quickToolbarSettings
 
         val isPlaying = AudioPlaybackCoordinator.isPlayingState.value
@@ -372,6 +398,9 @@ class QuickToolbarForegroundService : Service() {
         private const val TAG = "QuickToolbarFGS"
         const val CHANNEL_ID = "novel_quick_toolbar_channel_v4"
         const val NOTIFICATION_ID = 2001
+
+        @Volatile
+        var isForegroundRunning: Boolean = false
 
         const val ACTION_START_OR_UPDATE = "com.novelarrow.reader.ACTION_START_OR_UPDATE_TOOLBAR"
         const val ACTION_STOP = "com.novelarrow.reader.ACTION_STOP_TOOLBAR"

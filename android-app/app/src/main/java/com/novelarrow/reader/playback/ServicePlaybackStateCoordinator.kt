@@ -11,11 +11,15 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
+import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -29,12 +33,24 @@ internal class ServicePlaybackStateCoordinator(
     private val forwardingPlayerProvider: () -> AutoForwardingPlayer? = { null }
 ) {
 
+    companion object {
+        internal const val INVISIBLE_MEDIA_TITLE = "\u200B"
+    }
+
     private val TAG = "ServicePlaybackStateCoordinator"
     private val mainHandler = Handler(Looper.getMainLooper())
     private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
     private var artworkGeneration = 0L
+    private var animationJob: Job? = null
+    private var lastAnimationInput: AutoParagraphCardInput? = null
+    private var lastAnimationIsPlaying = false
+    private var lastAnimationHideTitles = false
+    private var lastAnimationDescription: String? = null
+    private var lastAnimationSpeechRate = 1.0f
+    @Volatile
+    private var lastAnimationFrameIndex = 0
     private var lastAppliedSpeedLabel: String? = null
     private var lastBuiltNotification: Notification? = null
 
@@ -71,18 +87,7 @@ internal class ServicePlaybackStateCoordinator(
         totalParagraphs: Int = totalParagraphsCount
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post {
-                updatePlaybackState(
-                    isPlaying,
-                    novelTitle,
-                    chapterTitle,
-                    paragraphProgress,
-                    chapterIndex,
-                    totalChapters,
-                    currentParagraph,
-                    totalParagraphs
-                )
-            }
+            mainHandler.post { updatePlaybackState(isPlaying, novelTitle, chapterTitle, paragraphProgress, chapterIndex, totalChapters, currentParagraph, totalParagraphs) }
             return
         }
         currentNovelTitle = novelTitle
@@ -116,8 +121,11 @@ internal class ServicePlaybackStateCoordinator(
             }
         }
 
+        stopAnimation()
         val isTtsReading = progress.source != PlaybackSource.AUDIO_FILE &&
             progress.currentParagraphText.isNotBlank()
+        val animTheme = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.mediaCardAnimationTheme
+            ?: MediaCardAnimationTheme.RAIN_THUNDER
         val (coverBitmap, coverArtworkBytes) = PlaybackNotificationBuilder.getBookCoverArtwork(service)
 
         val cardInput = if (isTtsReading) {
@@ -128,7 +136,8 @@ internal class ServicePlaybackStateCoordinator(
                 currentParagraph = progress.currentParagraphText,
                 nextParagraph = progress.nextParagraphText,
                 progressFooter = if (totalParagraphs > 0) "¶ ${currentParagraph + 1}/$totalParagraphs" else paragraphProgress,
-                speedLabel = speedLabel
+                speedLabel = speedLabel,
+                animationTheme = animTheme
             )
         } else {
             null
@@ -145,16 +154,14 @@ internal class ServicePlaybackStateCoordinator(
             null
         }
 
+        lastAnimationInput = cardInput
+        lastAnimationIsPlaying = isPlaying
+        lastAnimationHideTitles = isTtsReading
+        lastAnimationDescription = descriptionText
+        lastAnimationSpeechRate = speechRate
+
         fun buildMetadata(artworkBytes: ByteArray, description: String?): MediaMetadata =
-            MediaMetadata.Builder()
-                .setTitle(chapterTitle.ifBlank { "BookReader" })
-                .setArtist(novelTitle.ifBlank { "Text-to-Speech" })
-                .setAlbumTitle(novelTitle.ifBlank { "BookReader" })
-                .setDisplayTitle(chapterTitle.ifBlank { "BookReader" })
-                .setSubtitle(paragraphProgress)
-                .setDescription(description)
-                .setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-                .build()
+            buildMediaMetadata(artworkBytes, description, isTtsReading, chapterTitle, novelTitle, paragraphProgress)
 
         fun buildTimeline(metadata: MediaMetadata): AutoParagraphWindowTimeline? {
             if (!isTtsReading) return null
@@ -189,54 +196,30 @@ internal class ServicePlaybackStateCoordinator(
             speechRate = speechRate
         )
 
-        val notification = PlaybackNotificationBuilder.buildForegroundNotification(
-            context = service,
-            novelTitle = novelTitle,
-            chapterTitle = chapterTitle,
-            progressText = paragraphProgress,
-            isPlaying = isPlaying,
-            coverBitmap = cached?.bitmap ?: coverBitmap,
-            mediaSession = mediaSessionProvider(),
-            totalParagraphsCount = totalParagraphsCount,
-            currentParagraphIndex = currentParagraphIndex
-        )
+        val notification = buildNotification(isPlaying, cached?.bitmap ?: coverBitmap, isTtsReading)
         lastBuiltNotification = notification
         val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (isPlaying) {
             acquireWakeLock()
-            if (exoPlayer?.playbackState == Player.STATE_IDLE) {
-                exoPlayer.prepare()
-            }
+            if (exoPlayer?.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
             if (progress.source != PlaybackSource.AUDIO_FILE) {
-                try {
-                    exoPlayer?.seekTo(virtualPositionMs)
-                } catch (e: Exception) {
+                try { exoPlayer?.seekTo(virtualPositionMs) } catch (e: Exception) {
                     AppLogger.w(TAG, "Error seeking virtual position: ${e.message}", e)
                 }
             }
-            if (exoPlayer?.playWhenReady != true) {
-                exoPlayer?.playWhenReady = true
-            }
-            if (exoPlayer?.isPlaying != true) {
-                exoPlayer?.play()
-            }
+            if (exoPlayer?.playWhenReady != true) exoPlayer?.playWhenReady = true
+            if (exoPlayer?.isPlaying != true) exoPlayer?.play()
             postForegroundOrNotify(manager, notification, allowStartForeground = true)
         } else {
             releaseWakeLock()
             if (progress.source != PlaybackSource.AUDIO_FILE) {
-                try {
-                    exoPlayer?.seekTo(virtualPositionMs)
-                } catch (e: Exception) {
+                try { exoPlayer?.seekTo(virtualPositionMs) } catch (e: Exception) {
                     AppLogger.w(TAG, "Error seeking virtual position: ${e.message}", e)
                 }
             }
-            if (exoPlayer?.playWhenReady != false) {
-                exoPlayer?.playWhenReady = false
-            }
-            if (exoPlayer?.isPlaying == true) {
-                exoPlayer.pause()
-            }
+            if (exoPlayer?.playWhenReady != false) exoPlayer?.playWhenReady = false
+            if (exoPlayer?.isPlaying == true) exoPlayer.pause()
             postForegroundOrNotify(manager, notification, allowStartForeground = true)
         }
 
@@ -249,54 +232,142 @@ internal class ServicePlaybackStateCoordinator(
                     if (gen != artworkGeneration) return@post
                     val richMetadata = buildMetadata(rendered.jpegBytes, descriptionText)
                     onMetadataUpdated(richMetadata)
-                    try {
-                        playerProvider()?.setPlaylistMetadata(richMetadata)
-                    } catch (e: Exception) {
+                    try { playerProvider()?.setPlaylistMetadata(richMetadata) } catch (e: Exception) {
                         AppLogger.w(TAG, "Failed to update rich playlist metadata: ${e.message}", e)
                     }
-                    val richTimeline = buildTimeline(richMetadata)
                     forwardingPlayerProvider()?.notifyPlaybackStateChanged(
                         metadata = richMetadata,
-                        timeline = richTimeline,
+                        timeline = buildTimeline(richMetadata),
                         isPlaying = isPlaying,
                         speechRate = speechRate
                     )
-                    val richNotification = PlaybackNotificationBuilder.buildForegroundNotification(
-                        context = service,
-                        novelTitle = novelTitle,
-                        chapterTitle = chapterTitle,
-                        progressText = paragraphProgress,
-                        isPlaying = isPlaying,
-                        coverBitmap = rendered.bitmap,
-                        mediaSession = mediaSessionProvider(),
-                        totalParagraphsCount = totalParagraphsCount,
-                        currentParagraphIndex = currentParagraphIndex
-                    )
+                    val richNotification = buildNotification(isPlaying, rendered.bitmap, isTtsReading)
                     lastBuiltNotification = richNotification
-                    if (isForegroundServiceStarted) {
-                        safeNotify(manager, richNotification)
-                    }
+                    if (isForegroundServiceStarted) safeNotify(manager, richNotification)
+                    startOrRestartAnimation(cardInput, isPlaying, isTtsReading, animTheme, descriptionText, speechRate, manager)
                 }
             }
         } else {
             artworkGeneration++
+            startOrRestartAnimation(cardInput, isPlaying, isTtsReading, animTheme, descriptionText, speechRate, manager)
+        }
+    }
+
+    private fun buildNotification(
+        isPlaying: Boolean,
+        coverBitmap: android.graphics.Bitmap?,
+        hideTitles: Boolean
+    ): Notification = PlaybackNotificationBuilder.buildForegroundNotification(
+        context = service,
+        novelTitle = currentNovelTitle,
+        chapterTitle = currentChapterTitle,
+        progressText = currentProgressText,
+        isPlaying = isPlaying,
+        coverBitmap = coverBitmap,
+        mediaSession = mediaSessionProvider(),
+        totalParagraphsCount = totalParagraphsCount,
+        currentParagraphIndex = currentParagraphIndex,
+        hideOverlayTitles = hideTitles
+    )
+
+    private fun buildMediaMetadata(
+        artworkBytes: ByteArray,
+        description: String?,
+        hideTitles: Boolean,
+        chapterTitle: String = currentChapterTitle,
+        novelTitle: String = currentNovelTitle,
+        paragraphProgress: String = currentProgressText
+    ): MediaMetadata = MediaMetadata.Builder()
+        .setTitle(if (hideTitles) INVISIBLE_MEDIA_TITLE else chapterTitle.ifBlank { "BookReader" })
+        .setArtist(if (hideTitles) "" else novelTitle.ifBlank { "Text-to-Speech" })
+        .setAlbumTitle(if (hideTitles) "" else novelTitle.ifBlank { "BookReader" })
+        .setDisplayTitle(if (hideTitles) INVISIBLE_MEDIA_TITLE else chapterTitle.ifBlank { "BookReader" })
+        .setSubtitle(if (hideTitles) "" else paragraphProgress)
+        .setDescription(description)
+        .setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        .build()
+
+    private fun startOrRestartAnimation(
+        cardInput: AutoParagraphCardInput?,
+        isPlaying: Boolean,
+        isTtsReading: Boolean,
+        animTheme: MediaCardAnimationTheme,
+        descriptionText: String?,
+        speechRate: Float,
+        manager: NotificationManager
+    ) {
+        stopAnimation()
+        if (!isPlaying || !isTtsReading || animTheme == MediaCardAnimationTheme.NONE || cardInput == null) {
+            return
+        }
+        val gen = artworkGeneration
+        lastAnimationSpeechRate = speechRate
+        animationJob = artworkScope.launch {
+            var frame = 0
+            while (isActive) {
+                delay(500L)
+                if (!isActive) break
+                val frameIdx = frame++
+                lastAnimationFrameIndex = frameIdx
+                val rendered = AutoParagraphArtworkRenderer.renderAnimatedFrame(cardInput, frameIdx)
+                if (!isActive) break
+                mainHandler.post {
+                    if (gen != artworkGeneration || animationJob?.isActive != true) return@post
+                    val frameMeta = buildMediaMetadata(rendered.jpegBytes, descriptionText, hideTitles = true)
+                    onMetadataUpdated(frameMeta)
+                    forwardingPlayerProvider()?.notifyMetadataOnlyChanged(frameMeta)
+                    val frameNotification = buildNotification(isPlaying = true, coverBitmap = rendered.bitmap, hideTitles = true)
+                    lastBuiltNotification = frameNotification
+                    if (isForegroundServiceStarted) safeNotify(manager, frameNotification)
+                }
+            }
+        }
+    }
+
+    private fun stopAnimation() {
+        animationJob?.cancel()
+        animationJob = null
+    }
+
+    fun refreshAnimationTheme() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { refreshAnimationTheme() }
+            return
+        }
+        val newTheme = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.mediaCardAnimationTheme
+            ?: MediaCardAnimationTheme.RAIN_THUNDER
+        stopAnimation()
+        val updatedInput = lastAnimationInput?.copy(animationTheme = newTheme) ?: return
+        lastAnimationInput = updatedInput
+        val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val gen = ++artworkGeneration
+        val hideTitles = lastAnimationHideTitles
+        val desc = lastAnimationDescription
+        val playing = lastAnimationIsPlaying
+        val rate = lastAnimationSpeechRate
+        artworkScope.launch {
+            val rendered = AutoParagraphArtworkRenderer.render(updatedInput)
+            if (gen != artworkGeneration) return@launch
+            mainHandler.post {
+                if (gen != artworkGeneration) return@post
+                val meta = buildMediaMetadata(rendered.jpegBytes, desc, hideTitles)
+                onMetadataUpdated(meta)
+                forwardingPlayerProvider()?.notifyMetadataOnlyChanged(meta)
+                val notification = buildNotification(isPlaying = playing, coverBitmap = rendered.bitmap, hideTitles = hideTitles)
+                lastBuiltNotification = notification
+                if (isForegroundServiceStarted) safeNotify(manager, notification)
+                if (playing && hideTitles && newTheme != MediaCardAnimationTheme.NONE) {
+                    startOrRestartAnimation(updatedInput, playing, hideTitles, newTheme, desc, rate, manager)
+                }
+            }
         }
     }
 
     fun refreshNotificationIfActive(startInForegroundRequired: Boolean) {
         val notification = lastBuiltNotification ?: run {
             val (coverBitmap, _) = PlaybackNotificationBuilder.getBookCoverArtwork(service)
-            PlaybackNotificationBuilder.buildForegroundNotification(
-                context = service,
-                novelTitle = currentNovelTitle,
-                chapterTitle = currentChapterTitle,
-                progressText = currentProgressText,
-                isPlaying = AudioPlaybackCoordinator.isPlayingState.value,
-                coverBitmap = coverBitmap,
-                mediaSession = mediaSessionProvider(),
-                totalParagraphsCount = totalParagraphsCount,
-                currentParagraphIndex = currentParagraphIndex
-            ).also { lastBuiltNotification = it }
+            buildNotification(AudioPlaybackCoordinator.isPlayingState.value, coverBitmap, lastAnimationHideTitles)
+                .also { lastBuiltNotification = it }
         }
         val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (startInForegroundRequired && !isForegroundServiceStarted) {
@@ -341,11 +412,13 @@ internal class ServicePlaybackStateCoordinator(
     }
 
     fun release() {
+        stopAnimation()
         artworkGeneration++
         artworkScope.cancel()
     }
 
     fun stopServicePlayback() {
+        stopAnimation()
         releaseWakeLock()
         val exoPlayer = playerProvider()
         if (exoPlayer?.isPlaying == true) {

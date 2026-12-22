@@ -22,6 +22,10 @@ object QuickToolbarNotificationManager {
             return
         }
 
+        if (QuickToolbarForegroundService.isForegroundRunning) {
+            return
+        }
+
         try {
             val intent = Intent(appContext, QuickToolbarForegroundService::class.java).apply {
                 action = QuickToolbarForegroundService.ACTION_START_OR_UPDATE

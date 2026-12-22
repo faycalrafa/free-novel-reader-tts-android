@@ -32,6 +32,15 @@ internal class CoordinatorVoiceEngine(
     var currentVoiceName: String? = null
         private set
 
+    private var hasAppliedVoice: Boolean = false
+    private var lastAppliedVoiceName: String? = null
+
+    companion object {
+        internal fun shouldApplyVoice(hasApplied: Boolean, last: String?, next: String?): Boolean {
+            return !hasApplied || next != last
+        }
+    }
+
     private val _currentSpeechRateState = MutableStateFlow(1.0f)
     val currentSpeechRateState: StateFlow<Float> = _currentSpeechRateState.asStateFlow()
 
@@ -133,6 +142,7 @@ internal class CoordinatorVoiceEngine(
         if (_previewingVoiceName.value != null) {
             _previewingVoiceName.value = null
             ttsManagerProvider()?.stopPreview()
+            hasAppliedVoice = false
             applyTtsSettings()
             AppLogger.d(TAG, "Stopped voice preview and restored TTS settings")
         }
@@ -158,6 +168,7 @@ internal class CoordinatorVoiceEngine(
                     val voices = ttsManagerProvider()?.getAvailableVoices().orEmpty()
                     _availableVoicesState.value = voices
                     onVoicesUpdated(voices)
+                    hasAppliedVoice = false
                     applyTtsSettings()
                 }
                 onComplete?.invoke(success)
@@ -176,6 +187,10 @@ internal class CoordinatorVoiceEngine(
         val tts = ttsManagerProvider() ?: return
         tts.setRate(currentSpeechRate)
         tts.setPitch(currentSpeechPitch)
-        tts.setVoiceByName(currentVoiceName)
+        if (shouldApplyVoice(hasAppliedVoice, lastAppliedVoiceName, currentVoiceName)) {
+            tts.setVoiceByName(currentVoiceName)
+            hasAppliedVoice = true
+            lastAppliedVoiceName = currentVoiceName
+        }
     }
 }
