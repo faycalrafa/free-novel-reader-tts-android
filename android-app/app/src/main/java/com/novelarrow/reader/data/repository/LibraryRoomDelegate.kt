@@ -58,27 +58,19 @@ internal class LibraryRoomDelegate(private val context: Context) {
                         novelDao.deleteNovelById(removed.id)
                     }
 
-                    // 2. Upsert active/new novels
-                    if (db.novels.isNotEmpty()) {
-                        novelDao.insertNovels(db.novels.map { it.toEntity() })
+                    // 2. Upsert only new or modified novels
+                    val existingNovelsById = existingNovels.associateBy { it.id }
+                    val changedNovels = db.novels
+                        .map { it.toEntity() }
+                        .filter { existingNovelsById[it.id] != it }
+                    if (changedNovels.isNotEmpty()) {
+                        novelDao.insertNovels(changedNovels)
                     }
 
-                    // 3. Upsert chapters per novel with targeted diffing
+                    // 3. Diff chapters per novel. A novel without a key keeps its stored chapters.
                     for (novel in db.novels) {
-                        val currentChapters = db.chapters[novel.id] ?: emptyList()
-                        val existingChapterEntities = chapterDao.getChaptersForNovel(novel.id)
-                        val currentChapIds = currentChapters.map { it.id }.toSet()
-
-                        // Delete removed chapters within this novel
-                        val removedChaps = existingChapterEntities.filter { it.id !in currentChapIds }
-                        for (rem in removedChaps) {
-                            chapterDao.deleteChapterById(rem.id)
-                        }
-
-                        // Upsert new or modified chapters
-                        if (currentChapters.isNotEmpty()) {
-                            chapterDao.insertChapters(currentChapters.map { it.toEntity() })
-                        }
+                        val currentChapters = db.chapters[novel.id] ?: continue
+                        saveChaptersDiffed(novel.id, currentChapters)
                     }
 
                     // 4. Update metadata
@@ -288,26 +280,31 @@ internal class LibraryRoomDelegate(private val context: Context) {
         try {
             database.withTransaction {
                 novelDao.insertNovel(novel.toEntity())
-                val existingEntities = chapterDao.getChaptersForNovel(novel.id)
-                val existingById = existingEntities.associateBy { it.id }
-                val currentIds = chapters.map { it.id }.toSet()
-
-                val removedIds = existingEntities
-                    .filter { it.id !in currentIds }
-                    .map { it.id }
-                removedIds.chunked(500).forEach { chunk ->
-                    chapterDao.deleteChaptersByIds(chunk)
-                }
-
-                val changedEntities = chapters
-                    .map { it.toEntity() }
-                    .filter { existingById[it.id] != it }
-                changedEntities.chunked(500).forEach { chunk ->
-                    chapterDao.insertChapters(chunk)
-                }
+                saveChaptersDiffed(novel.id, chapters)
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error saving diffed novel ${novel.id} with chapters: ${e.message}", e)
+        }
+    }
+
+    /** Deletes stored chapters missing from [chapters] and upserts only those that differ. Call inside a transaction. */
+    private suspend fun saveChaptersDiffed(novelId: String, chapters: List<Chapter>) {
+        val existingEntities = chapterDao.getChaptersForNovel(novelId)
+        val existingById = existingEntities.associateBy { it.id }
+        val currentIds = chapters.map { it.id }.toSet()
+
+        val removedIds = existingEntities
+            .filter { it.id !in currentIds }
+            .map { it.id }
+        removedIds.chunked(500).forEach { chunk ->
+            chapterDao.deleteChaptersByIds(chunk)
+        }
+
+        val changedEntities = chapters
+            .map { it.toEntity() }
+            .filter { existingById[it.id] != it }
+        changedEntities.chunked(500).forEach { chunk ->
+            chapterDao.insertChapters(chunk)
         }
     }
 }

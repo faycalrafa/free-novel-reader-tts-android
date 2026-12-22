@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
+import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.util.FileSchemeUtils
 import com.novelarrow.reader.data.util.ProgressDebouncer
@@ -82,7 +83,6 @@ internal class LibraryRefreshScanner(
         }
 
         val reloadedDb = LibraryStateManager.dbMutex.withLock { LibraryStateManager.loadDatabaseLocked(roomDelegate) }
-        val archivedNovels = reloadedDb.novels.filter { it.isArchived }
 
         val debouncer = ProgressDebouncer(intervalMs = 80L, onProgress = onProgress)
         var totalFilesToScan = 0
@@ -167,8 +167,9 @@ internal class LibraryRefreshScanner(
         }
 
         var processedFilesCount = 0
-        val updatedNovels = mutableListOf<Novel>()
-        val updatedChapters = reloadedDb.chapters.toMutableMap()
+        val scannedNovels = mutableMapOf<String, Novel>()
+        val scannedChapters = mutableMapOf<String, List<Chapter>>()
+        val snapshotLastUpdated = novelsToRefresh.associate { it.id to it.lastUpdated }
 
         for (novel in novelsToRefresh) {
             val files = filesPerNovel[novel.id]
@@ -215,25 +216,36 @@ internal class LibraryRefreshScanner(
                     chapterCount = newChaps.size,
                     completedCount = completedCount,
                     currentChapterIndex = resolvedIndex,
-                    currentChapterId = newChaps.getOrNull(resolvedIndex)?.id,
-                    lastUpdated = System.currentTimeMillis()
+                    currentChapterId = newChaps.getOrNull(resolvedIndex)?.id
                 )
-                updatedNovels.add(refreshedNovel)
-                updatedChapters[novel.id] = newChaps
+                scannedNovels[novel.id] = refreshedNovel
+                scannedChapters[novel.id] = newChaps
                 totalChangedCount++
-            } else {
-                updatedNovels.add(novel)
             }
         }
 
         val deduplicatedNovels = LibraryStateManager.dbMutex.withLock {
-            val deduplicated = NovelDeduplicator.deduplicateNovels(updatedNovels + archivedNovels, updatedChapters)
-            if (totalChangedCount > 0 || forceFullRescan) {
-                val finalDb = reloadedDb.copy(
-                    novels = deduplicated,
-                    chapters = updatedChapters
+            // Merge into the library as it is now: it may have changed while files were being scanned.
+            val currentDb = LibraryStateManager.loadDatabaseLocked(roomDelegate)
+            val mergedChapters = currentDb.chapters.toMutableMap()
+            val mergedNovels = currentDb.novels.map { fresh ->
+                val scanned = scannedNovels[fresh.id] ?: return@map fresh
+                val (novel, chapters) = ScanCommitMerger.merge(
+                    scanned = scanned,
+                    scannedChapters = scannedChapters[fresh.id] ?: emptyList(),
+                    snapshotLastUpdated = snapshotLastUpdated[fresh.id],
+                    fresh = fresh,
+                    freshChapters = currentDb.chapters[fresh.id] ?: emptyList()
                 )
-                LibraryStateManager.saveDatabaseLocked(roomDelegate, finalDb)
+                mergedChapters[fresh.id] = chapters
+                novel
+            }
+            val deduplicated = NovelDeduplicator.deduplicateNovels(mergedNovels, mergedChapters)
+            if (totalChangedCount > 0 || forceFullRescan) {
+                LibraryStateManager.saveDatabaseLocked(
+                    roomDelegate,
+                    currentDb.copy(novels = deduplicated, chapters = mergedChapters)
+                )
                 LibraryStateManager.notifyUpdate(LibraryUpdateEvent.LibraryRefreshed)
             }
             deduplicated.filter { !it.isArchived }

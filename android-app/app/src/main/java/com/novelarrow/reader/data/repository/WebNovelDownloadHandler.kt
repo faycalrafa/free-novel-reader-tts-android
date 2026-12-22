@@ -90,20 +90,25 @@ internal class WebNovelDownloadHandler(
             }
 
             val completedCount = updatedChapters.count { it.isCompleted }
+            val currentIndex = ScanCommitMerger.resolveChapterIndex(
+                chapters = updatedChapters,
+                chapterId = existingNovel?.currentChapterId,
+                fallbackIndex = existingNovel?.currentChapterIndex ?: 0
+            )
             val updatedNovel = Novel(
                 id = existingNovel?.id ?: targetNovelId,
                 title = novelTitle,
                 rootTreeUri = folder.absolutePath,
                 chapterCount = updatedChapters.size,
                 completedCount = completedCount,
-                currentChapterIndex = existingNovel?.currentChapterIndex ?: 0,
+                currentChapterIndex = currentIndex,
                 lastUpdated = System.currentTimeMillis(),
                 isWebNovel = true,
                 webUrl = sourceUrl.ifBlank { existingNovel?.webUrl },
                 subfolderPath = folder.absolutePath,
                 folderDocId = null,
                 isLooseRootFiles = false,
-                currentChapterId = updatedChapters.getOrNull(existingNovel?.currentChapterIndex ?: 0)?.id
+                currentChapterId = updatedChapters.getOrNull(currentIndex)?.id
             )
 
             val updatedNovels = currentDb.novels.filter {
@@ -120,7 +125,7 @@ internal class WebNovelDownloadHandler(
             val newDb = currentDb.copy(
                 novels = updatedNovels,
                 chapters = updatedChaptersMap,
-                lastActiveNovelId = updatedNovel.id
+                lastActiveNovelId = currentDb.lastActiveNovelId ?: updatedNovel.id
             )
 
             if (commitNow) {
@@ -175,20 +180,25 @@ internal class WebNovelDownloadHandler(
                         )
                     })
 
+                    val currentIndex = ScanCommitMerger.resolveChapterIndex(
+                        chapters = chapters,
+                        chapterId = existingNovel?.currentChapterId,
+                        fallbackIndex = existingNovel?.currentChapterIndex ?: 0
+                    )
                     val updatedNovel = Novel(
                         id = existingNovel?.id ?: targetNovelId,
                         title = novelTitle,
                         rootTreeUri = folder.absolutePath,
                         chapterCount = chapters.size,
                         completedCount = chapters.count { it.isCompleted },
-                        currentChapterIndex = existingNovel?.currentChapterIndex ?: 0,
+                        currentChapterIndex = currentIndex,
                         lastUpdated = System.currentTimeMillis(),
                         isWebNovel = true,
                         webUrl = existingNovel?.webUrl,
                         subfolderPath = folder.absolutePath,
                         folderDocId = null,
                         isLooseRootFiles = false,
-                        currentChapterId = chapters.getOrNull(existingNovel?.currentChapterIndex ?: 0)?.id
+                        currentChapterId = chapters.getOrNull(currentIndex)?.id
                     )
 
                     val updatedNovels = currentDb.novels.filter {
@@ -204,7 +214,7 @@ internal class WebNovelDownloadHandler(
                         currentDb.copy(
                             novels = updatedNovels,
                             chapters = updatedChaptersMap,
-                            lastActiveNovelId = updatedNovel.id
+                            lastActiveNovelId = currentDb.lastActiveNovelId ?: updatedNovel.id
                         )
                     )
                     LibraryStateManager.notifyUpdate(LibraryUpdateEvent.BatchCommitted(novelTitle))
@@ -401,8 +411,16 @@ internal class WebNovelDownloadHandler(
                 // Step C: Lock and commit only changed novels with targeted diffing
                 val (mergedNovels, lastActiveId) = LibraryStateManager.dbMutex.withLock {
                     val latestNovels = (LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly()).toMutableList()
-                    for (novel in changedList) {
-                        val chaps = changedChaptersByNovelId[novel.id] ?: emptyList()
+                    for (scanned in changedList) {
+                        val freshNovel = latestNovels.firstOrNull { it.id == scanned.id }
+                        val (novel, chaps) = ScanCommitMerger.merge(
+                            scanned = scanned,
+                            scannedChapters = changedChaptersByNovelId[scanned.id] ?: emptyList(),
+                            snapshotLastUpdated = currentNovels.firstOrNull { it.id == scanned.id }?.lastUpdated,
+                            fresh = freshNovel,
+                            freshChapters = LibraryStateManager.chaptersCache[scanned.id]
+                                ?: roomDelegate.loadChaptersForNovel(scanned.id)
+                        )
                         roomDelegate.saveNovelWithChaptersDiffed(novel, chaps)
                         LibraryStateManager.chaptersCache[novel.id] = chaps
                         val idx = latestNovels.indexOfFirst { it.id == novel.id }

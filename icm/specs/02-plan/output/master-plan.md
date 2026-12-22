@@ -26,7 +26,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 
 ## Slice checklist
 
-- [ ] Slice 1 — Protect stored library and progress
+- [x] Slice 1 — Protect stored library and progress
 - [ ] Slice 2 — Make player own its position
 - [ ] Slice 3 — Preload and queue next chapter
 - [ ] Slice 4 — Apply Linear dark theme
@@ -80,6 +80,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 | `P/playback/AudioPlaybackCoordinator.kt` | edit | `updateMetadata`, `play`, `pause`, `stop`, `nextChapter`, `previousChapter` |
 | `P/ui/reader/delegate/ReaderContentLoader.kt`, `P/ui/reader/delegate/ReaderPlaybackDelegate.kt`, `P/ui/reader/ReaderViewModel.kt` | edit | named below |
 | `T/playback/PlaybackPositionTest.kt` | create | tests below |
+| `P/data/repository/WebNovelDownloadHandler.kt`, `T/data/repository/ProgressSafetyTest.kt` | edit | instruction 7 (found in slice 1) |
 
 **Edit instructions**
 
@@ -89,10 +90,11 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 4. Delete `updateMetadata`. Add `AudioPlaybackCoordinator.onReaderChapterOpened(novelId, novelTitle, chapterId, chapterTitle, chapterIndex, totalChapters, paragraphs, paragraphIndex)`: ignored while playing, during a transition, or when the source is `BROWSER` or `AUDIO_FILE`; otherwise it loads that chapter as the paused session, so headset play continues what is on screen. It never changes `isPlaying`.
 5. Session restore: use `ChapterParser.parseWithSettings` plus `mergeShortParagraphs(minWordThreshold = 10)`, and find the chapter by `currentChapterId` before `currentChapterIndex`. All progress saves pass `chapterId`.
 6. Reader UI: `loadChapterContent` skips `updateChapterProgress` whenever this novel is playing. `ReaderViewModel.observePlaybackService` loads a changed chapter in a separate job that cancels the previous one, so collection never blocks. `ReaderPlaybackDelegate.nextChapter/previousChapter`: when the player is playing this novel, only call the coordinator; otherwise save, then `selectChapter`. Remove their early `syncActiveProgress` calls. When another novel is playing, `isPlaying` in the reader state is false for the opened novel, so its play button starts it.
+7. `WebNovelDownloadHandler.addDownloadedChapter` and `commitBatch`: when the title matches an existing novel with another id, use that novel's id for every chapter's `novelId` and new chapter ids, instead of `web_novel_<title>`, which breaks the foreign key and silently fails the save. First add a test that fails: import a folder novel, download a chapter with the same title, restart, and expect old and new chapters stored under the folder novel's id.
 
 **Tests** (`PlaybackPositionTest`): opening B while A plays at 30, then next → A chapter 31 with title A, and A's stored progress unchanged by B; chapters added before the current one → next is still the following chapter; current chapter removed → nearest following; pause during a change stays paused, and play continues with the target; two quick nexts advance two; restored paragraph text equals the saved paragraph text; opening a chapter while paused makes `play()` use it.
 
-**Do not touch**: `data/`, `CoordinatorSpeechQueue.kt`, `TtsManager.kt`.
+**Do not touch**: the rest of `data/`, `CoordinatorSpeechQueue.kt`, `TtsManager.kt`.
 
 **Verification**: Suite. **Caps**: navigator at most 480. **Rollback**: `git checkout -- android-app`.
 

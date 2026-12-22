@@ -1,10 +1,9 @@
 package com.novelarrow.reader.data.db
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -31,10 +30,10 @@ interface NovelDao {
     @Query("SELECT * FROM novels WHERE id = :novelId LIMIT 1")
     suspend fun getNovelById(novelId: String): NovelEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertNovel(novel: NovelEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertNovels(novels: List<NovelEntity>)
 
     @Update

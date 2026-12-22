@@ -34,14 +34,16 @@ internal class RootDirectoryScanner(
         treeUriStr = treeUriStr,
         safTreeUri = safTreeUri,
         onProgress = onProgress,
-        forceFullRescan = forceFullRescan
+        forceFullRescan = forceFullRescan,
+        activateFirst = true
     ).first
 
     internal suspend fun scanRootDirectoryWithDelta(
         treeUriStr: String,
         safTreeUri: Uri?,
         onProgress: (current: Int, total: Int, currentItemName: String) -> Unit,
-        forceFullRescan: Boolean = false
+        forceFullRescan: Boolean = false,
+        activateFirst: Boolean = false
     ): Pair<List<Novel>, Int> = withContext(Dispatchers.IO) {
         var rootName = "Imported Folder"
         val debouncer = ProgressDebouncer(intervalMs = 80L, onProgress = onProgress)
@@ -386,8 +388,16 @@ internal class RootDirectoryScanner(
 
         val (mergedNovels, activeId) = LibraryStateManager.dbMutex.withLock {
             val latestNovels = (LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly()).toMutableList()
-            for (novel in newNovels) {
-                val chaps = chaptersMap[novel.id] ?: emptyList()
+            for (scanned in newNovels) {
+                val freshNovel = latestNovels.firstOrNull { it.id == scanned.id }
+                val (novel, chaps) = ScanCommitMerger.merge(
+                    scanned = scanned,
+                    scannedChapters = chaptersMap[scanned.id] ?: emptyList(),
+                    snapshotLastUpdated = currentNovels.firstOrNull { it.id == scanned.id }?.lastUpdated,
+                    fresh = freshNovel,
+                    freshChapters = LibraryStateManager.chaptersCache[scanned.id]
+                        ?: roomDelegate.loadChaptersForNovel(scanned.id)
+                )
                 roomDelegate.saveNovelWithChaptersDiffed(novel, chaps)
                 LibraryStateManager.chaptersCache[novel.id] = chaps
                 val idx = latestNovels.indexOfFirst { it.id == novel.id }
@@ -397,8 +407,15 @@ internal class RootDirectoryScanner(
                     latestNovels.add(novel)
                 }
             }
-            val newLastActive = newNovels.first().id
-            roomDelegate.saveLastActiveNovelId(newLastActive)
+            val storedActive = if (LibraryStateManager.lastActiveLoaded) {
+                LibraryStateManager.lastActiveNovelIdCache
+            } else {
+                roomDelegate.loadLastActiveNovelId()
+            }
+            val newLastActive = if (activateFirst || storedActive == null) newNovels.first().id else storedActive
+            if (newLastActive != storedActive) {
+                roomDelegate.saveLastActiveNovelId(newLastActive)
+            }
             LibraryStateManager.novelsCache = latestNovels
             LibraryStateManager.lastActiveNovelIdCache = newLastActive
             LibraryStateManager.lastActiveLoaded = true

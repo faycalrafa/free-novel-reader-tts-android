@@ -104,6 +104,8 @@ internal class ChapterMutationHandler(
                 ChapterFileOperations.deleteSingleChapterFile(context, targetChap)
             }
 
+            val deletedIndex = chapterList.indexOf(targetChap)
+            val chaptersBefore = chapterList.toList()
             chapterList.remove(targetChap)
             val reindexedChapters = chapterList.mapIndexed { idx, ch ->
                 ch.copy(orderIndex = idx)
@@ -111,7 +113,10 @@ internal class ChapterMutationHandler(
 
             val updatedNovels = currentNovels.map { nov ->
                 if (nov.id == novelId) {
-                    val newIdx = if (reindexedChapters.isEmpty()) 0 else nov.currentChapterIndex.coerceIn(0, reindexedChapters.size - 1)
+                    val currentId = nov.currentChapterId?.takeIf { id -> chaptersBefore.any { it.id == id } }
+                        ?: chaptersBefore.getOrNull(nov.currentChapterIndex)?.id
+                    // When the current chapter is the deleted one, the chapter now at its index takes over.
+                    val newIdx = ScanCommitMerger.resolveChapterIndex(reindexedChapters, currentId, deletedIndex)
                     nov.copy(
                         chapterCount = reindexedChapters.size,
                         completedCount = reindexedChapters.count { it.isCompleted },
@@ -347,11 +352,13 @@ internal class ChapterMutationHandler(
         chapterIndex: Int,
         paragraphIndex: Int,
         scrollOffset: Int,
-        isCompleted: Boolean
+        isCompleted: Boolean,
+        chapterId: String? = null
     ): Novel? = withContext(Dispatchers.IO) {
         data class ProgressResult(
             val novel: Novel,
             val chapters: List<Chapter>,
+            val targetChapterIndex: Int,
             val targetChapterId: String?,
             val newIsCompleted: Boolean
         )
@@ -359,24 +366,26 @@ internal class ChapterMutationHandler(
         val result: ProgressResult? = LibraryStateManager.dbMutex.withLock {
             val currentNovels = getNovelsLocked()
             val chapters = getChaptersLocked(novelId).toMutableList()
-            if (chapterIndex !in chapters.indices) return@withLock null
+            val idIndex = if (chapterId != null) chapters.indexOfFirst { it.id == chapterId } else -1
+            val targetIndex = if (idIndex >= 0) idIndex else chapterIndex
+            if (targetIndex !in chapters.indices) return@withLock null
 
-            val target = chapters[chapterIndex]
+            val target = chapters[targetIndex]
             val newIsCompleted = isCompleted || target.isCompleted
-            chapters[chapterIndex] = target.copy(
+            chapters[targetIndex] = target.copy(
                 lastReadParagraphIndex = paragraphIndex,
                 lastScrollOffset = scrollOffset,
                 isCompleted = newIsCompleted
             )
 
             val completedCount = chapters.count { it.isCompleted }
-            val targetChapterId = chapters.getOrNull(chapterIndex)?.id
+            val targetChapterId = target.id
             val now = System.currentTimeMillis()
 
             val updatedNovels = currentNovels.map { novel ->
                 if (novel.id == novelId) {
                     novel.copy(
-                        currentChapterIndex = chapterIndex,
+                        currentChapterIndex = targetIndex,
                         currentChapterId = targetChapterId,
                         completedCount = completedCount,
                         lastUpdated = now
@@ -386,9 +395,12 @@ internal class ChapterMutationHandler(
 
             val targetNovel = updatedNovels.firstOrNull { it.id == novelId } ?: return@withLock null
 
+            if (!LibraryStateManager.lastActiveLoaded || LibraryStateManager.lastActiveNovelIdCache != novelId) {
+                roomDelegate.saveLastActiveNovelId(novelId)
+            }
             roomDelegate.updateParagraphProgress(
                 novelId = novelId,
-                chapterIndex = chapterIndex,
+                chapterIndex = targetIndex,
                 paragraphIndex = paragraphIndex,
                 scrollOffset = scrollOffset,
                 isCompleted = isCompleted,
@@ -406,7 +418,7 @@ internal class ChapterMutationHandler(
             )
             LibraryStateManager.lastFolderProgressTimeMs = now
 
-            ProgressResult(targetNovel, chapters, targetChapterId, newIsCompleted)
+            ProgressResult(targetNovel, chapters, targetIndex, targetChapterId, newIsCompleted)
         }
 
         if (result == null) return@withContext null
@@ -420,7 +432,7 @@ internal class ChapterMutationHandler(
         LibraryStateManager.notifyUpdate(
             LibraryUpdateEvent.ProgressUpdated(
                 novelId = novelId,
-                chapterIndex = chapterIndex,
+                chapterIndex = result.targetChapterIndex,
                 chapterId = result.targetChapterId,
                 paragraphIndex = paragraphIndex,
                 isCompleted = result.newIsCompleted

@@ -322,13 +322,15 @@ class LibraryRepository(private val context: Context) {
         chapterIndex: Int,
         paragraphIndex: Int,
         scrollOffset: Int,
-        isCompleted: Boolean
+        isCompleted: Boolean,
+        chapterId: String? = null
     ): Novel? = chapterMutationHandler.updateChapterProgress(
         novelId = novelId,
         chapterIndex = chapterIndex,
         paragraphIndex = paragraphIndex,
         scrollOffset = scrollOffset,
-        isCompleted = isCompleted
+        isCompleted = isCompleted,
+        chapterId = chapterId
     )
 
     suspend fun deleteNovel(novelId: String, deleteFilesFromDisk: Boolean = false) =
