@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.userscript.UserscriptEntity
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.panelEdge
 import java.io.File
 
 @Composable
@@ -61,8 +66,8 @@ fun UserscriptManagerDialog(
             Column(modifier = Modifier.fillMaxSize()) {
                 // Top Header Toolbar
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shadowElevation = 3.dp
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.panelEdge()
                 ) {
                     Row(
                         modifier = Modifier
@@ -75,18 +80,19 @@ fun UserscriptManagerDialog(
                             Text(
                                 "Userscript Manager",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 17.sp
                                 )
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                border = hairlineBorder(),
+                                shape = MaterialTheme.shapes.medium,
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
                                     "${scripts.size}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
@@ -176,7 +182,7 @@ fun UserscriptManagerDialog(
                         ) {
                             Text(
                                 "No Userscripts Found",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
                                 "Tap '+' above to create a new userscript, or place .user.js files into your phone's Downloads/BookReader_Scripts folder.",
@@ -187,7 +193,7 @@ fun UserscriptManagerDialog(
                             Spacer(modifier = Modifier.height(6.dp))
                             Button(
                                 onClick = onCreateNewScript,
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -205,12 +211,12 @@ fun UserscriptManagerDialog(
                     ) {
                         items(scripts, key = { it.id }) { script ->
                             Card(
-                                shape = RoundedCornerShape(14.dp),
+                                border = hairlineBorder(),
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (script.isEnabled)
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                        MaterialTheme.colorScheme.surfaceContainer
                                     else
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                        MaterialTheme.colorScheme.surface
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -236,7 +242,7 @@ fun UserscriptManagerDialog(
                                                 Text(
                                                     text = script.name,
                                                     style = MaterialTheme.typography.titleSmall.copy(
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.SemiBold,
                                                         fontSize = 15.sp
                                                     ),
                                                     maxLines = 2,
@@ -275,6 +281,7 @@ fun UserscriptManagerDialog(
 
                                         // Switch updates isEnabled state in repository
                                         Switch(
+                                            colors = appSwitchColors(),
                                             checked = script.isEnabled,
                                             onCheckedChange = { onToggleEnabled(script.id, it) }
                                         )
@@ -321,6 +328,7 @@ fun UserscriptManagerDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         TextButton(
+                                            shape = MaterialTheme.shapes.small,
                                             onClick = { onEditScript(script) },
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                         ) {
@@ -332,6 +340,7 @@ fun UserscriptManagerDialog(
                                         Spacer(modifier = Modifier.width(4.dp))
 
                                         TextButton(
+                                            shape = MaterialTheme.shapes.small,
                                             onClick = {
                                                 scriptToRename = script
                                                 renameText = script.name
@@ -346,6 +355,7 @@ fun UserscriptManagerDialog(
                                         Spacer(modifier = Modifier.width(4.dp))
 
                                         TextButton(
+                                            shape = MaterialTheme.shapes.small,
                                             onClick = { scriptToDelete = script },
                                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -367,10 +377,10 @@ fun UserscriptManagerDialog(
     // Confirmation dialog before deleting script and physical file
     scriptToDelete?.let { script ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { scriptToDelete = null },
-            shape = RoundedCornerShape(16.dp),
             title = {
-                Text("Delete Userscript?", fontWeight = FontWeight.Bold)
+                Text("Delete Userscript?", fontWeight = FontWeight.SemiBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -384,6 +394,7 @@ fun UserscriptManagerDialog(
             },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDeleteScript(script.id)
                         scriptToDelete = null
@@ -394,7 +405,7 @@ fun UserscriptManagerDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { scriptToDelete = null }) {
+                TextButton(onClick = { scriptToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -404,10 +415,10 @@ fun UserscriptManagerDialog(
     // Rename dialog
     scriptToRename?.let { script ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { scriptToRename = null },
-            shape = RoundedCornerShape(16.dp),
             title = {
-                Text("Rename Userscript", fontWeight = FontWeight.Bold)
+                Text("Rename Userscript", fontWeight = FontWeight.SemiBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -423,6 +434,7 @@ fun UserscriptManagerDialog(
             },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         val trimmed = renameText.trim()
                         if (trimmed.isNotBlank()) {
@@ -436,7 +448,7 @@ fun UserscriptManagerDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { scriptToRename = null }) {
+                TextButton(onClick = { scriptToRename = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

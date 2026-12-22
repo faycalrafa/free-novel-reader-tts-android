@@ -1,6 +1,5 @@
 package com.novelarrow.reader.ui.browser
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +12,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +22,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +43,7 @@ fun BrowserShortcutsManagerScreen(
                 title = {
                     Text(
                         text = "Navbar Shortcuts (${shortcuts.size})",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
@@ -65,7 +68,7 @@ fun BrowserShortcutsManagerScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    border = hairlineBorder()
                 ) {
                     Row(
                         modifier = Modifier
@@ -107,11 +110,11 @@ fun BrowserShortcutsManagerScreen(
             } else {
                 items(shortcuts, key = { it.id }) { shortcut ->
                     Card(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        border = hairlineBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
@@ -133,13 +136,14 @@ fun BrowserShortcutsManagerScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = shortcut.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
                                 Switch(
+                                    colors = appSwitchColors(),
                                     checked = shortcut.enabled,
                                     onCheckedChange = { onToggleShortcut(shortcut.id, it) },
                                     modifier = Modifier.padding(start = 8.dp)
@@ -150,11 +154,12 @@ fun BrowserShortcutsManagerScreen(
 
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surface,
+                                color = LocalAppTokens.current.codeBackground,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = shortcut.selector,
+                                    color = LocalAppTokens.current.codeText,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 11.sp
@@ -171,7 +176,8 @@ fun BrowserShortcutsManagerScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    border = hairlineBorder(),
+                                    shape = MaterialTheme.shapes.medium,
                                     color = if (shortcut.domain.isNotBlank()) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
                                     else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
                                 ) {

@@ -46,6 +46,7 @@ import com.novelarrow.reader.playback.HardwareButtonCoordinator
 import com.novelarrow.reader.playback.NovelAudioPlaybackService
 import com.novelarrow.reader.playback.QuickToolbarNotificationManager
 import com.novelarrow.reader.theme.BookReaderTheme
+import com.novelarrow.reader.theme.applyThemedSystemBars
 import com.novelarrow.reader.ui.browser.BrowserViewModel
 import com.novelarrow.reader.ui.onboarding.OnboardingSlideshow
 import com.novelarrow.reader.ui.reader.ReaderViewModel
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
             val browserViewModel: BrowserViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsState()
             val browserUiState by browserViewModel.uiState.collectAsState()
+            LaunchedEffect(uiState.settings.theme) { applyThemedSystemBars(uiState.settings.theme) }
             val context = LocalContext.current
             val initialScreen = rememberSaveable {
                 val isBrowserLast = BrowserPlaybackSessionManager.getLastPlaybackSource(context) == BrowserPlaybackSessionManager.SOURCE_BROWSER
@@ -359,7 +361,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     ) {
-                        Surface(modifier = Modifier.fillMaxSize()) {
+                        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                             AppNavHost(
                                 currentScreen = currentScreen,
                                 onCurrentScreenChange = { currentScreen = it },

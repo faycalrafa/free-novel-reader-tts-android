@@ -1,6 +1,5 @@
 package com.novelarrow.reader.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.hairlineBorder
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -99,7 +104,7 @@ fun BrowserNextSelectorScreen(
                     } else {
                         Text(
                             text = "Next Chapter Selectors (${rules.size})",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 },
@@ -135,6 +140,7 @@ fun BrowserNextSelectorScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
+                elevation = flatFabElevation(),
                 onClick = {
                     ruleToEdit = null
                     showDialog = true
@@ -160,7 +166,7 @@ fun BrowserNextSelectorScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    border = hairlineBorder()
                 ) {
                     Row(
                         modifier = Modifier
@@ -202,15 +208,11 @@ fun BrowserNextSelectorScreen(
             } else {
                 items(filteredRules, key = { it.id }) { rule ->
                     Card(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (rule.enabled) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-                        ),
+                        border = hairlineBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
@@ -232,13 +234,14 @@ fun BrowserNextSelectorScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = rule.name.ifBlank { "Next Selector" },
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
                                 Switch(
+                                    colors = appSwitchColors(),
                                     checked = rule.enabled,
                                     onCheckedChange = { onToggleRule(rule.id, it) },
                                     modifier = Modifier.padding(start = 8.dp)
@@ -249,11 +252,12 @@ fun BrowserNextSelectorScreen(
 
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surface,
+                                color = LocalAppTokens.current.codeBackground,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = rule.selector,
+                                    color = LocalAppTokens.current.codeText,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 12.sp
@@ -271,7 +275,8 @@ fun BrowserNextSelectorScreen(
                             ) {
                                 // Domain scope pill
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    border = hairlineBorder(),
+                                    shape = MaterialTheme.shapes.medium,
                                     color = if (rule.domain.isNotBlank()) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
                                     else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
                                 ) {
@@ -350,11 +355,13 @@ fun BrowserNextSelectorScreen(
     if (ruleToDelete != null) {
         val rule = ruleToDelete!!
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { ruleToDelete = null },
             title = { Text("Delete Next Selector Rule?") },
             text = { Text("Are you sure you want to delete '${rule.name.ifBlank { rule.selector }}'?") },
             confirmButton = {
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDeleteRule(rule.id)
                         ruleToDelete = null
@@ -365,7 +372,7 @@ fun BrowserNextSelectorScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { ruleToDelete = null }) {
+                TextButton(onClick = { ruleToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -398,7 +405,7 @@ private fun NextSelectorRuleDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(16.dp),
+            border = hairlineBorder(),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
@@ -411,7 +418,7 @@ private fun NextSelectorRuleDialog(
             ) {
                 Text(
                     text = if (initialRule != null) "Edit Next Selector Rule" else "New Next Selector Rule",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
@@ -447,11 +454,12 @@ private fun NextSelectorRuleDialog(
                     presets.forEach { preset ->
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = LocalAppTokens.current.codeBackground,
                             modifier = Modifier.clickable { selector = preset }
                         ) {
                             Text(
                                 text = preset.take(24) + "...",
+                                color = LocalAppTokens.current.codeText,
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
@@ -475,18 +483,19 @@ private fun NextSelectorRuleDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Enabled", style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                    Switch(checked = enabled, onCheckedChange = { enabled = it }, colors = appSwitchColors())
                 }
 
                 Row(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                         Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
+                        shape = MaterialTheme.shapes.small,
                         onClick = {
                             if (selector.isNotBlank()) {
                                 onSave(

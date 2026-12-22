@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
@@ -18,6 +17,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +80,7 @@ internal fun ReaderNovelsTab(
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = onAddFolder,
-                                shape = RoundedCornerShape(8.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -214,7 +214,7 @@ internal fun ReaderNovelsTab(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Browser Tabs (${browserTabs.size})",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -279,7 +279,7 @@ internal fun ReaderNovelsTab(
                             Text(
                                 text = tab.title.ifBlank { "New Tab" },
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = if (isSelectedTab) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (isSelectedTab) FontWeight.SemiBold else FontWeight.Normal
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

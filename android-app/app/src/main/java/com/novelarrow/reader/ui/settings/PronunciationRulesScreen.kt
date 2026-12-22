@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -14,6 +13,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +29,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -119,7 +123,7 @@ fun PronunciationRulesScreen(
                     } else {
                         Text(
                             "Pronunciation Rules",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 },
@@ -151,6 +155,7 @@ fun PronunciationRulesScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
+                elevation = flatFabElevation(),
                 onClick = {
                     ruleToEdit = null
                     showDialog = true
@@ -170,9 +175,9 @@ fun PronunciationRulesScreen(
         ) {
             // Master Toggle Card
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -186,7 +191,7 @@ fun PronunciationRulesScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             "Enable Pronunciation Rules",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
                             if (masterEnabled) "Active phonetic overrides are applied during audio playback"
@@ -197,6 +202,7 @@ fun PronunciationRulesScreen(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
+                        colors = appSwitchColors(),
                         checked = masterEnabled,
                         onCheckedChange = onToggleMaster
                     )
@@ -216,8 +222,8 @@ fun PronunciationRulesScreen(
                 Text(
                     text = "Rules (${filteredRules.size}${if (searchQuery.isNotBlank()) " matching" else ""})",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
                 if (rules.isNotEmpty()) {
@@ -315,6 +321,7 @@ fun PronunciationRulesScreen(
     // Delete Confirmation Dialog
     ruleToDelete?.let { targetRule ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { ruleToDelete = null },
             title = { Text("Delete Pronunciation Rule") },
             text = {
@@ -322,6 +329,7 @@ fun PronunciationRulesScreen(
             },
             confirmButton = {
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDeleteRule(targetRule.id)
                         ruleToDelete = null
@@ -332,7 +340,7 @@ fun PronunciationRulesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { ruleToDelete = null }) {
+                TextButton(onClick = { ruleToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

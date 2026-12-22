@@ -25,7 +25,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -54,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.util.PermissionUtils
 import kotlinx.coroutines.launch
 
@@ -199,7 +199,7 @@ fun OnboardingSlideshow(
                                     pagerState.animateScrollToPage(pagerState.currentPage - 1)
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -216,7 +216,7 @@ fun OnboardingSlideshow(
                                     pagerState.animateScrollToPage(pagerState.currentPage + 1)
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Text("Next")
                             Spacer(Modifier.width(6.dp))
@@ -225,10 +225,10 @@ fun OnboardingSlideshow(
                     } else {
                         Button(
                             onClick = onFinish,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaterialTheme.shapes.small,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Text("Get Started", fontWeight = FontWeight.Bold)
+                            Text("Get Started", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -258,7 +258,7 @@ private fun SlideWelcome() {
 
         Text(
             text = "Welcome to BookReader",
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -324,7 +324,7 @@ private fun SlideNotifications(
 
         Text(
             text = "Background Controls & Updates",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -354,7 +354,7 @@ private fun SlideNotifications(
         if (!isGranted) {
             Button(
                 onClick = onRequestPermission,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -365,12 +365,12 @@ private fun SlideNotifications(
             OutlinedButton(
                 onClick = {},
                 enabled = false,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LocalAppTokens.current.successMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Notifications Active", color = Color(0xFF2E7D32))
+                Text("Notifications Active", color = LocalAppTokens.current.successMuted)
             }
         }
     }
@@ -409,7 +409,7 @@ private fun SlideStorage(
 
         Text(
             text = "Storage & Reinstall Backup",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -439,7 +439,7 @@ private fun SlideStorage(
         if (!isGranted) {
             Button(
                 onClick = onRequestPermission,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -450,12 +450,12 @@ private fun SlideStorage(
             OutlinedButton(
                 onClick = {},
                 enabled = false,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LocalAppTokens.current.successMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Storage Access Ready", color = Color(0xFF2E7D32))
+                Text("Storage Access Ready", color = LocalAppTokens.current.successMuted)
             }
         }
     }
@@ -469,12 +469,12 @@ private fun PermissionStatusBadge(
     notGrantedText: String,
     notGrantedDetail: String
 ) {
-    val containerColor = if (isGranted) Color(0xFFE8F5E9) else Color(0xFFFFF3E0)
-    val contentColor = if (isGranted) Color(0xFF1B5E20) else Color(0xFFE65100)
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
+    val contentColor = if (isGranted) LocalAppTokens.current.successMuted else LocalAppTokens.current.warning
     val icon = if (isGranted) Icons.Default.CheckCircle else Icons.Default.Warning
 
     Card(
-        shape = RoundedCornerShape(14.dp),
+        border = hairlineBorder(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -492,14 +492,14 @@ private fun PermissionStatusBadge(
             Column {
                 Text(
                     text = if (isGranted) grantedText else notGrantedText,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = contentColor
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (isGranted) grantedDetail else notGrantedDetail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = contentColor.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 16.sp
                 )
             }
@@ -510,16 +510,16 @@ private fun PermissionStatusBadge(
 @Composable
 private fun FeatureHighlightCard(title: String, description: String) {
     Card(
-        shape = RoundedCornerShape(12.dp),
+        border = hairlineBorder(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(2.dp))

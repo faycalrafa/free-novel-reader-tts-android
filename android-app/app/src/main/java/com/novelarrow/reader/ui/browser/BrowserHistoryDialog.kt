@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -12,6 +11,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.BrowserHistoryEntry
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -51,6 +53,7 @@ fun BrowserHistoryDialog(
     val timeFormat = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Row(
@@ -68,7 +71,7 @@ fun BrowserHistoryDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Browsing History",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
                 if (history.isNotEmpty()) {
@@ -109,7 +112,7 @@ fun BrowserHistoryDialog(
                     },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp)
@@ -135,8 +138,9 @@ fun BrowserHistoryDialog(
                     ) {
                         items(filteredHistory, key = { it.id }) { entry ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = hairlineBorder(),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -193,7 +197,7 @@ fun BrowserHistoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Close")
             }
         }
@@ -201,11 +205,13 @@ fun BrowserHistoryDialog(
 
     if (showConfirmClearDialog) {
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { showConfirmClearDialog = false },
             title = { Text("Clear All History?") },
             text = { Text("This will permanently remove all saved browsing history. This action cannot be undone.") },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onClearHistory()
                         showConfirmClearDialog = false
@@ -216,7 +222,7 @@ fun BrowserHistoryDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmClearDialog = false }) {
+                TextButton(onClick = { showConfirmClearDialog = false }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Close
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.novelarrow.reader.data.export.AudioFileItem
 import com.novelarrow.reader.data.export.AudioFolderItem
 import com.novelarrow.reader.playback.AudioExportService
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 
 @Composable
@@ -42,7 +43,7 @@ internal fun ExportProgressCard(
     onCancel: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
@@ -58,12 +59,12 @@ internal fun ExportProgressCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Audifying in Progress",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
                 Text(
                     text = "${runningState.percent}%",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -115,7 +116,7 @@ internal fun ExportProgressCard(
                 OutlinedButton(
                     onClick = onHide,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Text("Hide", maxLines = 1)
                 }
@@ -123,7 +124,7 @@ internal fun ExportProgressCard(
                     onClick = onCancel,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Text("Cancel", maxLines = 1)
                 }
@@ -141,10 +142,10 @@ internal fun FolderAudioCard(
     onPlayFolder: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = if (isPlayingThis) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        border = if (isPlayingThis) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        else MaterialTheme.colorScheme.surfaceContainer,
+        border = if (isPlayingThis) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else hairlineBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onToggleExpand() }
@@ -219,13 +220,13 @@ internal fun FileAudioCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = if (isPlayingThis) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-        border = if (isPlayingThis) BorderStroke(1.dp, MaterialTheme.colorScheme.secondary) else null,
+        else MaterialTheme.colorScheme.surfaceContainer,
+        border = if (isPlayingThis) BorderStroke(1.dp, MaterialTheme.colorScheme.secondary) else hairlineBorder(),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
                 onClick = onPlayFile,
                 onLongClick = onLongPress
@@ -285,7 +286,7 @@ internal fun FileAudioCard(
             ) {
                 Column {
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 0.5.dp
                     )
                     Row(
@@ -296,6 +297,7 @@ internal fun FileAudioCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
+                            shape = MaterialTheme.shapes.small,
                             onClick = onShare,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                         ) {
@@ -307,6 +309,7 @@ internal fun FileAudioCard(
                         Spacer(modifier = Modifier.width(4.dp))
 
                         TextButton(
+                            shape = MaterialTheme.shapes.small,
                             onClick = onDelete,
                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)

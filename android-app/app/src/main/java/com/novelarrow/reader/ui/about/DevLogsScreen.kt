@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -37,6 +38,9 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.panelEdge
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -59,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -112,7 +115,7 @@ fun DevLogsScreen(
         topBar = {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 3.dp
+                modifier = Modifier.panelEdge()
             ) {
                 Column(
                     modifier = Modifier
@@ -131,7 +134,7 @@ fun DevLogsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Developer Logs",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
                                 text = "60m logs • 48h errors/crashes • ${filteredLogs.size}/${allLogs.size}",
@@ -214,10 +217,10 @@ fun DevLogsScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                            focusedContainerColor = MaterialTheme.colorScheme.background
                         )
                     )
 
@@ -318,19 +321,19 @@ fun DevLogsScreen(
 private fun LogItemCard(item: LogItem, context: Context) {
     var isExpanded by remember { mutableStateOf(false) }
 
-    val (badgeBg, badgeText, badgeColor) = when (item.level) {
-        LogLevel.ERROR -> Triple(Color(0xFFEF4444), "ERR", Color.White)
-        LogLevel.WARN -> Triple(Color(0xFFF59E0B), "WARN", Color.White)
-        LogLevel.INFO -> Triple(Color(0xFF0EA5E9), "INFO", Color.White)
-        LogLevel.DEBUG -> Triple(Color(0xFF64748B), "DBG", Color.White)
+    val (badgeColor, badgeText) = when (item.level) {
+        LogLevel.ERROR -> MaterialTheme.colorScheme.error to "ERR"
+        LogLevel.WARN -> LocalAppTokens.current.warning to "WARN"
+        LogLevel.INFO -> LocalAppTokens.current.codeText to "INFO"
+        LogLevel.DEBUG -> MaterialTheme.colorScheme.onSurfaceVariant to "DBG"
     }
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF0F172A),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.background,
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
-            if (item.level == LogLevel.ERROR) Color(0xFFEF4444).copy(alpha = 0.5f) else Color(0xFF1E293B)
+            if (item.level == LogLevel.ERROR) MaterialTheme.colorScheme.error.copy(alpha = 0.5f) else LocalAppTokens.current.hairline
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -343,14 +346,14 @@ private fun LogItemCard(item: LogItem, context: Context) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
-                        .background(badgeBg)
+                        .background(badgeColor.copy(alpha = 0.15f))
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = badgeText,
                         color = badgeColor,
                         fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         fontFamily = FontFamily.Monospace
                     )
                 }
@@ -359,7 +362,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
 
                 Text(
                     text = item.timeFormatted,
-                    color = Color(0xFF94A3B8),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace
                 )
@@ -368,9 +371,9 @@ private fun LogItemCard(item: LogItem, context: Context) {
 
                 Text(
                     text = item.tag,
-                    color = Color(0xFFE2E8F0),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontFamily = FontFamily.Monospace,
                     modifier = Modifier.weight(1f)
                 )
@@ -388,7 +391,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
                     Icon(
                         Icons.Default.ContentCopy,
                         contentDescription = "Copy Log",
-                        tint = Color(0xFF94A3B8),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -400,7 +403,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
             SelectionContainer {
                 Text(
                     text = item.message,
-                    color = if (item.level == LogLevel.ERROR) Color(0xFFFCA5A5) else Color(0xFFF1F5F9),
+                    color = if (item.level == LogLevel.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
                     lineHeight = 16.sp
@@ -417,9 +420,15 @@ private fun LogItemCard(item: LogItem, context: Context) {
                         .clickable { isExpanded = !isExpanded }
                         .padding(vertical = 2.dp)
                 ) {
+                    Icon(
+                        if (isExpanded) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Text(
-                        text = if (isExpanded) "▼ Hide Stack Trace" else "▶ Show Stack Trace",
-                        color = Color(0xFF38BDF8),
+                        text = if (isExpanded) "Hide Stack Trace" else "Show Stack Trace",
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -430,13 +439,13 @@ private fun LogItemCard(item: LogItem, context: Context) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp)
-                            .background(Color(0xFF020617), RoundedCornerShape(6.dp))
+                            .background(LocalAppTokens.current.codeBackground, RoundedCornerShape(6.dp))
                             .padding(8.dp)
                     ) {
                         SelectionContainer {
                             Text(
                                 text = item.stackTrace,
-                                color = Color(0xFFF87171),
+                                color = LocalAppTokens.current.danger,
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
                                 lineHeight = 14.sp

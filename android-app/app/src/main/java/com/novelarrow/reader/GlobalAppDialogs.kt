@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
@@ -45,6 +44,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.ui.browser.BrowserViewModel
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
 import com.novelarrow.reader.ui.reader.ReaderUiState
@@ -148,6 +149,7 @@ fun GlobalAppDialogs(
     if (uiState.showExistingConfigsDialog && uiState.existingConfigsReport != null) {
         val report = uiState.existingConfigsReport
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { viewModel.skipExistingConfigs() },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +170,7 @@ fun GlobalAppDialogs(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -197,7 +199,7 @@ fun GlobalAppDialogs(
                             prefs.edit().putBoolean("has_handled_existing_configs", true).apply()
                             viewModel.restoreExistingConfigs(report)
                         },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Restore Data")
                     }
@@ -207,11 +209,12 @@ fun GlobalAppDialogs(
                             prefs.edit().putBoolean("has_handled_existing_configs", true).apply()
                             viewModel.refuseAndDeleteExistingConfigs(report)
                         },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Delete & Start Fresh", color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             prefs.edit().putBoolean("has_handled_existing_configs", true).apply()
@@ -229,8 +232,8 @@ fun GlobalAppDialogs(
     val currentAppError by AppErrorBus.currentError.collectAsState()
     currentAppError?.let { err ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { AppErrorBus.dismiss() },
-            shape = RoundedCornerShape(16.dp),
             icon = {
                 Icon(
                     imageVector = Icons.Default.Warning,
@@ -242,7 +245,7 @@ fun GlobalAppDialogs(
             title = {
                 Text(
                     text = err.title,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.titleMedium
                 )
             },
@@ -257,8 +260,8 @@ fun GlobalAppDialogs(
                     )
                     if (!err.stackTrace.isNullOrBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.background,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(max = 140.dp)
@@ -295,7 +298,7 @@ fun GlobalAppDialogs(
                             clipboard.setPrimaryClip(clip)
                             Toast.makeText(context, "Error log copied to clipboard", Toast.LENGTH_SHORT).show()
                         },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
@@ -311,11 +314,12 @@ fun GlobalAppDialogs(
                                 AppErrorBus.dismiss()
                                 onOpenDevLogs()
                             },
-                            shape = RoundedCornerShape(10.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Text("Open Dev Logs")
                         }
                         TextButton(
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.weight(1f),
                             onClick = { AppErrorBus.dismiss() }
                         ) {
@@ -340,10 +344,10 @@ fun NotificationCssSelectorDialog(
     var enabled by remember { mutableStateOf(isEnabled) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(16.dp),
         title = {
-            Text("HTML Content Selector", fontWeight = FontWeight.Bold)
+            Text("HTML Content Selector", fontWeight = FontWeight.SemiBold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -359,7 +363,7 @@ fun NotificationCssSelectorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Enable Content Selector", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                    Switch(checked = enabled, onCheckedChange = { enabled = it }, colors = appSwitchColors())
                 }
 
                 OutlinedTextField(
@@ -370,7 +374,7 @@ fun NotificationCssSelectorDialog(
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Text("Common Presets:", style = MaterialTheme.typography.labelSmall)
@@ -394,13 +398,13 @@ fun NotificationCssSelectorDialog(
                     onSave(selectorText.trim(), enabled)
                     onDismiss()
                 },
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Text("Save")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Cancel")
             }
         }

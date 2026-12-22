@@ -30,7 +30,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 - [x] Slice 2 — Make player own its position
 - [x] Slice 2b — Keep chapters when titles match
 - [x] Slice 3 — Preload and queue next chapter
-- [ ] Slice 4 — Apply Linear dark theme
+- [x] Slice 4 — Apply Linear dark theme
 - [ ] Slice 5 — Replace Monaco with native editor
 - [ ] Slice 6 — Build ambient scenes and card
 - [ ] Slice 7 — Reader ambience and picker screen
@@ -213,6 +213,7 @@ Added 2026-12-22 after slice 2 found it; covers spec requirement 6.
 4. Current paragraph: ease the highlight colour over 350 ms and animate the marker bar's height and opacity, with no layout jump: reserve its width on every row. Replace the fixed 140 dp spacer only if the dock covers text.
 5. `AmbientAnimationScreen`: top bar with back; large live preview shaped like the media card with sample text; `LazyVerticalGrid` with adaptive 150 dp tiles showing live scenes, theme name, and a selected state (1.5 dp `primary` border and check icon); the off option is a still tile named "Static (Off)"; a "Show in reader" switch with a one-line description. Tiles have `Role.RadioButton` and `selected` semantics. Selecting applies at once.
 6. Settings menu: one navigation row "Ambient animation" with the current theme name as subtitle. Back from the new screen returns to where it was opened from.
+7. Found in slice 4: in `android-app/app/src/main/res/values/themes.xml` set the window background, status bar and navigation bar to `#111113` through `res/values/colors.xml`, so a cold start does not flash white. Keep the theme name and parent compatible with `ComponentActivity`.
 
 **Tests**: settings JSON without the new field loads it as true; toggling persists; back target is registered; every theme has a non-blank label without emoji.
 

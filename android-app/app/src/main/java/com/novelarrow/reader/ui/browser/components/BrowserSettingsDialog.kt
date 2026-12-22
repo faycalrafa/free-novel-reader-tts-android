@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -40,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.WebBrowserSettings
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -65,11 +67,12 @@ fun BrowserSettingsDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth(0.96f)
-            .padding(vertical = 16.dp),
+            .padding(vertical = 16.dp)
+            .dialogHairline(),
         title = {
             Text(
                 "Browser Settings",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         },
         text = {
@@ -83,8 +86,8 @@ fun BrowserSettingsDialog(
                 Text(
                     text = "SELECTORS & EXTRACTION",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -122,13 +125,13 @@ fun BrowserSettingsDialog(
                     }
                 )
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
                     text = "BATCH LOOP & DELAYS",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -166,13 +169,13 @@ fun BrowserSettingsDialog(
                     }
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
                     text = "READING AUTOMATION",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -187,6 +190,7 @@ fun BrowserSettingsDialog(
                         Text("Scrolls page to follow currently spoken sentence", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.ttsAutoScroll,
                         onCheckedChange = onToggleTtsAutoScroll
                     )
@@ -203,6 +207,7 @@ fun BrowserSettingsDialog(
                         Text("Wait for user input before reading new page when Off", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.autoReadNextChapter,
                         onCheckedChange = onToggleAutoReadNextChapter
                     )
@@ -219,6 +224,7 @@ fun BrowserSettingsDialog(
                         Text("Immediately begins reading aloud after page finishes loading", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.ttsAutoStart,
                         onCheckedChange = onToggleTtsAutoStart
                     )
@@ -242,6 +248,7 @@ fun BrowserSettingsDialog(
                         )
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.autoClickOnScroll,
                         onCheckedChange = onToggleAutoClickOnScroll
                     )
@@ -265,6 +272,7 @@ fun BrowserSettingsDialog(
                         )
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.autoNextOnFinishedPage,
                         onCheckedChange = onToggleAutoNextOnFinishedPage
                     )
@@ -288,18 +296,19 @@ fun BrowserSettingsDialog(
                         )
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.defaultPreventRedirects,
                         onCheckedChange = onToggleDefaultPreventRedirects
                     )
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
                     text = "TOOLBAR & NAVIGATION",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -315,12 +324,12 @@ fun BrowserSettingsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss, shape = RoundedCornerShape(12.dp)) {
+            Button(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Done")
             }
         },
         dismissButton = {
-            TextButton(onClick = onResetDefaults) {
+            TextButton(onClick = onResetDefaults, shape = MaterialTheme.shapes.small) {
                 Text("Reset Defaults", color = MaterialTheme.colorScheme.error)
             }
         }
@@ -336,8 +345,9 @@ fun BrowserSettingsNavCard(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = hairlineBorder(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -371,14 +381,15 @@ fun BrowserSettingsNavCard(
             }
             if (badge != null) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    border = hairlineBorder(),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                     modifier = Modifier.padding(horizontal = 6.dp)
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +55,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.panelEdge
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -178,7 +179,7 @@ fun AudioStudioScreen(
         topBar = {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                shadowElevation = 2.dp
+                modifier = Modifier.panelEdge()
             ) {
                 Row(
                     modifier = Modifier
@@ -208,7 +209,7 @@ fun AudioStudioScreen(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (currentMode == AudioStudioMode.GENERATOR) "Audio Generator" else "Audio Studio",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
@@ -240,6 +241,7 @@ fun AudioStudioScreen(
         floatingActionButton = {
             if (currentMode == AudioStudioMode.LIBRARY && !libraryContent.isEmpty) {
                 FloatingActionButton(
+                    elevation = flatFabElevation(),
                     onClick = { currentMode = AudioStudioMode.GENERATOR },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -250,7 +252,7 @@ fun AudioStudioScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Generate", fontWeight = FontWeight.Bold)
+                        Text("Generate", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

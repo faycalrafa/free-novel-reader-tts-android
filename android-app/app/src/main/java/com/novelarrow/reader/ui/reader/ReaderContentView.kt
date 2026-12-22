@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,11 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.model.Paragraph
-import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.playback.AudioExportService
-import com.novelarrow.reader.theme.DarkHighlight
-import com.novelarrow.reader.theme.LightHighlight
-import com.novelarrow.reader.theme.SepiaHighlight
+import com.novelarrow.reader.theme.readingColumn
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -44,7 +44,6 @@ fun ReaderContentView(
     currentIndex: Int,
     isPlaying: Boolean,
     fontSizeSp: Float,
-    themeMode: ThemeMode,
     autoScroll: Boolean,
     chapterTitle: String = "Chapter",
     speechRate: Float = 1.0f,
@@ -74,18 +73,14 @@ fun ReaderContentView(
         }
     }
 
-    val highlightColor = when (themeMode) {
-        ThemeMode.DARK -> DarkHighlight
-        ThemeMode.SEPIA -> SepiaHighlight
-        ThemeMode.LIGHT -> LightHighlight
-    }
+    val tokens = LocalAppTokens.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             itemsIndexed(paragraphs, key = { index, _ -> index }) { index, paragraph ->
                 val isCurrent = index == currentIndex
@@ -93,7 +88,7 @@ fun ReaderContentView(
                 val backgroundColor by animateColorAsState(
                     targetValue = when {
                         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                        isCurrent -> highlightColor
+                        isCurrent -> tokens.readerHighlight
                         else -> Color.Transparent
                     },
                     label = "highlight_anim"
@@ -101,9 +96,9 @@ fun ReaderContentView(
 
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .readingColumn()
                         .padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(backgroundColor)
                         .combinedClickable(
                             onClick = {
@@ -125,7 +120,7 @@ fun ReaderContentView(
                                 modifier = Modifier
                                     .width(3.dp)
                                     .height(20.dp)
-                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
+                                    .background(tokens.readerHighlightBar, RoundedCornerShape(2.dp))
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                         }
@@ -147,7 +142,7 @@ fun ReaderContentView(
                             style = if (paragraph.isHeading) {
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontSize = (fontSizeSp + 4).sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     lineHeight = (fontSizeSp + 10).sp
                                 )
                             } else {
@@ -171,9 +166,9 @@ fun ReaderContentView(
         // Floating Selection Bar
         if (isSelectionMode) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shadowElevation = 6.dp,
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 10.dp)
@@ -185,10 +180,11 @@ fun ReaderContentView(
                 ) {
                     Text(
                         text = "${selectedIndices.size} selected",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.padding(horizontal = 6.dp)
                     )
                     TextButton(
+                        shape = MaterialTheme.shapes.small,
                         onClick = { selectedIndices = paragraphs.indices.toSet() }
                     ) {
                         Text("Select All", fontSize = 12.sp)

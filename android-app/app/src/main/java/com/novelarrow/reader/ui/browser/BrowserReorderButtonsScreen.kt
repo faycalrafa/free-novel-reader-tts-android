@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -57,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.CustomToolbarButton
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
+import com.novelarrow.reader.theme.hairlineBorder
 
 data class ReorderableToolbarItem(
     val id: String,
@@ -179,7 +179,7 @@ fun BrowserReorderButtonsScreen(
                 title = {
                     Text(
                         "Reorder Buttons",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
@@ -189,6 +189,7 @@ fun BrowserReorderButtonsScreen(
                 },
                 actions = {
                     TextButton(
+                        shape = MaterialTheme.shapes.small,
                         onClick = {
                             val defaultOrder = DEFAULT_TOOLBAR_BUTTON_ORDER
                             val reset = mutableListOf<ReorderableToolbarItem>()
@@ -223,7 +224,7 @@ fun BrowserReorderButtonsScreen(
         ) {
             item {
                 Card(
-                    shape = RoundedCornerShape(12.dp),
+                    border = hairlineBorder(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                     ),
@@ -232,8 +233,8 @@ fun BrowserReorderButtonsScreen(
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = "Right-to-Left Display Order",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -250,8 +251,8 @@ fun BrowserReorderButtonsScreen(
                 Text(
                     text = "VISIBLE IN NAV BAR (UP TO 8, RIGHT-TO-LEFT)",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -302,8 +303,8 @@ fun BrowserReorderButtonsScreen(
                     Text(
                         text = "OVERFLOW MENU (POSITIONS 9+)",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -359,10 +360,10 @@ private fun ToolbarReorderRow(
     onMoveDown: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (isOverflow) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-        tonalElevation = if (isOverflow) 1.dp else 2.dp,
+        border = hairlineBorder(),
+        shape = MaterialTheme.shapes.medium,
+        color = if (isOverflow) MaterialTheme.colorScheme.surface
+        else MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -381,7 +382,7 @@ private fun ToolbarReorderRow(
             Spacer(modifier = Modifier.width(10.dp))
 
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 color = if (isOverflow) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                 else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                 modifier = Modifier.size(36.dp)
@@ -421,7 +422,7 @@ private fun ToolbarReorderRow(
                     Icon(
                         Icons.Default.ArrowUpward,
                         contentDescription = "Move Up",
-                        tint = if (!isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        tint = if (!isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -434,7 +435,7 @@ private fun ToolbarReorderRow(
                     Icon(
                         Icons.Default.ArrowDownward,
                         contentDescription = "Move Down",
-                        tint = if (!isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        tint = if (!isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(18.dp)
                     )
                 }

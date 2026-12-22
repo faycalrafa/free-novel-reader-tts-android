@@ -13,10 +13,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.R
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.panelEdge
 import io.noties.markwon.Markwon
 
 @Composable
@@ -40,6 +43,8 @@ fun DocumentationDialog(
         }
     }
 
+    val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -53,14 +58,14 @@ fun DocumentationDialog(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
-            color = Color(0xFF121212)
+            color = MaterialTheme.colorScheme.background
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Header Toolbar
                     Surface(
-                        color = Color(0xFF1E1E1E),
-                        shadowElevation = 4.dp
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.panelEdge()
                     ) {
                         Row(
                             modifier = Modifier
@@ -73,21 +78,22 @@ fun DocumentationDialog(
                                 Text(
                                     "Userscript API Docs",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                                 Text(
                                     "Markdown rendering via Markwon",
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontSize = 11.sp,
-                                        color = Color(0xFFAAAAAA)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 )
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Button(
+                                    shape = MaterialTheme.shapes.small,
                                     onClick = {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         val clip = ClipData.newPlainText("API Docs", rawMarkdownString)
@@ -111,7 +117,7 @@ fun DocumentationDialog(
                                     onClick = onDismiss,
                                     modifier = Modifier.size(34.dp)
                                 ) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFFCCCCCC))
+                                    Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -129,7 +135,7 @@ fun DocumentationDialog(
                                 clipToPadding = false
                             }
                             val textView = TextView(ctx).apply {
-                                setTextColor(android.graphics.Color.parseColor("#E0E0E0"))
+                                setTextColor(textColor)
                                 textSize = 15f
                                 setLineSpacing(8f, 1.15f)
                             }
@@ -144,7 +150,8 @@ fun DocumentationDialog(
 
                 // Floating Action Button at bottom right
                 ExtendedFloatingActionButton(
-                    text = { Text("Copy Markdown", fontWeight = FontWeight.Bold) },
+                    elevation = flatFabElevation(),
+                    text = { Text("Copy Markdown", fontWeight = FontWeight.SemiBold) },
                     icon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

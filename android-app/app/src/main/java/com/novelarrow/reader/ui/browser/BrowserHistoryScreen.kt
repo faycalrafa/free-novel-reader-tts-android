@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -52,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.BrowserHistoryEntry
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,7 +113,7 @@ fun BrowserHistoryScreen(
                             placeholder = { Text("Search history...", fontSize = 14.sp) },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaterialTheme.shapes.large,
                             trailingIcon = {
                                 if (searchQuery.isNotBlank()) {
                                     IconButton(onClick = { searchQuery = "" }) {
@@ -135,19 +136,20 @@ fun BrowserHistoryScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = "Browsing History",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                             if (history.isNotEmpty()) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    border = hairlineBorder(),
+                                    shape = MaterialTheme.shapes.medium,
                                     color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
                                     Text(
                                         text = "${history.size}",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         ),
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                     )
@@ -241,9 +243,9 @@ fun BrowserHistoryScreen(
                 ) {
                     items(filteredHistory, key = { it.id }) { entry ->
                         Card(
-                            shape = RoundedCornerShape(12.dp),
+                            border = hairlineBorder(),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -319,6 +321,7 @@ fun BrowserHistoryScreen(
 
     if (showConfirmClearDialog) {
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { showConfirmClearDialog = false },
             icon = {
                 Icon(
@@ -332,6 +335,7 @@ fun BrowserHistoryScreen(
             text = { Text("This will permanently remove all saved browsing history. This action cannot be undone.") },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onClearHistory()
                         showConfirmClearDialog = false
@@ -342,7 +346,7 @@ fun BrowserHistoryScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmClearDialog = false }) {
+                TextButton(onClick = { showConfirmClearDialog = false }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

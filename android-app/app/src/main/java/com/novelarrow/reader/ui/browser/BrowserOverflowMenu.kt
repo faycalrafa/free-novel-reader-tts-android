@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 fun BrowserOverflowMenu(
@@ -44,6 +45,8 @@ fun BrowserOverflowMenu(
     onDevLogsClicked: (() -> Unit)? = null
 ) {
     DropdownMenu(
+        border = hairlineBorder(),
+        shadowElevation = 0.dp,
         expanded = expanded,
         onDismissRequest = onDismissRequest
     ) {

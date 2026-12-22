@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.FolderOpen
@@ -39,6 +38,7 @@ import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.PlaybackSource
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 fun EmptyState(
@@ -68,7 +68,7 @@ fun EmptyState(
 
         Text(
             text = "BookReader Pro",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onBackground
         )
 
@@ -89,7 +89,7 @@ fun EmptyState(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(12.dp)
+            shape = MaterialTheme.shapes.small
         ) {
             Icon(Icons.Default.FolderOpen, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
@@ -104,7 +104,7 @@ fun EmptyState(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Icon(Icons.Default.Science, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -118,7 +118,7 @@ fun EmptyState(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Icon(Icons.Default.Language, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -133,7 +133,7 @@ fun EmptyState(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Icon(Icons.Default.Book, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -151,8 +151,8 @@ fun EmptyState(
             val session = browserSession ?: return
             Spacer(modifier = Modifier.height(16.dp))
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = hairlineBorder(),
                 modifier = Modifier.fillMaxWidth(0.85f)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -169,15 +169,15 @@ fun EmptyState(
                         Text(
                             text = "CONTINUE READING (WEB NOVEL)",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
                             )
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = session.novelTitle.ifBlank { session.chapterTitle.ifBlank { "Web Novel" } },
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -191,7 +191,7 @@ fun EmptyState(
                     Button(
                         onClick = { onResumeBrowserSession(session) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Resume")
                     }
@@ -211,22 +211,22 @@ fun EmptyState(
                 lastNovel.currentChapterIndex
             }
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = hairlineBorder(),
                 modifier = Modifier.fillMaxWidth(0.85f)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = "CONTINUE READING",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold
                         )
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = lastNovel.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Text(
                         text = "Chapter ${effectiveChapterIndex + 1} / ${lastNovel.chapterCount}" +
@@ -239,7 +239,7 @@ fun EmptyState(
                     Button(
                         onClick = { onResumeNovel(lastNovel) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Resume")
                     }

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.hairlineBorder
 import java.util.UUID
 
 data class ClickableElement(
@@ -82,8 +85,9 @@ fun BrowserClickablesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            border = hairlineBorder(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier.weight(1f)
                         ) {
                             Row(
@@ -164,8 +168,8 @@ fun BrowserClickablesScreen(
                 ) {
                     Text(
                         text = "Page Clickables (${filteredList.size} found)",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "Tap to configure target",
@@ -193,11 +197,11 @@ fun BrowserClickablesScreen(
             } else {
                 items(filteredList, key = { it.id }) { item ->
                     Card(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        border = hairlineBorder(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -218,7 +222,7 @@ fun BrowserClickablesScreen(
                                     Text(
                                         text = item.tagName.uppercase(),
                                         fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                     )
                                 }
@@ -282,18 +286,18 @@ fun BrowserClickablesScreen(
             ) {
                 Text(
                     text = "Configure Clickable Target",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
                             text = element.text.ifBlank { element.selector },
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
                             text = element.selector,
@@ -318,7 +322,7 @@ fun BrowserClickablesScreen(
                         showActionSheet = false
                         selectedClickable = null
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    border = hairlineBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -335,7 +339,7 @@ fun BrowserClickablesScreen(
                         Column {
                             Text(
                                 "Add to Next Chapter Selectors",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
                                 "Auto-clicks this button during reading & batch scraping (bound to ${currentDomain.ifBlank { "current site" }})",
@@ -352,7 +356,7 @@ fun BrowserClickablesScreen(
                         showActionSheet = false
                         showShortcutDialog = true
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    border = hairlineBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -369,7 +373,7 @@ fun BrowserClickablesScreen(
                         Column {
                             Text(
                                 "Add Shortcut to Browser Navbar",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
                                 "Places a dedicated one-tap button in top bar when visiting ${currentDomain.ifBlank { "this site" }}",
@@ -407,7 +411,7 @@ fun BrowserClickablesScreen(
             selectedClickable = null
         }) {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
@@ -420,7 +424,7 @@ fun BrowserClickablesScreen(
                 ) {
                     Text(
                         "Create Navbar Shortcut",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
 
                     OutlinedTextField(
@@ -444,13 +448,12 @@ fun BrowserClickablesScreen(
                         iconOptions.forEach { (name, icon) ->
                             val isSelected = selectedIcon == name
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = MaterialTheme.shapes.medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(
                                     width = if (isSelected) 2.dp else 1.dp,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                                 ),
-                                tonalElevation = if (isSelected) 4.dp else 0.dp,
                                 modifier = Modifier
                                     .width(68.dp)
                                     .clickable { selectedIcon = name }
@@ -470,7 +473,7 @@ fun BrowserClickablesScreen(
                                     Text(
                                         text = name,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -494,6 +497,7 @@ fun BrowserClickablesScreen(
                             )
                         }
                         Switch(
+                            colors = appSwitchColors(),
                             checked = isDomainScoped,
                             onCheckedChange = { isDomainScoped = it }
                         )
@@ -506,7 +510,7 @@ fun BrowserClickablesScreen(
                         TextButton(onClick = {
                             showShortcutDialog = false
                             selectedClickable = null
-                        }) {
+                        }, shape = MaterialTheme.shapes.small) {
                             Text("Cancel")
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -522,7 +526,7 @@ fun BrowserClickablesScreen(
                             showShortcutDialog = false
                             selectedClickable = null
                             onOpenShortcutsManager()
-                        }) {
+                        }, shape = MaterialTheme.shapes.small) {
                             Text("Create & View")
                         }
                     }

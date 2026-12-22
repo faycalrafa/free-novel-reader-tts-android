@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.Paragraph
+import com.novelarrow.reader.theme.readingColumn
+import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 
 @Composable
@@ -99,23 +101,23 @@ fun BrowserReaderView(
             state = listState,
             modifier = modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             if (title.isNotBlank()) {
                 item {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .readingColumn()
                             .padding(bottom = 12.dp, top = 6.dp)
                     )
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.readingColumn().padding(bottom = 16.dp)
                     )
                 }
             }
@@ -123,15 +125,15 @@ fun BrowserReaderView(
             itemsIndexed(paragraphs, key = { index, _ -> index }) { index, paragraph ->
                 val isCurrent = index == currentIndex
                 val backgroundColor by animateColorAsState(
-                    targetValue = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
+                    targetValue = if (isCurrent) LocalAppTokens.current.readerHighlight else Color.Transparent,
                     label = "highlight_anim"
                 )
 
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .readingColumn()
                         .padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(backgroundColor)
                         .clickable { onParagraphClick(index) }
                         .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -143,7 +145,7 @@ fun BrowserReaderView(
                                     .padding(top = 4.dp)
                                     .width(3.dp)
                                     .height(20.dp)
-                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
+                                    .background(LocalAppTokens.current.readerHighlightBar, RoundedCornerShape(2.dp))
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                         }
@@ -153,7 +155,7 @@ fun BrowserReaderView(
                             text = "${index + 1}",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
-                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
                             ),
                             color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             modifier = Modifier
@@ -169,7 +171,7 @@ fun BrowserReaderView(
                             style = if (paragraph.isHeading) {
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     lineHeight = 28.sp
                                 )
                             } else {
@@ -204,7 +206,7 @@ fun BrowserReaderView(
                     } else {
                         Button(
                             onClick = onNextChapterClick,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))

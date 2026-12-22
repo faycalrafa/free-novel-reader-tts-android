@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.SkipWord
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -115,7 +120,7 @@ fun SkipWordsScreen(
                     } else {
                         Text(
                             "Auto Skip Words",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 },
@@ -147,6 +152,7 @@ fun SkipWordsScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
+                elevation = flatFabElevation(),
                 onClick = {
                     wordToEdit = null
                     showDialog = true
@@ -166,9 +172,9 @@ fun SkipWordsScreen(
         ) {
             // Master Switch Card
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -182,7 +188,7 @@ fun SkipWordsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             "Enable Word Silencing",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
                             if (masterEnabled) "Active skip words are silenced and stripped from audio narration"
@@ -193,6 +199,7 @@ fun SkipWordsScreen(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
+                        colors = appSwitchColors(),
                         checked = masterEnabled,
                         onCheckedChange = onToggleMaster
                     )
@@ -203,9 +210,9 @@ fun SkipWordsScreen(
 
             // Ignore Symbols Toggle Card
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -219,7 +226,7 @@ fun SkipWordsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             "Ignore Symbols",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
                             if (ignoreSymbols) "Punctuation and symbols enclosing or attached to skip words are stripped"
@@ -230,6 +237,7 @@ fun SkipWordsScreen(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
+                        colors = appSwitchColors(),
                         checked = ignoreSymbols,
                         onCheckedChange = onToggleIgnoreSymbols
                     )
@@ -249,8 +257,8 @@ fun SkipWordsScreen(
                 Text(
                     text = "Words (${filteredWords.size}${if (searchQuery.isNotBlank()) " matching" else ""})",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
                 if (skipWords.isNotEmpty()) {
@@ -348,6 +356,7 @@ fun SkipWordsScreen(
     // Delete Confirmation Dialog
     wordToDelete?.let { targetWord ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { wordToDelete = null },
             title = { Text("Delete Skip Word") },
             text = {
@@ -355,6 +364,7 @@ fun SkipWordsScreen(
             },
             confirmButton = {
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDeleteSkipWord(targetWord.id)
                         wordToDelete = null
@@ -365,7 +375,7 @@ fun SkipWordsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { wordToDelete = null }) {
+                TextButton(onClick = { wordToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -382,12 +392,12 @@ private fun SkipWordCard(
     onDelete: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(12.dp),
+        border = hairlineBorder(),
         colors = CardDefaults.cardColors(
             containerColor = if (word.enabled && masterEnabled)
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                MaterialTheme.colorScheme.surfaceContainer
             else
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -401,7 +411,7 @@ private fun SkipWordCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = word.text,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = if (word.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -420,6 +430,7 @@ private fun SkipWordCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(
+                    colors = appSwitchColors(),
                     checked = word.enabled,
                     onCheckedChange = onToggle,
                     enabled = masterEnabled
@@ -467,9 +478,9 @@ fun SkipWordDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = hairlineBorder(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 24.dp)
@@ -481,7 +492,7 @@ fun SkipWordDialog(
             ) {
                 Text(
                     text = if (initialWord == null) "Add Skip Word" else "Edit Skip Word",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -493,7 +504,7 @@ fun SkipWordDialog(
                     placeholder = { Text("e.g. damn or Patreon sponsor text") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -512,6 +523,7 @@ fun SkipWordDialog(
                         )
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = exactMatch,
                         onCheckedChange = { exactMatch = it }
                     )
@@ -524,7 +536,7 @@ fun SkipWordDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                         Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -541,7 +553,7 @@ fun SkipWordDialog(
                             }
                         },
                         enabled = wordText.isNotBlank(),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Save Word")
                     }

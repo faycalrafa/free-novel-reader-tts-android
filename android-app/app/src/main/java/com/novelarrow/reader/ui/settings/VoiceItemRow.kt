@@ -5,12 +5,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.novelarrow.reader.playback.VoiceGroupingHelper
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 internal fun VoiceItemRow(
@@ -35,18 +36,18 @@ internal fun VoiceItemRow(
     val isOffline = !voice.isNetworkConnectionRequired
 
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = when {
                 isPreviewing -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = pulseAlpha)
                 isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                else -> MaterialTheme.colorScheme.surfaceContainer
             }
         ),
         border = when {
             isPreviewing -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
             isSelected -> BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.8f))
-            else -> null
+            else -> hairlineBorder()
         },
         modifier = Modifier
             .fillMaxWidth()

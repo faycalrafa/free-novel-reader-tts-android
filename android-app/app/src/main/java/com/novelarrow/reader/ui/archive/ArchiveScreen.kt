@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -33,6 +32,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -91,7 +92,7 @@ fun ArchiveScreen(
                 title = {
                     Text(
                         "Archived Novels",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
@@ -131,7 +132,7 @@ fun ArchiveScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = "No Archived Novels",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -176,6 +177,7 @@ fun ArchiveScreen(
     // Rename Dialog
     novelToRename?.let { targetNovel ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { novelToRename = null },
             title = { Text("Rename Novel") },
             text = {
@@ -189,6 +191,7 @@ fun ArchiveScreen(
             },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         val trimmed = renameText.trim()
                         if (trimmed.isNotBlank()) {
@@ -202,7 +205,7 @@ fun ArchiveScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { novelToRename = null }) {
+                TextButton(onClick = { novelToRename = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -212,6 +215,7 @@ fun ArchiveScreen(
     // Permanent Delete Confirmation Dialog
     novelToDelete?.let { targetNovel ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { novelToDelete = null },
             title = { Text("Permanently Delete?") },
             text = {
@@ -239,6 +243,7 @@ fun ArchiveScreen(
             },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDeleteNovel(targetNovel, deleteNovelFromDisk)
                         novelToDelete = null
@@ -249,7 +254,7 @@ fun ArchiveScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { novelToDelete = null }) {
+                TextButton(onClick = { novelToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -280,9 +285,9 @@ private fun ArchivedNovelCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
-        shape = RoundedCornerShape(12.dp)
+        border = hairlineBorder()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +301,7 @@ private fun ArchivedNovelCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = novel.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -310,7 +315,7 @@ private fun ArchivedNovelCard(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(10.dp))
 
             // Action row
@@ -322,7 +327,7 @@ private fun ArchivedNovelCard(
                 // Restore button
                 Button(
                     onClick = onRestore,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Icon(Icons.Default.Unarchive, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -333,7 +338,7 @@ private fun ArchivedNovelCard(
                     // Chapters button
                     OutlinedButton(
                         onClick = onViewChapters,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -381,9 +386,9 @@ private fun ArchivedChaptersDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = hairlineBorder(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 520.dp)
@@ -402,7 +407,7 @@ private fun ArchivedChaptersDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = novel.title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -453,7 +458,7 @@ private fun ArchivedChaptersDialog(
                             ) {
                                 Text(
                                     text = "${chapter.orderIndex + 1}",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.width(32.dp)
                                 )
@@ -487,7 +492,7 @@ private fun ArchivedChaptersDialog(
                                     )
                                 }
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
                 }
@@ -497,6 +502,7 @@ private fun ArchivedChaptersDialog(
 
     chapterToDelete?.let { chapter ->
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { chapterToDelete = null },
             title = { Text("Delete Chapter?") },
             text = {
@@ -524,6 +530,7 @@ private fun ArchivedChaptersDialog(
             },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         val target = chapter
                         chapterToDelete = null
@@ -538,7 +545,7 @@ private fun ArchivedChaptersDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { chapterToDelete = null }) {
+                TextButton(onClick = { chapterToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

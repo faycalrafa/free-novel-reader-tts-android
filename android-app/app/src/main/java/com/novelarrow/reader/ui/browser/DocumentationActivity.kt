@@ -3,6 +3,7 @@ package com.novelarrow.reader.ui.browser
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -15,17 +16,24 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.novelarrow.reader.R
+import com.novelarrow.reader.data.model.ThemeMode
+import com.novelarrow.reader.playback.AudioPlaybackCoordinator
+import com.novelarrow.reader.theme.appColorScheme
+import com.novelarrow.reader.theme.applyThemedSystemBars
 import io.noties.markwon.Markwon
 
 class DocumentationActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val theme = AudioPlaybackCoordinator.settingsRepository?.getSettings()?.theme ?: ThemeMode.DARK
+        applyThemedSystemBars(theme)
+        val scheme = appColorScheme(theme)
+        val textColor = scheme.onSurface.toArgb()
 
         val rawMarkdownString = try {
             resources.openRawResource(R.raw.api_docs).bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -38,7 +46,7 @@ class DocumentationActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.parseColor("#121212"))
+            setBackgroundColor(scheme.background.toArgb())
         }
 
         val contentLayout = LinearLayout(this).apply {
@@ -53,7 +61,7 @@ class DocumentationActivity : ComponentActivity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#1E1E1E"))
+            setBackgroundColor(scheme.surface.toArgb())
             setPadding(32, 24, 32, 24)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -62,8 +70,8 @@ class DocumentationActivity : ComponentActivity() {
         }
 
         val backButton = Button(this).apply {
-            text = "← Back"
-            setTextColor(Color.WHITE)
+            text = "Back"
+            setTextColor(textColor)
             setBackgroundColor(Color.TRANSPARENT)
             setOnClickListener { finish() }
             layoutParams = LinearLayout.LayoutParams(
@@ -75,7 +83,7 @@ class DocumentationActivity : ComponentActivity() {
 
         val titleView = TextView(this).apply {
             text = "Userscript Documentation"
-            setTextColor(Color.WHITE)
+            setTextColor(textColor)
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER_VERTICAL
@@ -91,8 +99,9 @@ class DocumentationActivity : ComponentActivity() {
 
         val topCopyButton = Button(this).apply {
             text = "Copy"
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#388E3C"))
+            setTextColor(scheme.onPrimary.toArgb())
+            backgroundTintList = ColorStateList.valueOf(scheme.primary.toArgb())
+            stateListAnimator = null
             setOnClickListener { copyMarkdownToClipboard(rawMarkdownString) }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -120,7 +129,7 @@ class DocumentationActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            setTextColor(Color.parseColor("#E0E0E0"))
+            setTextColor(textColor)
             textSize = 15f
             setLineSpacing(8f, 1.15f)
         }
@@ -130,9 +139,10 @@ class DocumentationActivity : ComponentActivity() {
 
         // Floating Action Button for Copy as Markdown
         val fab = Button(this).apply {
-            text = "📋 Copy Markdown"
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#1976D2"))
+            text = "Copy Markdown"
+            setTextColor(scheme.onPrimary.toArgb())
+            backgroundTintList = ColorStateList.valueOf(scheme.primary.toArgb())
+            stateListAnimator = null
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(40, 24, 40, 24)

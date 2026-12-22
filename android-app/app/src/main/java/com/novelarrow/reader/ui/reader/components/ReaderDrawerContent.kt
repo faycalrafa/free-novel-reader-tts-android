@@ -169,7 +169,7 @@ fun LibraryDrawerContent(
         ) {
             Text(
                 text = "Library",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
             Row {
                 IconButton(onClick = onOpenAudioStudio) {

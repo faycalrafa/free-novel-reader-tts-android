@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -55,13 +54,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import com.novelarrow.reader.data.model.QuickToolbarSettings
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +79,7 @@ fun ToolbarSettingsScreen(
                 title = {
                     Text(
                         "Toolbar Settings",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
@@ -101,12 +102,12 @@ fun ToolbarSettingsScreen(
         ) {
             // Master Toggle Card
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(
                     containerColor = if (toolbarSettings.enabled)
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                     else
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -119,7 +120,7 @@ fun ToolbarSettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Persistent Notification Toolbar",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -153,12 +154,12 @@ fun ToolbarSettingsScreen(
             }
 
             Card(
-                shape = RoundedCornerShape(14.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(
                     containerColor = if (!isNotificationGranted)
                         MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
                     else
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -166,8 +167,8 @@ fun ToolbarSettingsScreen(
                     Text(
                         text = "SYSTEM PERMISSIONS & PERSISTENCE",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -177,7 +178,7 @@ fun ToolbarSettingsScreen(
                         Icon(
                             imageVector = if (isNotificationGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
                             contentDescription = null,
-                            tint = if (isNotificationGranted) Color(0xFF22C55E) else MaterialTheme.colorScheme.error,
+                            tint = if (isNotificationGranted) LocalAppTokens.current.successMuted else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -188,6 +189,7 @@ fun ToolbarSettingsScreen(
                         )
                         if (!isNotificationGranted) {
                             TextButton(
+                                shape = MaterialTheme.shapes.small,
                                 onClick = {
                                     val intent = Intent().apply {
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -215,7 +217,7 @@ fun ToolbarSettingsScreen(
                         Icon(
                             imageVector = if (isBatteryIgnoring) Icons.Default.CheckCircle else Icons.Default.Warning,
                             contentDescription = null,
-                            tint = if (isBatteryIgnoring) Color(0xFF22C55E) else Color(0xFFF59E0B),
+                            tint = if (isBatteryIgnoring) LocalAppTokens.current.successMuted else LocalAppTokens.current.warning,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -226,6 +228,7 @@ fun ToolbarSettingsScreen(
                         )
                         if (!isBatteryIgnoring && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                             TextButton(
+                                shape = MaterialTheme.shapes.small,
                                 onClick = {
                                     val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                                         data = Uri.parse("package:${context.packageName}")
@@ -247,18 +250,17 @@ fun ToolbarSettingsScreen(
             Text(
                 text = "TOOLBAR PREVIEW",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 modifier = Modifier.padding(vertical = 6.dp)
             )
 
             Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                border = hairlineBorder(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(14.dp))
             ) {
                 Row(
                     modifier = Modifier
@@ -268,14 +270,15 @@ fun ToolbarSettingsScreen(
                 ) {
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         Surface(
-                            color = Color(0xFF1E293B),
-                            shape = RoundedCornerShape(12.dp)
+                            border = hairlineBorder(),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = MaterialTheme.shapes.medium
                         ) {
                             Text(
                                 "45/120",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -288,46 +291,46 @@ fun ToolbarSettingsScreen(
                         if (toolbarSettings.showSpeedButton) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF1E293B))
-                                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .border(hairlineBorder(), MaterialTheme.shapes.medium)
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
-                                Text("1.25x", color = Color(0xFFF1F5F9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("1.25x", color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         if (toolbarSettings.showSleepTimerButton) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF1E293B))
-                                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .border(hairlineBorder(), MaterialTheme.shapes.medium)
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
-                                Text("⏱ 29:45", color = Color(0xFFF1F5F9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("29:45", color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         if (toolbarSettings.showPrevChapButton) {
-                            Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                         }
                         if (toolbarSettings.showPlayPauseButton) {
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .background(Color(0xFF7C3AED), CircleShape),
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
                             }
                         }
                         if (toolbarSettings.showNextChapButton) {
-                            Icon(Icons.Default.SkipNext, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.SkipNext, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                         }
                         if (toolbarSettings.showSiteNextButton) {
-                            Icon(Icons.Default.Language, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Language, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                         if (toolbarSettings.showCloseButton) {
-                            Icon(Icons.Default.Close, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -339,15 +342,15 @@ fun ToolbarSettingsScreen(
             Text(
                 text = "CUSTOMIZE BUTTONS",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 modifier = Modifier.padding(vertical = 6.dp)
             )
 
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                border = hairlineBorder(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column {
                     ButtonToggleItem(
@@ -357,7 +360,7 @@ fun ToolbarSettingsScreen(
                         enabled = toolbarSettings.enabled,
                         onCheckedChange = { onUpdateSettings(toolbarSettings.copy(showSpeedButton = it)) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ButtonToggleItem(
                         title = "Sleep Timer Button (Off, 15m, 30m...)",
                         subtitle = "Cycle sleep timer duration directly on the notification",
@@ -365,7 +368,7 @@ fun ToolbarSettingsScreen(
                         enabled = toolbarSettings.enabled,
                         onCheckedChange = { onUpdateSettings(toolbarSettings.copy(showSleepTimerButton = it)) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ButtonToggleItem(
                         title = "Previous Chapter Button",
                         subtitle = "Jump back to previous chapter in reading list",
@@ -373,7 +376,7 @@ fun ToolbarSettingsScreen(
                         enabled = toolbarSettings.enabled,
                         onCheckedChange = { onUpdateSettings(toolbarSettings.copy(showPrevChapButton = it)) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ButtonToggleItem(
                         title = "Play / Pause Button",
                         subtitle = "Instantly start or pause reading",
@@ -381,7 +384,7 @@ fun ToolbarSettingsScreen(
                         enabled = toolbarSettings.enabled,
                         onCheckedChange = { onUpdateSettings(toolbarSettings.copy(showPlayPauseButton = it)) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ButtonToggleItem(
                         title = "Next Chapter Button",
                         subtitle = "Advance to the next chapter in your library",
@@ -389,7 +392,7 @@ fun ToolbarSettingsScreen(
                         enabled = toolbarSettings.enabled,
                         onCheckedChange = { onUpdateSettings(toolbarSettings.copy(showNextChapButton = it)) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ButtonToggleItem(
                         title = "Site Next Chapter Button (Web)",
                         subtitle = "Turn page on live website novels in the background",
@@ -397,7 +400,7 @@ fun ToolbarSettingsScreen(
                         enabled = toolbarSettings.enabled,
                         onCheckedChange = { onUpdateSettings(toolbarSettings.copy(showSiteNextButton = it)) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ButtonToggleItem(
                         title = "Close / Dismiss Button",
                         subtitle = "Dismiss the persistent toolbar when you're finished",
@@ -441,6 +444,7 @@ private fun ButtonToggleItem(
         }
         Spacer(modifier = Modifier.width(8.dp))
         Switch(
+            colors = appSwitchColors(),
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled

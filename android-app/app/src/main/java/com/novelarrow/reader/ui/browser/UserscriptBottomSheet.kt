@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.userscript.UserscriptEntity
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.hairlineBorder
 import java.net.URI
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,7 +45,6 @@ fun UserscriptBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
@@ -68,12 +70,12 @@ fun UserscriptBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "Extensions & Userscripts",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
@@ -102,8 +104,9 @@ fun UserscriptBottomSheet(
 
             if (activeScripts.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = hairlineBorder(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -120,8 +123,9 @@ fun UserscriptBottomSheet(
                 ) {
                     activeScripts.forEach { script ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            border = hairlineBorder(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -175,6 +179,7 @@ fun UserscriptBottomSheet(
                                 }
 
                                 Switch(
+                                    colors = appSwitchColors(),
                                     checked = script.isEnabled,
                                     onCheckedChange = { onToggleScript(script.id, it) },
                                     modifier = Modifier.scale(0.85f)
@@ -234,8 +239,9 @@ private fun ExtensionActionItem(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
+        border = hairlineBorder(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -247,7 +253,7 @@ private fun ExtensionActionItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                 modifier = Modifier.size(36.dp)
             ) {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -53,6 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.HardwareButtonAction
 import com.novelarrow.reader.data.model.HardwareButtonSettings
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 private enum class EditingButtonSlot {
     VOL_UP_SINGLE,
@@ -79,7 +81,7 @@ fun HardwareButtonsScreen(
                 title = {
                     Text(
                         "Hardware Buttons",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
@@ -108,12 +110,12 @@ fun HardwareButtonsScreen(
         ) {
             // Master Enable Card
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(
                     containerColor = if (settings.enabled)
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                     else
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -126,7 +128,7 @@ fun HardwareButtonsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Enable Hardware Button Mapping",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -137,6 +139,7 @@ fun HardwareButtonsScreen(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.enabled,
                         onCheckedChange = { onUpdateSettings(settings.copy(enabled = it)) }
                     )
@@ -145,8 +148,8 @@ fun HardwareButtonsScreen(
 
             // Haptic Feedback Card
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                border = hairlineBorder(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -165,7 +168,7 @@ fun HardwareButtonsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Tactile Vibration Feedback",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -175,6 +178,7 @@ fun HardwareButtonsScreen(
                         )
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = settings.hapticFeedback,
                         onCheckedChange = { onUpdateSettings(settings.copy(hapticFeedback = it)) }
                     )
@@ -207,7 +211,7 @@ fun HardwareButtonsScreen(
 
             // Explanatory Tips Card
             Card(
-                shape = RoundedCornerShape(16.dp),
+                border = hairlineBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -226,7 +230,7 @@ fun HardwareButtonsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "How It Works",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
@@ -296,8 +300,8 @@ private fun ButtonMappingGroupCard(
     onEditLong: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+        border = hairlineBorder(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -311,7 +315,7 @@ private fun ButtonMappingGroupCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -321,13 +325,13 @@ private fun ButtonMappingGroupCard(
                 action = singlePressAction,
                 onClick = onEditSingle
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             ActionSlotRow(
                 gesture = "Double Press",
                 action = doublePressAction,
                 onClick = onEditDouble
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             ActionSlotRow(
                 gesture = "Long Press",
                 action = longPressAction,
@@ -354,7 +358,7 @@ private fun ActionSlotRow(
             Text(
                 text = gesture,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = action.label,
@@ -362,12 +366,12 @@ private fun ActionSlotRow(
             )
         }
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         ) {
             Text(
                 text = "Change",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
             )
@@ -383,9 +387,10 @@ private fun ActionPickerDialog(
     onDismiss: () -> Unit
 ) {
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
-            Text(text = title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text(text = title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
         },
         text = {
             Column(
@@ -411,7 +416,7 @@ private fun ActionPickerDialog(
                         Text(
                             text = action.label,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             ),
                             modifier = Modifier.weight(1f)
                         )
@@ -421,7 +426,7 @@ private fun ActionPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Cancel")
             }
         }

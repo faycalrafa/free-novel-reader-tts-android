@@ -5,12 +5,14 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -19,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.updater.SignatureCompatibility
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.ui.reader.ReaderViewModel
 import com.novelarrow.reader.ui.reader.components.UpdateAvailableDialog
@@ -93,8 +99,8 @@ fun SignatureMismatchDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 24.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .dialogHairline(),
         icon = {
             Icon(
                 Icons.Default.Warning,
@@ -106,7 +112,7 @@ fun SignatureMismatchDialog(
         title = {
             Text(
                 "One-Time Update Transition",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center
             )
         },
@@ -121,7 +127,8 @@ fun SignatureMismatchDialog(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    border = hairlineBorder(),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -129,11 +136,15 @@ fun SignatureMismatchDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            "✅ No Data Loss",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = LocalAppTokens.current.successMuted, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "No Data Loss",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                         Text(
                             "Your reading progress, dark mode, pronunciation rules, skip words, and preferences are safely backed up in /NovelReader/.novelreader_preferences.json and will automatically restore when reinstalled.",
                             style = MaterialTheme.typography.bodySmall,
@@ -167,17 +178,17 @@ fun SignatureMismatchDialog(
         confirmButton = {
             Button(
                 onClick = onSaveToPathClick,
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Text("Export / Save APK")
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onForceInstallClick) {
+                TextButton(onClick = onForceInstallClick, shape = MaterialTheme.shapes.small) {
                     Text("Try Install Anyway", fontSize = 12.sp)
                 }
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                     Text("Dismiss")
                 }
             }

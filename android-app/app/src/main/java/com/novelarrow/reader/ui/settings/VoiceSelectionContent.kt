@@ -12,12 +12,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.SupportedLanguage
 import com.novelarrow.reader.playback.VoiceGroupingHelper
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 internal fun VoiceSelectionContent(
@@ -54,8 +56,9 @@ internal fun VoiceSelectionContent(
 
     if (showEngineDialog) {
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { showEngineDialog = false },
-            title = { Text("Select Text-to-Speech Engine", fontWeight = FontWeight.Bold) },
+            title = { Text("Select Text-to-Speech Engine", fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     installedEngines.forEach { engine ->
@@ -79,7 +82,7 @@ internal fun VoiceSelectionContent(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
-                                Text(engine.label, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal)
+                                Text(engine.label, fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal)
                                 Text(engine.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -88,7 +91,7 @@ internal fun VoiceSelectionContent(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showEngineDialog = false }) {
+                TextButton(onClick = { showEngineDialog = false }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -139,8 +142,8 @@ internal fun VoiceSelectionContent(
         // Active TTS Engine Banner Card
         if (searchQuery.isBlank()) {
             Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
+                border = hairlineBorder(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
@@ -160,7 +163,7 @@ internal fun VoiceSelectionContent(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Active Engine: $activeEngineLabel",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -179,7 +182,7 @@ internal fun VoiceSelectionContent(
                         if (installedEngines.size > 1) {
                             OutlinedButton(
                                 onClick = { showEngineDialog = true },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = MaterialTheme.shapes.small,
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -188,7 +191,7 @@ internal fun VoiceSelectionContent(
                         }
                         OutlinedButton(
                             onClick = onOpenSystemTtsSettings,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaterialTheme.shapes.small,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -222,7 +225,7 @@ internal fun VoiceSelectionContent(
                     text = {
                         Text(
                             text = lang.displayName,
-                            fontWeight = if (selectedIndex == index) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (selectedIndex == index) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -240,17 +243,17 @@ internal fun VoiceSelectionContent(
             if (searchQuery.isBlank() || "system default".contains(searchQuery.trim(), ignoreCase = true)) {
                 item(key = "system_default_${selectedLanguage.code}") {
                     Card(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(
                             containerColor = if (currentPendingVoice == null) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                MaterialTheme.colorScheme.surfaceContainer
                             }
                         ),
                         border = if (currentPendingVoice == null) {
                             BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                        } else null,
+                        } else hairlineBorder(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onUpdatePendingVoice(selectedLanguage, null) }
@@ -269,7 +272,7 @@ internal fun VoiceSelectionContent(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "System Default (${selectedLanguage.displayName})",
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
                                     text = "Dynamically routes to Android's default voice for ${selectedLanguage.displayName}",
@@ -324,13 +327,14 @@ internal fun VoiceSelectionContent(
                         Text(
                             text = "AVAILABLE ${selectedLanguage.displayName.uppercase()} VOICES",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             modifier = Modifier.weight(1f)
                         )
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            border = hairlineBorder(),
+                            shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                         ) {
                             Text(

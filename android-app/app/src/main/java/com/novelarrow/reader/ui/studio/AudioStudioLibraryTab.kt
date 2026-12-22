@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +73,7 @@ internal fun AudioStudioLibraryTab(
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = "No Audio Files Found",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -87,12 +87,12 @@ internal fun AudioStudioLibraryTab(
             Spacer(modifier = Modifier.height(24.dp))
             Button(
                 onClick = onNavigateToGenerator,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.height(48.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Generate Audio", fontWeight = FontWeight.Bold)
+                Text("Generate Audio", fontWeight = FontWeight.SemiBold)
             }
         }
     } else {
@@ -145,8 +145,8 @@ internal fun AudioStudioLibraryTab(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Audio Folders (${orderedFolders.size})",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -246,7 +246,7 @@ internal fun AudioStudioLibraryTab(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Standalone Tracks (${libraryContent.standaloneFiles.size})",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.secondary
                         )
                     }

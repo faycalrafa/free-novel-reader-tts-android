@@ -49,3 +49,17 @@
   - Speech callbacks now run on Main, in order. Folder progress is written one at a time, so an older state cannot replace a newer one.
 - Found, not fixed (outside the slice), by code reading: a chapter with no text at all stays "playing" in silence on a normal advance, as before.
 - Not checked on a device: the real gap between chapters. Look for `Chapter gap:` in the app log.
+
+## Slice 4 — Apply Linear dark theme
+
+- Files changed: `data/model/Models.kt`; `theme/` `Color.kt`, `Theme.kt`, `Type.kt`; created `theme/Shape.kt`, `theme/AppTokens.kt`; `MainActivity.kt`, `UpdateDialogs.kt`, `GlobalAppDialogs.kt`, and the screens and dialogs under `ui/` (not `ui/common/Monaco*`).
+- Tests added: `ThemeModeMigrationTest.kt` (5 tests: saved settings, re-save, first-install backup, manual restore, default). All five were seen failing before the change. No existing test changed.
+- `ThemeModeSelector` (in `GlobalSettingsScreen.kt`) is the shared two-option control. `AppTokens.kt` also holds `hairlineBorder`, `dialogHairline`, `panelEdge`, `flatFabElevation`, `appSwitchColors` and `readingColumn`.
+- Deviations (additions inside the listed files):
+  - Off switches use the muted text colour for thumb and border; the 14 % white `outline` would make them almost invisible.
+  - `ReaderContentView` lost its unused `themeMode` parameter, and `MediaCardAnimationTheme` lost its `emoji` field; the current picker shows line icons until slice 7.
+  - The browser's reading view got the same column width and highlight as the reader.
+  - `DocumentationActivity` (built from Views) follows the app theme too.
+- Files already over 500 lines grew by up to 12 lines, except `ReaderDialogs.kt`, which shrank, and `OnboardingSlideshow.kt`, which did not change in length; slice 9 splits them.
+- Found, not fixed (outside the slice): the launch window theme in `res/values/themes.xml` is Material Light, so a cold start may flash white before the dark interface.
+- Checked by rendered images: settings screen, reading view and playback dock in both themes. Not checked on a device: the other screens and the system bars.

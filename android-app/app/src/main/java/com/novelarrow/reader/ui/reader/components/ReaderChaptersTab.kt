@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
+import com.novelarrow.reader.theme.LocalAppTokens
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -62,7 +64,7 @@ internal fun ReaderChaptersTab(
     Column(modifier = modifier) {
         if (currentNovel != null) {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -80,7 +82,7 @@ internal fun ReaderChaptersTab(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = currentNovel.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -131,7 +133,6 @@ internal fun ReaderChaptersTab(
                             .graphicsLayer {
                                 if (isDraggingThis) {
                                     translationY = dragOffsetY
-                                    shadowElevation = 16f
                                 }
                             }
                             .zIndex(if (isDraggingThis) 10f else 0f)
@@ -139,7 +140,7 @@ internal fun ReaderChaptersTab(
                                 when {
                                     isDraggingThis -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                                     isTargeted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                    isCurrent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                    isCurrent -> LocalAppTokens.current.readerHighlight
                                     else -> Color.Transparent
                                 }
                             )
@@ -211,8 +212,8 @@ internal fun ReaderChaptersTab(
 
                         Text(
                             text = "${i + 1}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(28.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -220,7 +221,7 @@ internal fun ReaderChaptersTab(
                                 Text(
                                     text = chapter.title,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
                                     ),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -232,7 +233,7 @@ internal fun ReaderChaptersTab(
                                     Icon(
                                         imageVector = Icons.Default.Visibility,
                                         contentDescription = "Chapter read",
-                                        tint = Color(0xFF4CAF50),
+                                        tint = LocalAppTokens.current.successMuted,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -264,14 +265,14 @@ internal fun ReaderChaptersTab(
                                                 .size(8.dp)
                                                 .scale(heartbeatScale)
                                                 .clip(CircleShape)
-                                                .background(Color(0xFFFF9800).copy(alpha = heartbeatAlpha))
+                                                .background(LocalAppTokens.current.readerHighlightBar.copy(alpha = heartbeatAlpha))
                                         )
                                     } else {
                                         Box(
                                             modifier = Modifier
                                                 .size(8.dp)
                                                 .clip(CircleShape)
-                                                .background(Color(0xFFFF9800))
+                                                .background(LocalAppTokens.current.readerHighlightBar)
                                         )
                                     }
                                 }
@@ -302,7 +303,7 @@ internal fun ReaderChaptersTab(
                                     Icon(
                                         if (chapter.isCompleted) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                         contentDescription = if (chapter.isCompleted) "Mark as unread" else "Mark as read",
-                                        tint = if (chapter.isCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                        tint = if (chapter.isCompleted) LocalAppTokens.current.successMuted else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -322,7 +323,7 @@ internal fun ReaderChaptersTab(
                             }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    HorizontalDivider(color = LocalAppTokens.current.panelDivider)
                 }
             }
         }

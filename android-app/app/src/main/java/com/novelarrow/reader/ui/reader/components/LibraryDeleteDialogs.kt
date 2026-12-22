@@ -3,6 +3,7 @@ package com.novelarrow.reader.ui.reader.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -10,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
+import com.novelarrow.reader.theme.dialogHairline
 
 @Composable
 internal fun NovelDeleteDialog(
@@ -20,11 +22,12 @@ internal fun NovelDeleteDialog(
     var deleteFilesFromDisk by remember { mutableStateOf(true) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "Remove Folder",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         },
         text = {
@@ -55,6 +58,7 @@ internal fun NovelDeleteDialog(
         },
         confirmButton = {
             Button(
+                shape = MaterialTheme.shapes.small,
                 onClick = { onConfirm(deleteFilesFromDisk) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (deleteFilesFromDisk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -64,7 +68,7 @@ internal fun NovelDeleteDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Cancel")
             }
         }
@@ -80,11 +84,12 @@ internal fun ChapterDeleteDialog(
     var deleteChapterFromDisk by remember { mutableStateOf(true) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "Delete Chapter",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         },
         text = {
@@ -115,6 +120,7 @@ internal fun ChapterDeleteDialog(
         },
         confirmButton = {
             Button(
+                shape = MaterialTheme.shapes.small,
                 onClick = { onConfirm(deleteChapterFromDisk) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (deleteChapterFromDisk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -124,7 +130,7 @@ internal fun ChapterDeleteDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Cancel")
             }
         }

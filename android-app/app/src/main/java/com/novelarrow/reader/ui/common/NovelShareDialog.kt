@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.filled.Audiotrack
@@ -44,6 +43,8 @@ import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.export.FileFusionManager
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 fun NovelFolderShareDialog(
@@ -69,6 +70,7 @@ fun NovelFolderShareDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -76,7 +78,7 @@ fun NovelFolderShareDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (showAudifyRangePicker) "Audify to MP3: Chapter Range" else "Share Novel: ${novel.title}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         },
@@ -90,8 +92,9 @@ fun NovelFolderShareDialog(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         onClick = {
                             onDismiss()
                             onFuseAndShare()
@@ -105,15 +108,16 @@ fun NovelFolderShareDialog(
                             Icon(Icons.AutoMirrored.Filled.MergeType, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(text = fusionLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(text = fusionLabel, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Combines all chapters in order into one consolidated readable file", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         onClick = {
                             onDismiss()
                             onZipAndShare()
@@ -127,14 +131,15 @@ fun NovelFolderShareDialog(
                             Icon(Icons.Default.FolderZip, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(text = "Zip Folder & Send (.zip)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(text = "Zip Folder & Send (.zip)", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Compresses all chapter files into a standard archive", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                         onClick = { showAudifyRangePicker = true },
                         modifier = Modifier.fillMaxWidth()
@@ -146,7 +151,7 @@ fun NovelFolderShareDialog(
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(text = "Audify into MP3 & Send", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(text = "Audify into MP3 & Send", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Synthesizes chapters to audio with custom range & speed", style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -218,6 +223,7 @@ fun NovelFolderShareDialog(
         confirmButton = {
             if (showAudifyRangePicker) {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDismiss()
                         onAudifyAndShare(startChap, endChap, speechRate, splitMode)
@@ -229,11 +235,11 @@ fun NovelFolderShareDialog(
         },
         dismissButton = {
             if (showAudifyRangePicker) {
-                TextButton(onClick = { showAudifyRangePicker = false }) {
+                TextButton(onClick = { showAudifyRangePicker = false }, shape = MaterialTheme.shapes.small) {
                     Text("Back")
                 }
             } else {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -252,6 +258,7 @@ fun ChapterShareDialog(
     var speechRate by remember { mutableFloatStateOf(1.0f) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -259,7 +266,7 @@ fun ChapterShareDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Share Chapter",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         },
@@ -272,8 +279,9 @@ fun ChapterShareDialog(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         onClick = {
                             onDismiss()
                             onShareDirectly()
@@ -287,14 +295,15 @@ fun ChapterShareDialog(
                             Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Share File Directly", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Share File Directly", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Sends the chapter file in its original format", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                         onClick = { showSpeedPicker = true },
                         modifier = Modifier.fillMaxWidth()
@@ -306,7 +315,7 @@ fun ChapterShareDialog(
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Audify to MP3 & Send", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Audify to MP3 & Send", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Converts this chapter into an audio MP3 file before sending", style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -339,6 +348,7 @@ fun ChapterShareDialog(
         confirmButton = {
             if (showSpeedPicker) {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDismiss()
                         onAudifyAndShare(speechRate)
@@ -350,11 +360,11 @@ fun ChapterShareDialog(
         },
         dismissButton = {
             if (showSpeedPicker) {
-                TextButton(onClick = { showSpeedPicker = false }) {
+                TextButton(onClick = { showSpeedPicker = false }, shape = MaterialTheme.shapes.small) {
                     Text("Back")
                 }
             } else {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

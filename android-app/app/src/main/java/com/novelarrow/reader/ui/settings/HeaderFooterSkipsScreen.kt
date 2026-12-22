@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.novelarrow.reader.data.model.SkipRule
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.hairlineBorder
 import java.util.UUID
 
 enum class SkipTargetSection {
@@ -133,7 +138,7 @@ fun HeaderFooterSkipsScreen(
                     } else {
                         Text(
                             "Header & Footer Skips",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 },
@@ -165,6 +170,7 @@ fun HeaderFooterSkipsScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
+                elevation = flatFabElevation(),
                 onClick = {
                     ruleToEdit = null
                     showDialog = true
@@ -194,7 +200,7 @@ fun HeaderFooterSkipsScreen(
                     text = {
                         Text(
                             "Header Skips (${headerRules.size})",
-                            fontWeight = if (selectedTab == SkipTargetSection.HEADER) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (selectedTab == SkipTargetSection.HEADER) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
                 )
@@ -204,7 +210,7 @@ fun HeaderFooterSkipsScreen(
                     text = {
                         Text(
                             "Footer Skips (${footerRules.size})",
-                            fontWeight = if (selectedTab == SkipTargetSection.FOOTER) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (selectedTab == SkipTargetSection.FOOTER) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
                 )
@@ -219,18 +225,18 @@ fun HeaderFooterSkipsScreen(
                 // Master Toggle for Active Section
                 item(key = "master_toggle_${selectedTab.name}") {
                     Card(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(
                             containerColor = if (currentMasterEnabled) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                MaterialTheme.colorScheme.surfaceContainer
                             }
                         ),
                         border = BorderStroke(
                             1.dp,
                             if (currentMasterEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                            else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -243,7 +249,7 @@ fun HeaderFooterSkipsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (selectedTab == SkipTargetSection.HEADER) "Enable Header Skips" else "Enable Footer Skips",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
                                     text = if (selectedTab == SkipTargetSection.HEADER) {
@@ -256,6 +262,7 @@ fun HeaderFooterSkipsScreen(
                                 )
                             }
                             Switch(
+                                colors = appSwitchColors(),
                                 checked = currentMasterEnabled,
                                 onCheckedChange = { checked ->
                                     if (selectedTab == SkipTargetSection.HEADER) {
@@ -350,11 +357,13 @@ fun HeaderFooterSkipsScreen(
     if (ruleToDelete != null) {
         val (rule, targetSection) = ruleToDelete!!
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { ruleToDelete = null },
             title = { Text("Delete Skip Rule") },
             text = { Text("Are you sure you want to delete rule '${rule.text}'?") },
             confirmButton = {
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         if (targetSection == SkipTargetSection.HEADER) {
                             onDeleteHeaderRule(rule.id)
@@ -369,7 +378,7 @@ fun HeaderFooterSkipsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { ruleToDelete = null }) {
+                TextButton(onClick = { ruleToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -385,19 +394,15 @@ private fun SkipRuleItemCard(
     onDelete: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (rule.enabled) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.surfaceContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                MaterialTheme.colorScheme.surface
             }
         ),
-        border = BorderStroke(
-            1.dp,
-            if (rule.enabled) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-        ),
+        border = hairlineBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -450,6 +455,7 @@ private fun SkipRuleItemCard(
             }
 
             Switch(
+                colors = appSwitchColors(),
                 checked = rule.enabled,
                 onCheckedChange = onToggle,
                 modifier = Modifier.padding(start = 4.dp)
@@ -472,9 +478,9 @@ private fun SkipRuleEditDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = hairlineBorder(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -489,7 +495,7 @@ private fun SkipRuleEditDialog(
                     } else {
                         "New ${if (section == SkipTargetSection.HEADER) "Header" else "Footer"} Skip Rule"
                     },
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
@@ -502,7 +508,7 @@ private fun SkipRuleEditDialog(
                             else "e.g. Author's Thought, End of Chapter, Patreon"
                         )
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -529,7 +535,7 @@ private fun SkipRuleEditDialog(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                         Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -547,7 +553,7 @@ private fun SkipRuleEditDialog(
                             }
                         },
                         enabled = textValue.isNotBlank(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Save")
                     }

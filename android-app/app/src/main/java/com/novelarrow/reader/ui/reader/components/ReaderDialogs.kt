@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +53,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.ReaderSettings
 import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.data.updater.UpdateInfo
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
+import com.novelarrow.reader.ui.settings.ThemeModeSelector
 import java.io.File
 
 @Composable
@@ -73,39 +75,18 @@ fun SettingsDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 24.dp),
+            .padding(horizontal = 12.dp, vertical = 24.dp)
+            .dialogHairline(),
         title = { Text("Settings") },
         text = {
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
                 item {
-                    // Theme selector: each button weighted equally so they never overflow
                     Text("Reading Theme", style = MaterialTheme.typography.titleSmall)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(
-                            ThemeMode.LIGHT to "☀️ Light",
-                            ThemeMode.SEPIA to "📜 Sepia",
-                            ThemeMode.DARK to "🌙 Dark"
-                        ).forEach { (mode, label) ->
-                            val isSelected = settings.theme == mode
-                            Button(
-                                onClick = { onThemeChange(mode) },
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
-                                ),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
+                    ThemeModeSelector(
+                        selected = settings.theme,
+                        onSelect = onThemeChange,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -128,6 +109,7 @@ fun SettingsDialog(
                     ) {
                         Text("Auto-scroll to follow speech", style = MaterialTheme.typography.bodyMedium)
                         Switch(
+                            colors = appSwitchColors(),
                             checked = settings.autoScroll,
                             onCheckedChange = onAutoScrollChange
                         )
@@ -141,6 +123,7 @@ fun SettingsDialog(
                     ) {
                         Text("Auto-advance next chapter", style = MaterialTheme.typography.bodyMedium)
                         Switch(
+                            colors = appSwitchColors(),
                             checked = settings.autoNextChapter,
                             onCheckedChange = onAutoNextChange
                         )
@@ -149,7 +132,7 @@ fun SettingsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Close")
             }
         }
@@ -171,7 +154,8 @@ fun SleepTimerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 24.dp),
+            .padding(horizontal = 12.dp, vertical = 24.dp)
+            .dialogHairline(),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -195,7 +179,7 @@ fun SleepTimerDialog(
                     val secs = remainingSeconds % 60
                     val stateLabel = if (isPlaying) "Counting Down" else "Frozen / Paused"
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -239,17 +223,17 @@ fun SleepTimerDialog(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                            containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(label, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                            Text(label, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
                             if (isSelected) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                             }
@@ -282,7 +266,7 @@ fun SleepTimerDialog(
                             }
                         },
                         enabled = (customText.toIntOrNull() ?: 0) > 0,
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Set")
                     }
@@ -290,7 +274,7 @@ fun SleepTimerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Close")
             }
         }
@@ -315,15 +299,14 @@ fun LibraryScanningOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.65f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f))
                 .padding(20.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 10.dp,
-                shadowElevation = 16.dp,
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
@@ -341,7 +324,7 @@ fun LibraryScanningOverlay(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Indexing Novel Library",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -362,7 +345,7 @@ fun LibraryScanningOverlay(
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(4.dp)),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            trackColor = MaterialTheme.colorScheme.secondaryContainer
                         )
                     } else {
                         LinearProgressIndicator(
@@ -371,7 +354,7 @@ fun LibraryScanningOverlay(
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(4.dp)),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            trackColor = MaterialTheme.colorScheme.secondaryContainer
                         )
                     }
 
@@ -390,7 +373,7 @@ fun LibraryScanningOverlay(
                         if (totalItems > 0) {
                             Text(
                                 text = "${(progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -399,8 +382,8 @@ fun LibraryScanningOverlay(
                     if (currentItem.isNotBlank()) {
                         Spacer(modifier = Modifier.height(14.dp))
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
@@ -433,7 +416,8 @@ fun UpdateAvailableDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .dialogHairline(),
         icon = {
             Icon(
                 Icons.Default.SystemUpdate,
@@ -446,7 +430,7 @@ fun UpdateAvailableDialog(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "Update Available",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -469,12 +453,12 @@ fun UpdateAvailableDialog(
             ) {
                 Text(
                     text = "Release Notes:",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.background,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 240.dp)
@@ -510,7 +494,7 @@ fun UpdateAvailableDialog(
                             onDownloadClick()
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     if (downloadedApk != null && downloadedApk.exists()) {
                         Icon(Icons.Default.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -525,13 +509,14 @@ fun UpdateAvailableDialog(
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onSaveToPathClick,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Save APK to Downloads...")
                 }
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onDismiss
                 ) {
@@ -555,7 +540,8 @@ fun UpdateDownloadingDialog(
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp)
+            .dialogHairline(),
         icon = {
             Icon(
                 Icons.Default.Download,
@@ -567,7 +553,7 @@ fun UpdateDownloadingDialog(
         title = {
             Text(
                 text = "Downloading Update",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center
             )
         },
@@ -611,7 +597,7 @@ fun UpdateDownloadingDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onCancel) {
+            TextButton(onClick = onCancel, shape = MaterialTheme.shapes.small) {
                 Text("Cancel")
             }
         }

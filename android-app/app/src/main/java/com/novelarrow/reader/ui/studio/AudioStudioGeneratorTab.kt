@@ -2,7 +2,6 @@ package com.novelarrow.reader.ui.studio
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Book
@@ -11,6 +10,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +22,7 @@ import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.playback.AudioExportService
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
+import com.novelarrow.reader.theme.hairlineBorder
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +80,8 @@ internal fun AudioStudioGeneratorTab(
             val success = exportState as AudioExportService.ExportState.Success
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    border = hairlineBorder(),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -93,7 +95,7 @@ internal fun AudioStudioGeneratorTab(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Export Complete!",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
@@ -104,7 +106,7 @@ internal fun AudioStudioGeneratorTab(
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
                             onClick = onSwitchToLibrary,
-                            shape = RoundedCornerShape(8.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Text("View in Audio Library")
                         }
@@ -116,8 +118,9 @@ internal fun AudioStudioGeneratorTab(
         // Novel / Folder Picker Card
         item {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -131,7 +134,7 @@ internal fun AudioStudioGeneratorTab(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "1. Select Novel / Folder",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
 
@@ -156,9 +159,11 @@ internal fun AudioStudioGeneratorTab(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .menuAnchor(),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = MaterialTheme.shapes.small
                             )
                             ExposedDropdownMenu(
+                                border = hairlineBorder(),
+                                shadowElevation = 0.dp,
                                 expanded = novelDropdownExpanded,
                                 onDismissRequest = { novelDropdownExpanded = false }
                             ) {
@@ -196,8 +201,9 @@ internal fun AudioStudioGeneratorTab(
         // Chapter Range Card
         item {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -211,7 +217,7 @@ internal fun AudioStudioGeneratorTab(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "2. Chapter Range (${endChapterIndex - startChapterIndex + 1} selected)",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
 
@@ -279,8 +285,9 @@ internal fun AudioStudioGeneratorTab(
         // Partition & Output Mode
         item {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -294,7 +301,7 @@ internal fun AudioStudioGeneratorTab(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "3. MP3 Partition & Format",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
 
@@ -352,8 +359,9 @@ internal fun AudioStudioGeneratorTab(
         // Reading Speed Picker
         item {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -367,7 +375,7 @@ internal fun AudioStudioGeneratorTab(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "4. Reading Speed: ${String.format(Locale.US, "%.2f", generatorSpeechRate)}x",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
 
@@ -399,8 +407,9 @@ internal fun AudioStudioGeneratorTab(
         // Audio Format Picker (MP3 vs WAV)
         item {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -414,7 +423,7 @@ internal fun AudioStudioGeneratorTab(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "5. Audio Format",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
 
@@ -469,7 +478,7 @@ internal fun AudioStudioGeneratorTab(
                     onSwitchToLibrary()
                 },
                 enabled = selectedNovel != null && totalChapters > 0 && exportState !is AudioExportService.ExportState.Running,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
@@ -478,7 +487,7 @@ internal fun AudioStudioGeneratorTab(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Start Audio Conversion",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         }

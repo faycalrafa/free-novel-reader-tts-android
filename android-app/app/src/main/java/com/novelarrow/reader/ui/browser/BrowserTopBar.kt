@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.CustomToolbarButton
+import com.novelarrow.reader.theme.panelEdge
 import com.novelarrow.reader.util.AppLogger
 import java.net.URI
 
@@ -107,10 +107,10 @@ fun BrowserTopBar(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp,
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
+            .panelEdge()
     ) {
         Column(
             modifier = Modifier
@@ -141,8 +141,8 @@ fun BrowserTopBar(
                     modifier = Modifier
                         .weight(1f)
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(22.dp)
+                            MaterialTheme.colorScheme.surfaceContainer,
+                            shape = MaterialTheme.shapes.large
                         )
                         .padding(horizontal = 10.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -402,7 +402,7 @@ fun BrowserTopBar(
                                 enabled = item.enabled,
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .background(item.background, shape = RoundedCornerShape(8.dp))
+                                    .background(item.background, shape = MaterialTheme.shapes.small)
                             ) {
                                 Icon(
                                     imageVector = item.icon,

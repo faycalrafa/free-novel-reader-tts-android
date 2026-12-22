@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Download
@@ -36,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 fun IncomingLinkShareDialog(
@@ -49,6 +50,7 @@ fun IncomingLinkShareDialog(
     var speechRate by remember { mutableFloatStateOf(1.0f) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -56,7 +58,7 @@ fun IncomingLinkShareDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (showSpeedPickerForMp3) "Audify Webpage to MP3" else "Shared Web Link",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         },
@@ -72,8 +74,9 @@ fun IncomingLinkShareDialog(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         onClick = {
                             onDismiss()
                             onOpenInBrowser(url)
@@ -84,15 +87,16 @@ fun IncomingLinkShareDialog(
                             Icon(Icons.Default.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Open in Browser", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Open in Browser", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Read, view live userscripts, or listen with interactive TTS", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         onClick = {
                             onDismiss()
                             onSaveFrozenHtml(url)
@@ -103,14 +107,15 @@ fun IncomingLinkShareDialog(
                             Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Save Frozen HTML Snapshot", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Save Frozen HTML Snapshot", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Downloads clean offline HTML snapshot to library", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        border = hairlineBorder(),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                         onClick = { showSpeedPickerForMp3 = true },
                         modifier = Modifier.fillMaxWidth()
@@ -119,7 +124,7 @@ fun IncomingLinkShareDialog(
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Save to MP3 Audio", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Save to MP3 Audio", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                 Text("Extracts novel text body and audifies directly into an MP3 file", style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -152,6 +157,7 @@ fun IncomingLinkShareDialog(
         confirmButton = {
             if (showSpeedPickerForMp3) {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onDismiss()
                         onSaveAsMp3(url, speechRate)
@@ -163,11 +169,11 @@ fun IncomingLinkShareDialog(
         },
         dismissButton = {
             if (showSpeedPickerForMp3) {
-                TextButton(onClick = { showSpeedPickerForMp3 = false }) {
+                TextButton(onClick = { showSpeedPickerForMp3 = false }, shape = MaterialTheme.shapes.small) {
                     Text("Back")
                 }
             } else {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                     Text("Dismiss")
                 }
             }
@@ -184,6 +190,7 @@ fun IncomingTextShareDialog(
     var speechRate by remember { mutableFloatStateOf(1.0f) }
 
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,7 +198,7 @@ fun IncomingTextShareDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Audify Shared Text to MP3?",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         },
@@ -227,6 +234,7 @@ fun IncomingTextShareDialog(
         },
         confirmButton = {
             Button(
+                shape = MaterialTheme.shapes.small,
                 onClick = {
                     onDismiss()
                     onSaveAsMp3(text, speechRate)
@@ -236,7 +244,7 @@ fun IncomingTextShareDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Cancel")
             }
         }

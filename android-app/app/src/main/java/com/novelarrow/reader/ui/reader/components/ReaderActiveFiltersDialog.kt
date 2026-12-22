@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +36,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.data.model.RuleType
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
 fun ActiveFiltersDialog(
@@ -49,7 +52,8 @@ fun ActiveFiltersDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth(0.96f)
-            .padding(vertical = 16.dp),
+            .padding(vertical = 16.dp)
+            .dialogHairline(),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -60,13 +64,13 @@ fun ActiveFiltersDialog(
                     Icon(
                         Icons.Default.FilterAlt,
                         contentDescription = null,
-                        tint = Color(0xFFFF9800),
+                        tint = LocalAppTokens.current.warning,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "Active Rules & Filters (${rules.size})",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
@@ -101,8 +105,9 @@ fun ActiveFiltersDialog(
                 ) {
                     sortedRules.forEach { rule ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            border = hairlineBorder(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -118,7 +123,7 @@ fun ActiveFiltersDialog(
                                             text = rule.ruleType.label,
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 color = MaterialTheme.colorScheme.primary,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         )
                                         if (rule.charsFiltered > 0) {
@@ -126,7 +131,7 @@ fun ActiveFiltersDialog(
                                             val isContentSelector = rule.ruleType == RuleType.CONTENT_SELECTOR ||
                                                     rule.ruleType == RuleType.CONTENT_CONTAINER
                                             val badgeText = if (isContentSelector) "+${rule.charsFiltered} chars" else "-${rule.charsFiltered} chars"
-                                            val badgeColor = if (isContentSelector) Color(0xFF4CAF50) else Color(0xFFFF5722)
+                                            val badgeColor = if (isContentSelector) LocalAppTokens.current.success else LocalAppTokens.current.danger
                                             Surface(
                                                 shape = RoundedCornerShape(4.dp),
                                                 color = badgeColor.copy(alpha = 0.15f)
@@ -135,7 +140,7 @@ fun ActiveFiltersDialog(
                                                     text = badgeText,
                                                     style = MaterialTheme.typography.labelSmall.copy(
                                                         color = badgeColor,
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.SemiBold,
                                                         fontSize = 10.sp
                                                     ),
                                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
@@ -159,6 +164,7 @@ fun ActiveFiltersDialog(
                                     }
                                 }
                                 Switch(
+                                    colors = appSwitchColors(),
                                     checked = rule.enabled,
                                     onCheckedChange = { isChecked ->
                                         onToggleRule(rule, isChecked)
@@ -171,7 +177,7 @@ fun ActiveFiltersDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Done")
             }
         }

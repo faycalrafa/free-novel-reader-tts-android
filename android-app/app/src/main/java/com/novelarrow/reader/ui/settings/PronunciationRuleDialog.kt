@@ -1,8 +1,8 @@
 package com.novelarrow.reader.ui.settings
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,6 +12,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -32,9 +34,9 @@ fun PronunciationRuleDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = hairlineBorder(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 24.dp)
@@ -46,7 +48,7 @@ fun PronunciationRuleDialog(
             ) {
                 Text(
                     text = if (initialRule == null) "Add Pronunciation Rule" else "Edit Pronunciation Rule",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -59,7 +61,7 @@ fun PronunciationRuleDialog(
                     placeholder = { Text("e.g. MC or cultivation term") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -72,7 +74,7 @@ fun PronunciationRuleDialog(
                     placeholder = { Text("e.g. Master") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -92,6 +94,7 @@ fun PronunciationRuleDialog(
                         )
                     }
                     Switch(
+                        colors = appSwitchColors(),
                         checked = exactMatch,
                         onCheckedChange = { exactMatch = it }
                     )
@@ -120,10 +123,12 @@ fun PronunciationRuleDialog(
                         modifier = Modifier
                             .menuAnchor()
                             .fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     )
 
                     ExposedDropdownMenu(
+                        border = hairlineBorder(),
+                        shadowElevation = 0.dp,
                         expanded = scopeDropdownExpanded,
                         onDismissRequest = { scopeDropdownExpanded = false }
                     ) {
@@ -171,7 +176,7 @@ fun PronunciationRuleDialog(
                         },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     )
                 }
 
@@ -183,7 +188,7 @@ fun PronunciationRuleDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                         Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -204,7 +209,7 @@ fun PronunciationRuleDialog(
                             }
                         },
                         enabled = fromText.isNotBlank() && toText.isNotBlank(),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Save Rule")
                     }

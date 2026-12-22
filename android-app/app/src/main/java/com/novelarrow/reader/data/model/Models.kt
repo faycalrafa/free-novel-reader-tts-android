@@ -1,6 +1,8 @@
 package com.novelarrow.reader.data.model
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 @Serializable
 data class Novel(
@@ -64,9 +66,12 @@ data class Paragraph(
     val sourceIndices: List<Int> = listOf(index)
 )
 
+/** Settings and backups written before v5 may name a theme that no longer exists; it loads as [DARK]. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 enum class ThemeMode {
+    @JsonNames("SEPIA")
     DARK,
-    SEPIA,
     LIGHT
 }
 
@@ -195,18 +200,18 @@ data class HardwareButtonSettings(
 )
 
 @Serializable
-enum class MediaCardAnimationTheme(val label: String, val emoji: String) {
-    RAIN_THUNDER("Rain & Thunder", "⛈️"),
-    SNOWFALL("Snowfall", "❄️"),
-    FIREFLIES("Fireflies", "✨"),
-    STARLIGHT("Starlight", "🌌"),
-    EMBERS("Embers", "🔥"),
-    NONE("Static (Off)", "🚫")
+enum class MediaCardAnimationTheme(val label: String) {
+    RAIN_THUNDER("Rain & Thunder"),
+    SNOWFALL("Snowfall"),
+    FIREFLIES("Fireflies"),
+    STARLIGHT("Starlight"),
+    EMBERS("Embers"),
+    NONE("Static (Off)")
 }
 
 @Serializable
 data class ReaderSettings(
-    val theme: ThemeMode = ThemeMode.SEPIA,
+    val theme: ThemeMode = ThemeMode.DARK,
     val fontSizeSp: Float = 16f,
     val speechRate: Float = 1.0f,
     val speechPitch: Float = 1.0f,

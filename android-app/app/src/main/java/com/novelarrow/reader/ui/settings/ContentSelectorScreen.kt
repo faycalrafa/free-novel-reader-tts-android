@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +36,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.novelarrow.reader.data.model.ContentSelectorRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.theme.hairlineBorder
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,7 +131,7 @@ fun ContentSelectorScreen(
                     } else {
                         Text(
                             "CSS Content Selectors",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 },
@@ -159,6 +163,7 @@ fun ContentSelectorScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
+                elevation = flatFabElevation(),
                 onClick = {
                     selectorToEdit = null
                     showDialog = true
@@ -182,18 +187,18 @@ fun ContentSelectorScreen(
             // Master Toggle Card
             item(key = "master_toggle") {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(
                         containerColor = if (masterEnabled) {
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            MaterialTheme.colorScheme.surfaceContainer
                         }
                     ),
                     border = BorderStroke(
                         1.dp,
                         if (masterEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                        else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -206,7 +211,7 @@ fun ContentSelectorScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Enable Content Selectors",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
                                 text = if (masterEnabled) "Active • Custom CSS selectors are evaluated in priority order"
@@ -216,6 +221,7 @@ fun ContentSelectorScreen(
                             )
                         }
                         Switch(
+                            colors = appSwitchColors(),
                             checked = masterEnabled,
                             onCheckedChange = onToggleMaster
                         )
@@ -226,9 +232,9 @@ fun ContentSelectorScreen(
             // Information Card
             item(key = "info_card") {
                 Card(
-                    shape = RoundedCornerShape(12.dp),
+                    border = hairlineBorder(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -323,11 +329,13 @@ fun ContentSelectorScreen(
     // Delete Confirmation Dialog
     if (selectorToDelete != null) {
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { selectorToDelete = null },
             title = { Text("Delete Selector") },
             text = { Text("Are you sure you want to delete selector '${selectorToDelete?.selector}'?") },
             confirmButton = {
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         selectorToDelete?.let { onDeleteSelector(it.id) }
                         selectorToDelete = null
@@ -338,7 +346,7 @@ fun ContentSelectorScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectorToDelete = null }) {
+                TextButton(onClick = { selectorToDelete = null }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -355,19 +363,15 @@ private fun ContentSelectorItemCard(
     onDelete: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (rule.enabled) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.surfaceContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                MaterialTheme.colorScheme.surface
             }
         ),
-        border = BorderStroke(
-            1.dp,
-            if (rule.enabled) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-        ),
+        border = hairlineBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -385,7 +389,7 @@ private fun ContentSelectorItemCard(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = "#$priorityIndex",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = if (rule.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
@@ -457,6 +461,7 @@ private fun ContentSelectorItemCard(
 
             // Toggle Switch
             Switch(
+                colors = appSwitchColors(),
                 checked = rule.enabled,
                 onCheckedChange = onToggle,
                 modifier = Modifier.padding(start = 4.dp)
@@ -480,9 +485,9 @@ private fun ContentSelectorEditDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = hairlineBorder(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -493,7 +498,7 @@ private fun ContentSelectorEditDialog(
             ) {
                 Text(
                     text = if (isEditing) "Edit Content Selector" else "New Content Selector",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
@@ -503,15 +508,15 @@ private fun ContentSelectorEditDialog(
                     placeholder = { Text(".entry-content, #chapter-content, article") },
                     singleLine = true,
                     textStyle = TextStyle(fontFamily = FontFamily.Monospace),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
                     text = "SCOPE",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -568,7 +573,7 @@ private fun ContentSelectorEditDialog(
                             Text(if (scopeType == PronunciationScopeType.URL_PATTERN) "Website Domain (e.g. wuxiaworld.com)" else "Folder / Novel Name")
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -577,7 +582,7 @@ private fun ContentSelectorEditDialog(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                         Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -596,7 +601,7 @@ private fun ContentSelectorEditDialog(
                             }
                         },
                         enabled = selectorText.isNotBlank(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text("Save")
                     }

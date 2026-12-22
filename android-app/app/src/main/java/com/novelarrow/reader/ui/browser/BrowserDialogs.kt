@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.ui.browser.components.BrowserSettingsDialog
 import com.novelarrow.reader.ui.common.MonacoCodeEditorDialog
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
@@ -209,12 +210,13 @@ fun BrowserDialogs(
         var domain by remember(clickable) { mutableStateOf(clickable.hostname) }
 
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { viewModel.dismissAddNextSelectorDialog() },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Mouse, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Add Next Chapter Selector", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    Text("Add Next Chapter Selector", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
                 }
             },
             text = {
@@ -252,6 +254,7 @@ fun BrowserDialogs(
             },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         viewModel.confirmAddNextSelector(ruleName, selector, domain)
                     }
@@ -260,7 +263,7 @@ fun BrowserDialogs(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissAddNextSelectorDialog() }) {
+                TextButton(onClick = { viewModel.dismissAddNextSelectorDialog() }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }

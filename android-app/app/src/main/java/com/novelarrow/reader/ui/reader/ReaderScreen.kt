@@ -27,11 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.novelarrow.reader.data.model.isTextBased
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.PlaybackSource
+import com.novelarrow.reader.theme.flatFabElevation
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 import com.novelarrow.reader.ui.reader.components.ReaderTopBar
 
@@ -102,9 +102,10 @@ fun ReaderScreen(
                     (uiState.currentChapter?.orderIndex ?: 0) < uiState.chapters.size - 1
             if (hasNext && !uiState.isTtsDockVisible) {
                 FloatingActionButton(
+                    elevation = flatFabElevation(),
                     onClick = { viewModel.nextChapter() },
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = CircleShape,
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
@@ -218,7 +219,6 @@ fun ReaderScreen(
                     currentIndex = uiState.currentParagraphIndex,
                     isPlaying = uiState.isPlaying,
                     fontSizeSp = uiState.settings.fontSizeSp,
-                    themeMode = uiState.settings.theme,
                     autoScroll = uiState.settings.autoScroll,
                     chapterTitle = uiState.currentChapter?.title ?: "Chapter",
                     speechRate = uiState.settings.speechRate,
@@ -232,7 +232,7 @@ fun ReaderScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.35f)),
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
                     contentAlignment = Alignment.Center
                 ) {
                     AppLoadingIndicator(modifier = Modifier.size(72.dp))

@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.BrowserTab
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 
 @Composable
@@ -74,9 +76,8 @@ fun PageLoadingOverlay(
         contentAlignment = Alignment.Center
     ) {
         Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f)),
-            elevation = CardDefaults.cardElevation(8.dp),
+            border = hairlineBorder(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             modifier = Modifier.padding(32.dp)
         ) {
             Column(
@@ -92,7 +93,7 @@ fun PageLoadingOverlay(
 
                 Text(
                     text = "Loading page...",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -110,7 +111,7 @@ fun PageLoadingOverlay(
 
                 Text(
                     text = "$progress%",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -133,9 +134,8 @@ fun CenteredDownloadProgressCard(
     val percent = (progressFraction * 100).toInt()
 
     Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+        border = hairlineBorder(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
@@ -155,7 +155,7 @@ fun CenteredDownloadProgressCard(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = novelTitle.ifBlank { "Web Novel" },
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -166,13 +166,14 @@ fun CenteredDownloadProgressCard(
 
             // Chapter Badge
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.padding(bottom = 16.dp)
             ) {
                 Text(
                     text = "Chapter $currentChapter",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
@@ -186,7 +187,7 @@ fun CenteredDownloadProgressCard(
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                trackColor = MaterialTheme.colorScheme.secondaryContainer
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -215,7 +216,7 @@ fun CenteredDownloadProgressCard(
             Button(
                 onClick = onStop,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                shape = RoundedCornerShape(14.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -228,7 +229,7 @@ fun CenteredDownloadProgressCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Stop Download",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onError
                 )
             }
@@ -246,6 +247,7 @@ fun TabsSwitcherDialog(
     onDismiss: () -> Unit
 ) {
     AlertDialog(
+        modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
             Row(
@@ -253,7 +255,7 @@ fun TabsSwitcherDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Open Tabs (${tabs.size})", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                Text("Open Tabs (${tabs.size})", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
                 IconButton(onClick = onNewTab) {
                     Icon(Icons.Default.Add, contentDescription = "New Tab", tint = MaterialTheme.colorScheme.primary)
                 }
@@ -269,10 +271,10 @@ fun TabsSwitcherDialog(
                 itemsIndexed(tabs) { _, tab ->
                     val isSelected = tab.id == currentTabId
                     Card(
-                        shape = RoundedCornerShape(12.dp),
+                        border = hairlineBorder(),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                            else MaterialTheme.colorScheme.surfaceVariant
+                            else MaterialTheme.colorScheme.surfaceContainer
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -295,7 +297,7 @@ fun TabsSwitcherDialog(
                                 Text(
                                     text = tab.title.ifBlank { "Untitled" },
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -322,7 +324,7 @@ fun TabsSwitcherDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss, shape = RoundedCornerShape(12.dp)) {
+            Button(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text("Close")
             }
         }

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
@@ -62,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.novelarrow.reader.data.model.DownloadHistoryEntry
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.util.AppLogger
 import java.io.File
 import java.text.SimpleDateFormat
@@ -138,7 +139,7 @@ fun DownloadsHistoryScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 "Downloads (${downloads.size})",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
                     }
@@ -240,11 +241,13 @@ fun DownloadsHistoryScreen(
 
     if (showConfirmClearDialog) {
         AlertDialog(
+            modifier = Modifier.dialogHairline(),
             onDismissRequest = { showConfirmClearDialog = false },
             title = { Text("Clear Downloads History?") },
             text = { Text("This will clear your download history list. Downloaded files on disk will not be deleted.") },
             confirmButton = {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         onClearHistory()
                         showConfirmClearDialog = false
@@ -255,7 +258,7 @@ fun DownloadsHistoryScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmClearDialog = false }) {
+                TextButton(onClick = { showConfirmClearDialog = false }, shape = MaterialTheme.shapes.small) {
                     Text("Cancel")
                 }
             }
@@ -274,8 +277,8 @@ private fun DownloadHistoryCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        border = hairlineBorder(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Row(
             modifier = Modifier
@@ -295,7 +298,8 @@ private fun DownloadHistoryCard(
             }
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                border = hairlineBorder(),
+                shape = MaterialTheme.shapes.medium,
                 color = tint.copy(alpha = 0.12f),
                 modifier = Modifier.size(42.dp)
             ) {

@@ -32,13 +32,12 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.data.model.RuleImpact
+import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.reader.components.ActiveFiltersDialog
 
 @Composable
@@ -97,10 +98,11 @@ fun TtsDock(
 
     val hasActiveRules = activeRuleImpacts.isNotEmpty()
 
+    val tokens = LocalAppTokens.current
     val infiniteTransition = rememberInfiniteTransition(label = "flashRedTransition")
     val redFlashColor by infiniteTransition.animateColor(
-        initialValue = Color(0xFFFF1744),
-        targetValue = Color(0xFFFF8A80),
+        initialValue = tokens.danger,
+        targetValue = tokens.danger.copy(alpha = 0.45f),
         animationSpec = infiniteRepeatable(
             animation = tween(400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -119,8 +121,8 @@ fun TtsDock(
         label = "heartbeatScale"
     )
     val heartbeatColor by heartbeatTransition.animateColor(
-        initialValue = Color(0xFFFF9800),
-        targetValue = Color(0xFFFF5722),
+        initialValue = tokens.warning,
+        targetValue = tokens.warning.copy(alpha = 0.6f),
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 650, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -147,9 +149,9 @@ fun TtsDock(
     } else 0
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.98f),
-        shadowElevation = 8.dp,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = hairlineBorder(),
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -193,7 +195,7 @@ fun TtsDock(
                     colors = SliderDefaults.colors(
                         thumbColor = MaterialTheme.colorScheme.primary,
                         activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+                        inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer
                     )
                 )
 
@@ -275,7 +277,7 @@ fun TtsDock(
                     )
                     Text(
                         text = "$curFormatted / $totalFormatted",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -301,7 +303,7 @@ fun TtsDock(
                                 text = "Release to jump to ¶ ${displayPara + 1} ($progressPercent%)",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             )
                         }
@@ -326,10 +328,10 @@ fun TtsDock(
                 ) {
                     // Sleep Timer button on the left
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (sleepTimerMinutes > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.small,
+                        color = if (sleepTimerMinutes > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .clickable { onSleepTimerClick() }
                     ) {
                         Row(
@@ -355,7 +357,7 @@ fun TtsDock(
                             Text(
                                 text = timerLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp,
                                     color = if (sleepTimerMinutes > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                 )
@@ -375,15 +377,12 @@ fun TtsDock(
                         )
                     }
 
-                    // Play/Pause button with gradient background
+                    // Play/Pause button, the one high-contrast action
                     Box(
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (flashHandleRed) Brush.linearGradient(listOf(redFlashColor, redFlashColor))
-                                else Brush.linearGradient(listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6)))
-                            )
+                            .background(if (flashHandleRed) redFlashColor else MaterialTheme.colorScheme.primary)
                             .clickable {
                                 if (flashHandleRed) onResetFlashHandle()
                                 onPlayPauseClick()
@@ -393,7 +392,7 @@ fun TtsDock(
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = "Play/Pause",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -412,10 +411,10 @@ fun TtsDock(
 
                     // Speed button on the right
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .clickable { onSpeedClick() }
                     ) {
                         Box(
@@ -425,7 +424,7 @@ fun TtsDock(
                             Text(
                                 text = "${"%.2f".format(speechRate).trimEnd('0').trimEnd('.')}x",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.primary
                                 )

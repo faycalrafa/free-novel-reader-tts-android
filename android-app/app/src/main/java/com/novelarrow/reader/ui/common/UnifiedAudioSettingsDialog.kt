@@ -1,11 +1,9 @@
 package com.novelarrow.reader.ui.common
 
 import android.speech.tts.Voice
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Code
@@ -16,10 +14,10 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +28,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.SkipRule
 import com.novelarrow.reader.data.model.SkipWord
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -83,7 +84,8 @@ fun UnifiedAudioSettingsDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .dialogHairline(),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -95,7 +97,7 @@ fun UnifiedAudioSettingsDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Quick Audio Settings",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         },
@@ -119,7 +121,7 @@ fun UnifiedAudioSettingsDialog(
                             text = if (speechRate <= 0.52f) "0.5x" else if (speechRate >= 1.98f) "2.0x" else "",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         )
                     }
@@ -142,15 +144,15 @@ fun UnifiedAudioSettingsDialog(
                         listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { rate ->
                             val isSelected = kotlin.math.abs(speechRate - rate) < 0.03f
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                shape = MaterialTheme.shapes.small,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
                                 modifier = Modifier.clickable { onSpeechRateChange(rate) }
                             ) {
                                 Text(
                                     text = "${rate}x",
                                     fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
@@ -200,7 +202,7 @@ fun UnifiedAudioSettingsDialog(
                                 text = "${mins}m ${secs}s left",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             )
                         }
@@ -216,15 +218,15 @@ fun UnifiedAudioSettingsDialog(
                         listOf(0 to "Off", 15 to "15m", 30 to "30m", 45 to "45m", 60 to "60m").forEach { (mins, label) ->
                             val isSelected = sleepTimerMinutes == mins
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                shape = MaterialTheme.shapes.small,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
                                 modifier = Modifier.clickable { onSleepTimerChange(mins) }
                             ) {
                                 Text(
                                     text = label,
                                     fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
@@ -258,6 +260,7 @@ fun UnifiedAudioSettingsDialog(
                             }
                         }
                         Switch(
+                            colors = appSwitchColors(),
                             checked = soundCuesEnabled,
                             onCheckedChange = { onSoundCuesEnabledChange?.invoke(it) }
                         )
@@ -269,8 +272,8 @@ fun UnifiedAudioSettingsDialog(
                     Text(
                         text = "ADVANCED SETTINGS",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         modifier = Modifier.padding(top = 8.dp)
                     )
@@ -361,7 +364,7 @@ fun UnifiedAudioSettingsDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Text("Done")
             }
@@ -378,11 +381,11 @@ private fun SettingsNavigationRow(
     onClick: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        border = hairlineBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
@@ -417,14 +420,15 @@ private fun SettingsNavigationRow(
             }
             if (badge != null) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    border = hairlineBorder(),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                     modifier = Modifier.padding(horizontal = 6.dp)
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

@@ -3,11 +3,13 @@ package com.novelarrow.reader.ui.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
+import com.novelarrow.reader.theme.appSwitchColors
+import com.novelarrow.reader.theme.hairlineBorder
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -26,12 +30,12 @@ internal fun PronunciationRuleCard(
     onDelete: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(12.dp),
+        border = hairlineBorder(),
         colors = CardDefaults.cardColors(
             containerColor = if (rule.enabled && masterEnabled)
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                MaterialTheme.colorScheme.surfaceContainer
             else
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -48,26 +52,28 @@ internal fun PronunciationRuleCard(
                 ) {
                     Text(
                         text = rule.from,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = if (rule.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "➔",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = "is read as",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = rule.to,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (rule.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                         )
                     )
                 }
 
                 Switch(
+                    colors = appSwitchColors(),
                     checked = rule.enabled,
                     onCheckedChange = onToggle,
                     enabled = masterEnabled
@@ -105,7 +111,7 @@ internal fun PronunciationRuleCard(
                     val scopeColor = when (rule.scopeType) {
                         PronunciationScopeType.GLOBAL -> MaterialTheme.colorScheme.primaryContainer
                         PronunciationScopeType.FOLDER -> MaterialTheme.colorScheme.tertiaryContainer
-                        PronunciationScopeType.URL_PATTERN -> MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
+                        PronunciationScopeType.URL_PATTERN -> MaterialTheme.colorScheme.secondaryContainer
                     }
                     val onScopeColor = when (rule.scopeType) {
                         PronunciationScopeType.GLOBAL -> MaterialTheme.colorScheme.onPrimaryContainer
