@@ -8,6 +8,7 @@ import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,14 @@ class ReaderContentLoader(
     private val libraryRepository: LibraryRepository,
     private val playbackDelegateProvider: () -> ReaderPlaybackDelegate
 ) {
+    /** Number of the newest chapter load; an older one that finishes later must not replace its text. */
+    private var latestLoad = 0
+
+    private fun isPlayerPlaying(novelId: String?): Boolean {
+        val progress = AudioPlaybackCoordinator.playbackProgressState.value
+        return progress.isPlaying && progress.source == PlaybackSource.READER && progress.novelId == novelId
+    }
+
     fun syncActiveProgress(
         novelId: String? = uiState.value.currentNovel?.id,
         chapterIndex: Int,
@@ -147,12 +156,14 @@ class ReaderContentLoader(
         scope.launch {
             uiState.update { it.copy(isLoading = true, lastActiveNovelId = novel.id) }
             val freshNovel = libraryRepository.getNovel(novel.id) ?: novel
-            uiState.update { it.copy(currentNovel = freshNovel) }
+            latestLoad++ // A chapter of the previous novel that is still loading must not show up here.
+            uiState.update { it.copy(currentNovel = freshNovel, isPlaying = isPlayerPlaying(freshNovel.id)) }
             val chapters = libraryRepository.getChapters(freshNovel.id)
             val activeProgress = AudioPlaybackCoordinator.playbackProgressState.value
             val isPlayingThisNovel = activeProgress.source == PlaybackSource.READER && activeProgress.novelId == freshNovel.id
-            val chapterIdx = if (isPlayingThisNovel && activeProgress.chapterIndex in chapters.indices) {
-                activeProgress.chapterIndex
+            val playerChapterIdx = if (isPlayingThisNovel) chapters.indexOfFirst { it.id == activeProgress.chapterId } else -1
+            val chapterIdx = if (playerChapterIdx >= 0) {
+                playerChapterIdx
             } else if (freshNovel.currentChapterId != null) {
                 val idx = chapters.indexOfFirst { it.id == freshNovel.currentChapterId }
                 if (idx >= 0) idx else freshNovel.currentChapterIndex.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
@@ -179,6 +190,8 @@ class ReaderContentLoader(
     fun saveCurrentChapterProgress() {
         val novel = uiState.value.currentNovel ?: return
         val chapter = uiState.value.currentChapter ?: return
+        // Right after another novel was picked, the chapter on screen still belongs to the previous one.
+        if (chapter.novelId != novel.id) return
         val currentIdx = uiState.value.currentParagraphIndex
         val total = uiState.value.paragraphs.size
         val isCompleted = total > 0 && currentIdx >= total - 1
@@ -197,7 +210,8 @@ class ReaderContentLoader(
                 chapterIndex = chapter.orderIndex,
                 paragraphIndex = currentIdx,
                 scrollOffset = 0,
-                isCompleted = isCompleted
+                isCompleted = isCompleted,
+                chapterId = chapter.id
             )
         }
     }
@@ -205,7 +219,7 @@ class ReaderContentLoader(
     fun selectChapter(index: Int, forceStartAtBeginning: Boolean = false) {
         val currentChaps = uiState.value.chapters
         if (index !in currentChaps.indices) return
-        val wasPlaying = uiState.value.isPlaying
+        val wasPlaying = isPlayerPlaying(uiState.value.currentNovel?.id)
 
         if (wasPlaying) {
             AudioPlaybackCoordinator.pause()
@@ -230,15 +244,17 @@ class ReaderContentLoader(
         }
 
         scope.launch {
-            loadChapterContent(chapter, restoreProgress = !forceStartAtBeginning)
-            if (wasPlaying) {
+            val isShown = loadChapterContent(chapter, restoreProgress = !forceStartAtBeginning)
+            if (wasPlaying && isShown) {
                 val startPara = if (forceStartAtBeginning) 0 else uiState.value.currentParagraphIndex
                 playbackDelegateProvider().speakAtParagraph(startPara)
             }
         }
     }
 
-    suspend fun loadChapterContent(chapter: Chapter, restoreProgress: Boolean) {
+    /** Shows [chapter] and returns true, or false when loading failed or a newer load replaced it. */
+    suspend fun loadChapterContent(chapter: Chapter, restoreProgress: Boolean): Boolean {
+        val loadId = ++latestLoad
         uiState.update { it.copy(isLoading = true, currentChapter = chapter) }
         try {
             val content = libraryRepository.readChapterContent(chapter)
@@ -268,14 +284,15 @@ class ReaderContentLoader(
             }
             val rawParagraphs = parseResult.paragraphs
             val paragraphs = ChapterParser.mergeShortParagraphs(rawParagraphs, minWordThreshold = 10)
+            if (loadId != latestLoad) return false
 
             val novel = uiState.value.currentNovel
             val activeProgress = AudioPlaybackCoordinator.playbackProgressState.value
-            val isPlayingThisChapter = activeProgress.source == PlaybackSource.READER &&
-                activeProgress.novelId == novel?.id &&
-                (activeProgress.chapterId == chapter.id || activeProgress.chapterIndex == chapter.orderIndex)
+            val isPlayerOnThisNovel = activeProgress.source == PlaybackSource.READER && activeProgress.novelId == novel?.id
+            val isPlayingThisNovel = isPlayerPlaying(novel?.id)
+            val isPlayerOnThisChapter = isPlayerOnThisNovel && activeProgress.chapterId == chapter.id
 
-            val targetIndex = if (isPlayingThisChapter) {
+            val targetIndex = if (isPlayerOnThisChapter && (isPlayingThisNovel || restoreProgress)) {
                 activeProgress.currentParagraphIndex.coerceIn(0, (paragraphs.size - 1).coerceAtLeast(0))
             } else if (restoreProgress) {
                 chapter.lastReadParagraphIndex.coerceIn(0, (paragraphs.size - 1).coerceAtLeast(0))
@@ -298,29 +315,38 @@ class ReaderContentLoader(
                     paragraphs = paragraphs,
                     currentParagraphIndex = targetIndex,
                     isLoading = false,
+                    isPlaying = isPlayingThisNovel,
                     activeRuleImpacts = parseResult.ruleImpacts,
                     isTtsDockVisible = true
                 )
             }
 
-            if (novel != null && !isPlayingThisChapter) {
+            // While this novel plays, only the player stores its position.
+            if (novel != null && !isPlayingThisNovel) {
                 libraryRepository.updateChapterProgress(
                     novelId = novel.id,
                     chapterIndex = chapter.orderIndex,
                     paragraphIndex = targetIndex,
                     scrollOffset = chapter.lastScrollOffset,
-                    isCompleted = chapter.isCompleted
+                    isCompleted = chapter.isCompleted,
+                    chapterId = chapter.id
                 )
+                if (loadId != latestLoad) return false
             }
             playbackDelegateProvider().updatePlaybackServiceNotification()
+            return true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ReaderContentLoader", "Failed to load chapter ${chapter.title}: ${e.message}", e)
+            if (loadId != latestLoad) return false
             uiState.update {
                 it.copy(
                     isLoading = false,
                     toastMessage = "Failed to load chapter: ${e.message}"
                 )
             }
+            return false
         }
     }
 }

@@ -27,7 +27,8 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 ## Slice checklist
 
 - [x] Slice 1 — Protect stored library and progress
-- [ ] Slice 2 — Make player own its position
+- [x] Slice 2 — Make player own its position
+- [ ] Slice 2b — Keep chapters when titles match
 - [ ] Slice 3 — Preload and queue next chapter
 - [ ] Slice 4 — Apply Linear dark theme
 - [ ] Slice 5 — Replace Monaco with native editor
@@ -97,6 +98,23 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 **Do not touch**: the rest of `data/`, `CoordinatorSpeechQueue.kt`, `TtsManager.kt`.
 
 **Verification**: Suite. **Caps**: navigator at most 480. **Rollback**: `git checkout -- android-app`.
+
+## Slice 2b — Keep chapters when titles match
+
+Added 2026-12-22 after slice 2 found it; covers spec requirement 6.
+
+**Files and symbols**: `P/data/repository/WebNovelDownloadHandler.kt` (`scanDownloadedWebNovelsWithDelta`, `addDownloadedChapter`, `commitBatch`), `P/data/repository/RootDirectoryScanner.kt` (chapter list of an existing novel), `P/data/repository/StoredChapterMerger.kt` (create), `T/data/repository/SharedTitleNovelTest.kt` (create).
+
+**Edit instructions**
+
+1. First write failing tests: (a) folder novel with 5 chapters outside the download root, download chapter 6 under the same title, clear caches, run `scanDownloadedWebNovels` → 6 chapters stored, same novel id, progress and current chapter kept; (b) then `refreshAllLinkedFolders` → still 6; (c) both repeated with `forceFullRescan = true`; (d) a chapter file deleted from its own scanned folder is still removed from the library.
+2. `StoredChapterMerger.merge(scanned, stored, scannedRoots: List<String>)`: keep each stored chapter that is not in the scanned list and whose file lies outside every scanned root (`content://` counts as outside a local root). Drop stored chapters inside a scanned root that no longer exist on disk. Never list the same file or the same title twice: the scanned one wins and keeps the stored id and progress. Sort by `NaturalOrderComparator` on title and reindex.
+3. Use it in both scanners and in `commitBatch` in place of its own rule from slice 2.
+4. The download functions and the web scan never change `rootTreeUri`, `subfolderPath`, `folderDocId`, `isLooseRootFiles` or `isWebNovel` of an existing novel whose files are outside the download root. The folder scanner keeps skipping unchanged folders; a signature written by one scanner must not make the other rebuild the novel on every start.
+
+**Do not touch**: `playback/`, `ui/`, the Room schema.
+
+**Verification**: Suite. **Caps**: both scanners at most 500. **Rollback**: `git checkout -- android-app`.
 
 ## Slice 3 — Preload and queue next chapter
 

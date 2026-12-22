@@ -7,3 +7,18 @@
 - Tests added: `ProgressSafetyTest.kt` (7 tests: the six in the plan, plus progress by chapter id). No existing test changed.
 - Deviations: none.
 - Found, not fixed (outside the slice): `WebNovelDownloadHandler` gives chapters `novelId = web_novel_<title>` even when the title matches an existing novel with another id. The foreign key then has no parent, so by code reading the save fails and is only logged.
+
+## Slice 2 — Make player own its position
+
+- Files changed (`playback/`): `CoordinatorPlaybackNavigator.kt`, `CoordinatorSessionRestorer.kt`, `AudioPlaybackCoordinator.kt`; created `ChapterTransitionController.kt`.
+- Files changed (`ui/reader/`): `ReaderViewModel.kt`, `delegate/ReaderContentLoader.kt`, `delegate/ReaderPlaybackDelegate.kt`.
+- Files changed (`data/repository/`): `WebNovelDownloadHandler.kt`.
+- Tests added: `PlaybackPositionTest.kt` (11 tests: the seven in the plan, plus end of novel, reader play button after an interrupted change, forgotten target, browser session kept); one test in `ProgressSafetyTest.kt`, seen failing before the fix. No existing test changed.
+- Deviations (additions inside the listed files):
+  - A session load (restore, play by id) is dropped when a newer session started, and does not start playing after a pause.
+  - `play()` after `stop()` restores the last session instead of speaking leftover text with source `NONE`, which saved no progress.
+  - `hasInterruptedChapterChange` lets the reader's own play button continue with the interrupted target.
+  - A chapter load replaced by a newer one no longer shows its text, and a paused player no longer pulls the reader back to its chapter.
+  - `commitBatch` keeps chapters stored outside the download folder; otherwise it would delete the folder novel's old chapters.
+- Found, not fixed (outside the slice), by code reading: `scanDownloadedWebNovelsWithDelta` matches a folder novel by title and rebuilds its chapter list from the download folder only, so the next scan can drop the old chapters that instruction 7 now keeps. Both download functions also overwrite the folder novel's `rootTreeUri`.
+- `ReaderPlaybackDelegate.syncActiveProgress` is now unused; it stays because unlisted tests pass it.

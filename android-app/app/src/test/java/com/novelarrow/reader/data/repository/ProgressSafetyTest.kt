@@ -169,4 +169,31 @@ class ProgressSafetyTest {
         assertEquals(2, chapters[1].lastReadParagraphIndex)
         assertNotEquals(9, chapters[0].lastReadParagraphIndex)
     }
+
+    @Test
+    fun downloadIntoFolderNovelWithSameTitleKeepsOldAndNewChapters() = runBlocking {
+        val id = importRoot(tempFolder.newFolder("root"), 3, "Alpha").getValue("Alpha")
+        repository.updateChapterProgress(id, 1, 5, 0, isCompleted = false)
+        val oldIds = repository.getChapters(id).map { it.id }
+
+        val dir = com.novelarrow.reader.data.browser.WebNovelDownloader.getNovelDownloadDirectory(context, "Alpha")
+        writeChapters(dir, 4..5)
+        for (n in 4..5) {
+            repository.addDownloadedChapter("Alpha", File(dir, "Chapter $n.txt"), "Chapter $n", n, "https://example.com/$n")
+        }
+        val expectedTitles = (1..5).map { "Chapter $it" }
+
+        restart()
+        assertEquals(expectedTitles, repository.getChapters(id).map { it.title })
+
+        repository.commitBatch("Alpha")
+        restart()
+        val chapters = repository.getChapters(id)
+        assertEquals(listOf(id), repository.getNovels().filter { it.title == "Alpha" }.map { it.id })
+        assertEquals(expectedTitles, chapters.map { it.title })
+        assertEquals(oldIds, chapters.take(3).map { it.id })
+        assertTrue(chapters.all { it.novelId == id })
+        assertEquals(5, chapters[1].lastReadParagraphIndex)
+        assertEquals(oldIds[1], repository.getNovel(id)?.currentChapterId)
+    }
 }

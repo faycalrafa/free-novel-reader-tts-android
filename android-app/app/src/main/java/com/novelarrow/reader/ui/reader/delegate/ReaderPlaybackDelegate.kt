@@ -104,7 +104,12 @@ class ReaderPlaybackDelegate(
     }
 
     fun togglePlayPause() {
-        if (uiState.value.isPlaying) pauseTts() else playTts()
+        when {
+            uiState.value.isPlaying -> pauseTts()
+            // A pause interrupted a chapter change: continue to that chapter, not back to the one on screen.
+            AudioPlaybackCoordinator.hasInterruptedChapterChange(uiState.value.currentNovel?.id) -> AudioPlaybackCoordinator.play()
+            else -> playTts()
+        }
     }
 
     fun stopTts() {
@@ -193,55 +198,44 @@ class ReaderPlaybackDelegate(
         }
     }
 
+    private fun isPlayingOpenedNovel(): Boolean {
+        val progress = AudioPlaybackCoordinator.playbackProgressState.value
+        return AudioPlaybackCoordinator.isPlaying &&
+            progress.source == PlaybackSource.READER &&
+            progress.novelId == uiState.value.currentNovel?.id
+    }
+
+    private fun openedChapterIndex(): Int {
+        val state = uiState.value
+        val current = state.currentChapter ?: return 0
+        val index = state.chapters.indexOfFirst { it.id == current.id }
+        return if (index >= 0) index else current.orderIndex
+    }
+
     fun nextChapter() {
+        if (isPlayingOpenedNovel()) {
+            AudioPlaybackCoordinator.nextChapter()
+            return
+        }
         saveCurrentChapterProgress()
-        val chapters = uiState.value.chapters
-        val currentIdx = uiState.value.currentChapter?.orderIndex ?: 0
-        if (currentIdx + 1 < chapters.size) {
-            val nextIdx = currentIdx + 1
-            val novel = uiState.value.currentNovel
-            if (novel != null && nextIdx in chapters.indices) {
-                syncActiveProgress(
-                    novel.id,
-                    nextIdx,
-                    chapters[nextIdx].id,
-                    chapters[nextIdx].lastReadParagraphIndex,
-                    false
-                )
-            }
-            if (uiState.value.isPlaying) {
-                AudioPlaybackCoordinator.nextChapter()
-            } else {
-                selectChapter(nextIdx, false)
-            }
+        val nextIdx = openedChapterIndex() + 1
+        if (nextIdx < uiState.value.chapters.size) {
+            selectChapter(nextIdx, false)
         } else {
             uiState.update { it.copy(toastMessage = "End of novel reached") }
-            stopTts()
+            // Something else may be playing; reaching the end here must not stop it.
+            if (!AudioPlaybackCoordinator.isPlaying) stopTts()
         }
     }
 
     fun previousChapter() {
-        saveCurrentChapterProgress()
-        val chapters = uiState.value.chapters
-        val currentIdx = uiState.value.currentChapter?.orderIndex ?: 0
-        if (currentIdx - 1 >= 0) {
-            val prevIdx = currentIdx - 1
-            val novel = uiState.value.currentNovel
-            if (novel != null && prevIdx in chapters.indices) {
-                syncActiveProgress(
-                    novel.id,
-                    prevIdx,
-                    chapters[prevIdx].id,
-                    chapters[prevIdx].lastReadParagraphIndex,
-                    false
-                )
-            }
-            if (uiState.value.isPlaying) {
-                AudioPlaybackCoordinator.previousChapter()
-            } else {
-                selectChapter(prevIdx, false)
-            }
+        if (isPlayingOpenedNovel()) {
+            AudioPlaybackCoordinator.previousChapter()
+            return
         }
+        saveCurrentChapterProgress()
+        val prevIdx = openedChapterIndex() - 1
+        if (prevIdx >= 0) selectChapter(prevIdx, false)
     }
 
     fun toggleAutoLoop() {
@@ -259,21 +253,22 @@ class ReaderPlaybackDelegate(
         uiState.update { it.copy(isTtsDockVisible = !it.isTtsDockVisible) }
     }
 
+    /** Tells the player which chapter is on screen; it takes it over only while nothing plays. */
     fun updatePlaybackServiceNotification() {
         val state = uiState.value
-        val novel = state.currentNovel?.title ?: "BookReader"
-        val chapter = state.currentChapter?.title ?: "No chapter loaded"
-        val total = state.paragraphs.size
-        val currentChapIdx = state.currentChapter?.orderIndex ?: 0
-        val totalChaps = state.chapters.size
+        val novel = state.currentNovel ?: return
+        val chapter = state.currentChapter ?: return
+        if (state.isLoading) return
 
-        AudioPlaybackCoordinator.updateMetadata(
-            novelTitle = novel,
-            chapterTitle = chapter,
-            chapterIndex = currentChapIdx,
-            totalChapters = totalChaps,
-            currentParagraph = state.currentParagraphIndex,
-            totalParagraphs = total
+        AudioPlaybackCoordinator.onReaderChapterOpened(
+            novelId = novel.id,
+            novelTitle = novel.title,
+            chapterId = chapter.id,
+            chapterTitle = chapter.title,
+            chapterIndex = chapter.orderIndex,
+            totalChapters = state.chapters.size,
+            paragraphs = state.paragraphs,
+            paragraphIndex = state.currentParagraphIndex
         )
     }
 }

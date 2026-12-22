@@ -13,9 +13,11 @@ import com.novelarrow.reader.data.repository.LibraryUpdateEvent
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.data.updater.AppUpdateManager
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
+import com.novelarrow.reader.playback.PlaybackProgress
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.ui.reader.delegate.*
 import com.novelarrow.reader.util.AppLogger
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +37,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
     private var lastResumeRefreshTimeMs = 0L
+    private var followJob: Job? = null
+    private var followedChapterId: String? = null
 
     // Content Loader
     private val contentLoader = ReaderContentLoader(
@@ -118,53 +122,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun observePlaybackService() {
         viewModelScope.launch {
+            var previous = PlaybackProgress()
             AudioPlaybackCoordinator.playbackProgressState.collect { progress ->
-                if (progress.source == PlaybackSource.READER) {
-                    val curNovel = _uiState.value.currentNovel
-                    val isMatchingNovel = curNovel != null && progress.novelId == curNovel.id
-                    if (progress.novelId != null) {
-                        contentLoader.syncActiveProgress(
-                            novelId = progress.novelId,
-                            chapterIndex = progress.chapterIndex,
-                            chapterId = progress.chapterId,
-                            paragraphIndex = progress.currentParagraphIndex,
-                            isCompleted = false
-                        )
-                        _uiState.update { it.copy(lastActiveNovelId = progress.novelId) }
-                    }
-                    if (isMatchingNovel) {
-                        val currentChap = _uiState.value.currentChapter
-                        val isSameChapter = currentChap != null && (progress.chapterId == currentChap.id || progress.chapterIndex == currentChap.orderIndex)
-                        if (isSameChapter) {
-                            _uiState.update {
-                                it.copy(
-                                    isPlaying = progress.isPlaying,
-                                    currentParagraphIndex = progress.currentParagraphIndex
-                                )
-                            }
-                        } else {
-                            val chapters = _uiState.value.chapters
-                            val newChap = chapters.firstOrNull { it.id == progress.chapterId }
-                                ?: chapters.getOrNull(progress.chapterIndex)
-                            if (newChap != null && newChap.id != currentChap?.id) {
-                                _uiState.update {
-                                    it.copy(
-                                        currentChapter = newChap,
-                                        isPlaying = progress.isPlaying,
-                                        currentParagraphIndex = progress.currentParagraphIndex
-                                    )
-                                }
-                                contentLoader.loadChapterContent(newChap, restoreProgress = false)
-                            }
-                        }
-                    } else if (progress.novelId != null) {
-                        _uiState.update { it.copy(isPlaying = progress.isPlaying) }
-                    } else if (progress.novelId == null) {
-                        _uiState.update { it.copy(isPlaying = progress.isPlaying) }
-                    }
-                } else if (progress.source == PlaybackSource.NONE) {
-                    _uiState.update { it.copy(isPlaying = false) }
-                }
+                onPlaybackProgress(progress, previous)
+                previous = progress
             }
         }
         viewModelScope.launch {
@@ -183,6 +144,50 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             AudioPlaybackCoordinator.sleepTimerRemainingSecondsState.collect { secs ->
                 _uiState.update { it.copy(sleepTimerRemainingSeconds = secs) }
             }
+        }
+    }
+
+    private fun onPlaybackProgress(progress: PlaybackProgress, previous: PlaybackProgress) {
+        val opened = _uiState.value
+        val novelId = progress.novelId
+        val isOpenedNovel = novelId != null && novelId == opened.currentNovel?.id
+        val isOpenedChapter = isOpenedNovel && progress.chapterId == opened.currentChapter?.id
+        // A paused player stays where it is while the user opens other chapters: do not pull the reader back.
+        val playerMoved = isOpenedNovel && previous.isPlaying && previous.chapterId != progress.chapterId
+        val concernsReader = progress.isPlaying || isOpenedChapter || playerMoved
+        if (progress.source != PlaybackSource.READER || novelId == null || !concernsReader) {
+            _uiState.update { it.copy(isPlaying = false) }
+            return
+        }
+
+        contentLoader.syncActiveProgress(
+            novelId = novelId,
+            chapterIndex = progress.chapterIndex,
+            chapterId = progress.chapterId,
+            paragraphIndex = progress.currentParagraphIndex,
+            isCompleted = false
+        )
+        // False while another novel plays, so the play button starts the opened one.
+        _uiState.update {
+            it.copy(lastActiveNovelId = novelId, isPlaying = isOpenedNovel && progress.isPlaying)
+        }
+        if (isOpenedNovel && !isOpenedChapter) followPlayerChapter(novelId, progress.chapterId)
+    }
+
+    /** Shows the player's chapter. Runs in its own job, so a slow load never holds up playback updates. */
+    private fun followPlayerChapter(novelId: String, chapterId: String?) {
+        if (chapterId == null || (followedChapterId == chapterId && followJob?.isActive == true)) return
+        followJob?.cancel()
+        followedChapterId = chapterId
+        followJob = viewModelScope.launch {
+            var chapter = _uiState.value.chapters.firstOrNull { it.id == chapterId }
+            if (chapter == null) {
+                val chapters = libraryRepository.getChapters(novelId)
+                chapter = chapters.firstOrNull { it.id == chapterId } ?: return@launch
+                if (_uiState.value.currentNovel?.id != novelId) return@launch
+                _uiState.update { it.copy(chapters = chapters) }
+            }
+            contentLoader.loadChapterContent(chapter, restoreProgress = true)
         }
     }
 

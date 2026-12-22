@@ -119,7 +119,7 @@ object AudioPlaybackCoordinator {
         currentNovelIdProvider = { navigator.currentNovelId },
         currentChapterIndexProvider = { navigator.currentChapterIndex },
         onParagraphChanged = { idx, para -> navigator.onParagraphChanged(idx, para) },
-        onChapterAdvanceNeeded = { navigator.advanceToNextChapter() },
+        onChapterAdvanceNeeded = { navigator.advancePastChapterEdge(1) },
         onBrowserNextPageNeeded = { navigator.triggerSiteNextChapter() },
         onPauseRequested = { pause() },
         onProgressSaveRequested = { novelId, chapIdx, paraIdx, isCompleted ->
@@ -129,6 +129,7 @@ object AudioPlaybackCoordinator {
     )
 
     private fun onAudioFilePlaybackStarted(file: File, index: Int, playlist: List<File>) {
+        navigator.beginSession()
         navigator.currentSource = PlaybackSource.AUDIO_FILE
         val albumName = file.parentFile?.name ?: "Audio Studio"
         navigator.currentNovelTitle = albumName
@@ -347,7 +348,9 @@ object AudioPlaybackCoordinator {
                 return
             }
 
-            if (navigator.currentParagraphs.isEmpty()) {
+            if (navigator.resumeTransition()) return
+
+            if (navigator.currentParagraphs.isEmpty() || navigator.currentSource == PlaybackSource.NONE) {
                 restoreLastHearingSession(autoPlay = true)
             } else {
                 speechQueue.speakCurrentParagraph()
@@ -359,6 +362,7 @@ object AudioPlaybackCoordinator {
         if (!isInterruption) {
             interruptionCoordinator?.onUserManuallyPausedOrStopped()
         }
+        navigator.interruptTransition()
         speechQueue.stopWatchdog()
         speechQueue.lastEnqueuedParagraphIndex = -1
         ttsManager?.stop()
@@ -379,6 +383,7 @@ object AudioPlaybackCoordinator {
 
     fun stop() {
         pause()
+        navigator.beginSession()
         interruptionCoordinator?.onUserManuallyPausedOrStopped()
         interruptionCoordinator?.abandonAudioFocus()
         speechQueue.stopWatchdog()
@@ -398,31 +403,28 @@ object AudioPlaybackCoordinator {
     fun previousParagraph() = navigator.previousParagraph()
     fun seekToParagraph(targetPara: Int) = navigator.seekToParagraph(targetPara)
     fun nextChapter() = navigator.nextChapter()
+    fun hasInterruptedChapterChange(novelId: String?): Boolean = navigator.hasInterruptedTransition(novelId)
     fun previousChapter() = navigator.previousChapter()
     fun triggerSiteNextChapter() = navigator.triggerSiteNextChapter()
     fun triggerSitePrevChapter() = navigator.triggerSitePrevChapter()
 
-    fun updateMetadata(
+    /**
+     * The reader shows this chapter. While nothing plays it becomes the paused session, so the next
+     * play continues what is on screen. Ignored while playing, while a chapter change or a session that
+     * will play is loading, and for browser or audio file sessions. Never changes [isPlaying].
+     */
+    fun onReaderChapterOpened(
+        novelId: String,
         novelTitle: String,
+        chapterId: String,
         chapterTitle: String,
         chapterIndex: Int,
         totalChapters: Int,
-        currentParagraph: Int,
-        totalParagraphs: Int
-    ) {
-        navigator.currentNovelTitle = novelTitle
-        navigator.currentChapterTitle = chapterTitle
-        navigator.currentChapterIndex = chapterIndex
-        navigator.totalChaptersCount = totalChapters
-        navigator.currentParagraphIndex = currentParagraph
-        navigator.totalParagraphsCount = totalParagraphs
-        navigator.currentProgressText = if (totalChapters > 0) {
-            "Ch. ${chapterIndex + 1}/$totalChapters • ¶ ${currentParagraph + 1}/$totalParagraphs"
-        } else {
-            "Ready"
-        }
-        updateServiceState()
-    }
+        paragraphs: List<Paragraph>,
+        paragraphIndex: Int
+    ) = navigator.onReaderChapterOpened(
+        novelId, novelTitle, chapterId, chapterTitle, chapterIndex, totalChapters, paragraphs, paragraphIndex
+    )
 
     fun cycleSpeechRate() = voiceEngine.cycleSpeechRate()
     fun updateSpeechRate(rate: Float) = voiceEngine.updateSpeechRate(rate)

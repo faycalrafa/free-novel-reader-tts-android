@@ -1,7 +1,6 @@
 package com.novelarrow.reader.playback
 
 import android.content.Context
-import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.data.repository.LibraryRepository
@@ -12,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
 
 internal class CoordinatorPlaybackNavigator(
     private val scope: CoroutineScope,
@@ -55,6 +54,44 @@ internal class CoordinatorPlaybackNavigator(
     var lastActiveBrowserParagraphs: List<Paragraph> = emptyList()
     var lastActiveBrowserParagraphIndex: Int = 0
 
+    private val transition = ChapterTransitionController(
+        scope = scope,
+        libraryRepositoryProvider = libraryRepositoryProvider,
+        settingsRepositoryProvider = settingsRepositoryProvider,
+        playingChapterProvider = {
+            currentNovelId?.let { PlayingChapter(it, currentNovelTitle, currentChapterId, currentChapterIndex) }
+        },
+        onChapterReady = ::playLoadedChapter,
+        onPlaybackEnded = onPause
+    )
+
+    private val sessionCounter = AtomicInteger()
+
+    /** Ticket of the session load that starts playing when it finishes, 0 when there is none. */
+    private val autoPlayTicket = AtomicInteger()
+
+    /** Every entry point that replaces what the player holds calls this first, so older loads are dropped. */
+    fun beginSession(autoPlayWhenLoaded: Boolean = false): Int {
+        transition.cancel()
+        val ticket = sessionCounter.incrementAndGet()
+        autoPlayTicket.set(if (autoPlayWhenLoaded) ticket else 0)
+        return ticket
+    }
+
+    fun isCurrentSession(ticket: Int): Boolean = sessionCounter.get() == ticket
+
+    /** True once, when the load of [ticket] must start playing and no pause came in between. */
+    fun takeAutoPlay(ticket: Int): Boolean = autoPlayTicket.compareAndSet(ticket, 0)
+
+    /** A pause stops a running chapter change but keeps its target for [resumeTransition]. */
+    fun interruptTransition() {
+        autoPlayTicket.set(0)
+        transition.cancel(keepTarget = true)
+    }
+
+    fun resumeTransition(): Boolean = transition.resume()
+    fun hasInterruptedTransition(novelId: String?): Boolean = novelId == currentNovelId && transition.isInterrupted
+
     private fun neighborText(paras: List<Paragraph>, idx: Int): Pair<String, String> =
         (paras.getOrNull(idx - 1)?.spokenText ?: "") to (paras.getOrNull(idx + 1)?.spokenText ?: "")
 
@@ -78,6 +115,35 @@ internal class CoordinatorPlaybackNavigator(
             ChapterParser.mergeShortParagraphs(paragraphs, minWordThreshold = 10)
         } else paragraphs
 
+        beginSession()
+        autoNextChapterEnabled = autoNext
+        com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager.setLastPlaybackSource(context, com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager.SOURCE_READER)
+        applyReaderSession(
+            novelId, novelTitle, chapterId, chapterTitle, chapterIndex, totalChapters,
+            effectiveParas, startParagraphIndex, isPlaying = true
+        )
+        isPlayingFlow.value = true
+
+        voiceEngine.updateTtsSettings(rate, pitch, voiceName)
+        ensureServiceRunning(context)
+        updateServiceState()
+        startSleepTimerIfConfigured()
+        onSpeakParagraph()
+    }
+
+    /** Makes this chapter the player's session, without touching speech or [isPlayingFlow]. */
+    fun applyReaderSession(
+        novelId: String,
+        novelTitle: String,
+        chapterId: String,
+        chapterTitle: String,
+        chapterIndex: Int,
+        totalChapters: Int,
+        paragraphs: List<Paragraph>,
+        paragraphIndex: Int,
+        isPlaying: Boolean
+    ) {
+        val index = paragraphIndex.coerceIn(0, (paragraphs.size - 1).coerceAtLeast(0))
         currentSource = PlaybackSource.READER
         lastActiveSource = PlaybackSource.READER
         currentNovelId = novelId
@@ -86,35 +152,61 @@ internal class CoordinatorPlaybackNavigator(
         currentChapterTitle = chapterTitle
         currentChapterIndex = chapterIndex
         totalChaptersCount = totalChapters
-        currentParagraphs = effectiveParas
-        totalParagraphsCount = effectiveParas.size
-        autoNextChapterEnabled = autoNext
-        com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager.setLastPlaybackSource(context, com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager.SOURCE_READER)
+        currentParagraphs = paragraphs
+        totalParagraphsCount = paragraphs.size
+        currentParagraphIndex = index
+        currentProgressText = "Ch. ${chapterIndex + 1}/$totalChapters • ¶ ${index + 1}/${paragraphs.size}"
 
-        val clampedStart = startParagraphIndex.coerceIn(0, (effectiveParas.size - 1).coerceAtLeast(0))
-        currentParagraphIndex = clampedStart
-
-        currentProgressText = "Ch. ${chapterIndex + 1}/$totalChapters • ¶ ${clampedStart + 1}/${effectiveParas.size}"
-
-        val (prevText, nextText) = neighborText(effectiveParas, clampedStart)
+        val (prevText, nextText) = neighborText(paragraphs, index)
         playbackProgressFlow.update {
             it.copy(
-                isPlaying = true, source = PlaybackSource.READER,
+                isPlaying = isPlaying, source = PlaybackSource.READER,
                 novelId = novelId, novelTitle = novelTitle,
                 chapterId = chapterId, chapterTitle = chapterTitle,
                 chapterIndex = chapterIndex, totalChapters = totalChapters,
-                currentParagraphIndex = clampedStart, totalParagraphs = effectiveParas.size,
-                currentParagraphText = effectiveParas.getOrNull(clampedStart)?.spokenText ?: "",
+                currentParagraphIndex = index, totalParagraphs = paragraphs.size,
+                currentParagraphText = paragraphs.getOrNull(index)?.spokenText ?: "",
                 previousParagraphText = prevText, nextParagraphText = nextText
             )
         }
-        isPlayingFlow.value = true
+    }
 
-        voiceEngine.updateTtsSettings(rate, pitch, voiceName)
-        ensureServiceRunning(context)
+    /** See [AudioPlaybackCoordinator.onReaderChapterOpened]. */
+    fun onReaderChapterOpened(
+        novelId: String,
+        novelTitle: String,
+        chapterId: String,
+        chapterTitle: String,
+        chapterIndex: Int,
+        totalChapters: Int,
+        paragraphs: List<Paragraph>,
+        paragraphIndex: Int
+    ) {
+        if (isPlayingFlow.value || transition.isRunning || autoPlayTicket.get() != 0) return
+        if (currentSource == PlaybackSource.BROWSER || currentSource == PlaybackSource.AUDIO_FILE) return
+        beginSession()
+        applyReaderSession(
+            novelId, novelTitle, chapterId, chapterTitle, chapterIndex, totalChapters,
+            paragraphs, paragraphIndex, isPlaying = false
+        )
         updateServiceState()
-        startSleepTimerIfConfigured()
-        onSpeakParagraph()
+    }
+
+    private fun playLoadedChapter(loaded: LoadedChapter) {
+        val context = contextProvider() ?: return AppLogger.w(TAG, "Cannot play chapter ${loaded.chapter.title}: no context")
+        playReaderChapter(
+            context = context,
+            novelId = loaded.novelId,
+            novelTitle = loaded.novelTitle,
+            chapterId = loaded.chapter.id,
+            chapterTitle = loaded.chapter.title,
+            chapterIndex = loaded.chapterIndex,
+            totalChapters = loaded.totalChapters,
+            paragraphs = loaded.paragraphs,
+            startParagraphIndex = 0,
+            autoNext = autoNextChapterEnabled,
+            isPreMerged = true
+        )
     }
 
     fun playBrowserParagraphs(
@@ -131,6 +223,7 @@ internal class CoordinatorPlaybackNavigator(
             ChapterParser.mergeShortParagraphs(paragraphs, minWordThreshold = 10)
         } else paragraphs
 
+        beginSession()
         currentSource = PlaybackSource.BROWSER
         lastActiveSource = PlaybackSource.BROWSER
         com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager.setLastPlaybackSource(context, com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager.SOURCE_BROWSER)
@@ -194,6 +287,7 @@ internal class CoordinatorPlaybackNavigator(
     fun saveCurrentReaderProgress() {
         if (currentSource == PlaybackSource.READER && currentNovelId != null) {
             val novelId = currentNovelId!!
+            val chapId = currentChapterId
             val chapIdx = currentChapterIndex
             val paraIdx = currentParagraphIndex
             val total = totalParagraphsCount
@@ -204,7 +298,8 @@ internal class CoordinatorPlaybackNavigator(
                         chapterIndex = chapIdx,
                         paragraphIndex = paraIdx,
                         scrollOffset = 0,
-                        isCompleted = total > 0 && paraIdx >= total - 1
+                        isCompleted = total > 0 && paraIdx >= total - 1,
+                        chapterId = chapId
                     )
                 } catch (e: Exception) {
                     AppLogger.w(TAG, "Failed saving current reader progress: ${e.message}", e)
@@ -231,132 +326,16 @@ internal class CoordinatorPlaybackNavigator(
     }
 
     fun playNovelChapterById(novelId: String, chapterId: String? = null, startParagraphIndex: Int? = null, autoPlay: Boolean = true, onComplete: ((Boolean) -> Unit)? = null) =
-        CoordinatorSessionRestorer.playNovelChapterById(scope, this, contextProvider, libraryRepositoryProvider, settingsRepositoryProvider, isPlayingFlow, playbackProgressFlow, onSpeakParagraph, updateServiceState, ensureServiceRunning, novelId, chapterId, startParagraphIndex, autoPlay, onComplete)
+        CoordinatorSessionRestorer.playNovelChapterById(scope, this, contextProvider, libraryRepositoryProvider, settingsRepositoryProvider, updateServiceState, ensureServiceRunning, novelId, chapterId, startParagraphIndex, autoPlay, onComplete)
 
-    @Volatile
-    private var preParsedChapterCache: Pair<String, List<Paragraph>>? = null
-
-    private fun preFetchChapter(chap: Chapter) {
-        val repo = libraryRepositoryProvider() ?: return
-        val settingsRepo = settingsRepositoryProvider() ?: return
-        scope.launch(Dispatchers.IO) {
-            try {
-                val content = repo.readChapterContent(chap)
-                val settings = settingsRepo.getSettings()
-                val parsed = ChapterParser.parseWithSettings(
-                    content = content,
-                    fileName = chap.title,
-                    settings = settings,
-                    folderPath = chap.fileUri,
-                    novelUrl = chap.webSourceUrl
-                )
-                val merged = ChapterParser.mergeShortParagraphs(parsed, minWordThreshold = 10)
-                preParsedChapterCache = Pair(chap.id, merged)
-            } catch (e: Exception) {
-                AppLogger.w(TAG, "Pre-fetching chapter ${chap.title} failed: ${e.message}", e)
-            }
-        }
+    /** The chapter ended by itself or was stepped past its edge. A change that is already loading wins. */
+    fun advancePastChapterEdge(direction: Int) {
+        if (!transition.isRunning) transition.request(direction)
     }
 
-    fun advanceToNextChapter() {
-        val novelId = currentNovelId ?: return
-        val repo = libraryRepositoryProvider() ?: return
-        val settingsRepo = settingsRepositoryProvider() ?: return
-        scope.launch(Dispatchers.IO) {
-            val chapters = repo.getChapters(novelId)
-            val nextIdx = currentChapterIndex + 1
-            if (nextIdx in chapters.indices) {
-                AudioCueManager.playChapterChange()
-                val nextChap = chapters[nextIdx]
-                val cached = preParsedChapterCache
-                val mergedParas = if (cached != null && cached.first == nextChap.id) {
-                    cached.second
-                } else {
-                    val content = repo.readChapterContent(nextChap)
-                    val settings = settingsRepo.getSettings()
-                    val parsedParas = ChapterParser.parseWithSettings(
-                        content = content,
-                        fileName = nextChap.title,
-                        settings = settings,
-                        folderPath = nextChap.fileUri,
-                        novelUrl = nextChap.webSourceUrl
-                    )
-                    ChapterParser.mergeShortParagraphs(parsedParas, minWordThreshold = 10)
-                }
-                preParsedChapterCache = null
-
-                // Pre-fetch following chapter in background
-                if (nextIdx + 1 in chapters.indices) {
-                    preFetchChapter(chapters[nextIdx + 1])
-                }
-
-                withContext(Dispatchers.Main) {
-                    contextProvider()?.let { ctx ->
-                        playReaderChapter(
-                            context = ctx,
-                            novelId = novelId,
-                            novelTitle = currentNovelTitle,
-                            chapterId = nextChap.id,
-                            chapterTitle = nextChap.title,
-                            chapterIndex = nextIdx,
-                            totalChapters = chapters.size,
-                            paragraphs = mergedParas,
-                            startParagraphIndex = 0,
-                            autoNext = autoNextChapterEnabled,
-                            isPreMerged = true
-                        )
-                    }
-                }
-            } else {
-                AppLogger.i(TAG, "All chapters in novel completed, playing folder done sound cue")
-                AudioCueManager.playFolderDone()
-                withContext(Dispatchers.Main) {
-                    onPause()
-                }
-            }
-        }
-    }
-
-    fun advanceToPreviousChapter() {
-        val novelId = currentNovelId ?: return
-        val repo = libraryRepositoryProvider() ?: return
-        val settingsRepo = settingsRepositoryProvider() ?: return
-        scope.launch(Dispatchers.IO) {
-            val chapters = repo.getChapters(novelId)
-            val prevIdx = currentChapterIndex - 1
-            if (prevIdx in chapters.indices) {
-                AudioCueManager.playChapterChange()
-                val prevChap = chapters[prevIdx]
-                val content = repo.readChapterContent(prevChap)
-                val settings = settingsRepo.getSettings()
-                val parsedParas = ChapterParser.parseWithSettings(
-                    content = content,
-                    fileName = prevChap.title,
-                    settings = settings,
-                    folderPath = prevChap.fileUri,
-                    novelUrl = prevChap.webSourceUrl
-                )
-                val mergedParas = ChapterParser.mergeShortParagraphs(parsedParas, minWordThreshold = 10)
-                preParsedChapterCache = null
-                withContext(Dispatchers.Main) {
-                    contextProvider()?.let { ctx ->
-                        playReaderChapter(
-                            context = ctx,
-                            novelId = novelId,
-                            novelTitle = currentNovelTitle,
-                            chapterId = prevChap.id,
-                            chapterTitle = prevChap.title,
-                            chapterIndex = prevIdx,
-                            totalChapters = chapters.size,
-                            paragraphs = mergedParas,
-                            startParagraphIndex = 0,
-                            autoNext = autoNextChapterEnabled,
-                            isPreMerged = true
-                        )
-                    }
-                }
-            }
-        }
+    /** Moving inside the loaded chapter gives up a chapter change that a pause left waiting. */
+    private fun dropInterruptedTransition() {
+        if (!transition.isRunning) transition.cancel()
     }
 
     private fun updateProgressTextAndService(paraIdx: Int) {
@@ -373,6 +352,7 @@ internal class CoordinatorPlaybackNavigator(
             audioFileDelegate.onAudioFileCompleted()
             return
         }
+        dropInterruptedTransition()
         val next = currentParagraphIndex + 1
         if (next < currentParagraphs.size) {
             currentParagraphIndex = next
@@ -381,7 +361,7 @@ internal class CoordinatorPlaybackNavigator(
             updateProgressTextAndService(next)
             onSpeakParagraph()
         } else {
-            if (currentSource == PlaybackSource.READER) advanceToNextChapter()
+            if (currentSource == PlaybackSource.READER) advancePastChapterEdge(1)
             else triggerSiteNextChapter()
         }
     }
@@ -396,6 +376,7 @@ internal class CoordinatorPlaybackNavigator(
             }
             return
         }
+        dropInterruptedTransition()
         val prev = currentParagraphIndex - 1
         if (prev >= 0) {
             currentParagraphIndex = prev
@@ -404,7 +385,7 @@ internal class CoordinatorPlaybackNavigator(
             updateProgressTextAndService(prev)
             onSpeakParagraph()
         } else {
-            if (currentSource == PlaybackSource.READER) advanceToPreviousChapter()
+            if (currentSource == PlaybackSource.READER) advancePastChapterEdge(-1)
             else triggerSitePrevChapter()
         }
     }
@@ -418,6 +399,7 @@ internal class CoordinatorPlaybackNavigator(
             return
         }
         if (currentParagraphs.isEmpty()) return
+        dropInterruptedTransition()
         val target = targetPara.coerceIn(0, currentParagraphs.size - 1)
         currentParagraphIndex = target
         val (prevText, nextText) = neighborText(currentParagraphs, target)
@@ -434,7 +416,7 @@ internal class CoordinatorPlaybackNavigator(
         if (currentSource == PlaybackSource.AUDIO_FILE) {
             audioFileDelegate.onAudioFileCompleted()
         } else if (currentSource == PlaybackSource.READER) {
-            advanceToNextChapter()
+            transition.request(1)
         } else {
             triggerSiteNextChapter()
         }
@@ -444,7 +426,7 @@ internal class CoordinatorPlaybackNavigator(
         if (currentSource == PlaybackSource.AUDIO_FILE) {
             previousParagraph()
         } else if (currentSource == PlaybackSource.READER) {
-            advanceToPreviousChapter()
+            transition.request(-1)
         } else {
             triggerSitePrevChapter()
         }
@@ -478,14 +460,20 @@ internal class CoordinatorPlaybackNavigator(
     }
 
     fun saveChapterProgress(novelId: String, chapIdx: Int, paraIdx: Int, isCompleted: Boolean) {
+        val chapId = currentChapterId.takeIf { currentNovelId == novelId && currentChapterIndex == chapIdx }
         scope.launch(Dispatchers.IO) {
-            libraryRepositoryProvider()?.updateChapterProgress(
-                novelId = novelId,
-                chapterIndex = chapIdx,
-                paragraphIndex = paraIdx,
-                scrollOffset = 0,
-                isCompleted = isCompleted
-            )
+            try {
+                libraryRepositoryProvider()?.updateChapterProgress(
+                    novelId = novelId,
+                    chapterIndex = chapIdx,
+                    paragraphIndex = paraIdx,
+                    scrollOffset = 0,
+                    isCompleted = isCompleted,
+                    chapterId = chapId
+                )
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Failed saving chapter progress: ${e.message}", e)
+            }
         }
     }
 }

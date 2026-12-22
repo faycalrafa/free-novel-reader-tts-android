@@ -65,14 +65,17 @@ internal class WebNovelDownloadHandler(
             val existingChapters = (if (existingNovel != null) currentDb.chapters[existingNovel.id] else null)
                 ?: currentDb.chapters[targetNovelId] ?: emptyList()
 
+            // Chapters belong to the stored novel, which may be a folder novel with the same title.
+            val novelId = existingNovel?.id ?: targetNovelId
+
             val updatedChapters = existingChapters.toMutableList()
             val existingIdx = updatedChapters.indexOfFirst {
                 it.fileUri == chapterFile.absolutePath || it.title == chapterFile.nameWithoutExtension
             }
 
             val newChapter = Chapter(
-                id = if (existingIdx >= 0) updatedChapters[existingIdx].id else "${targetNovelId}_${chapterFile.name}",
-                novelId = targetNovelId,
+                id = if (existingIdx >= 0) updatedChapters[existingIdx].id else "${novelId}_${chapterFile.name}",
+                novelId = novelId,
                 title = chapterFile.nameWithoutExtension,
                 fileUri = chapterFile.absolutePath,
                 orderIndex = if (existingIdx >= 0) updatedChapters[existingIdx].orderIndex else updatedChapters.size,
@@ -96,7 +99,7 @@ internal class WebNovelDownloadHandler(
                 fallbackIndex = existingNovel?.currentChapterIndex ?: 0
             )
             val updatedNovel = Novel(
-                id = existingNovel?.id ?: targetNovelId,
+                id = novelId,
                 title = novelTitle,
                 rootTreeUri = folder.absolutePath,
                 chapterCount = updatedChapters.size,
@@ -161,14 +164,15 @@ internal class WebNovelDownloadHandler(
                     }
                     val existingChapters = (if (existingNovel != null) currentDb.chapters[existingNovel.id] else null)
                         ?: currentDb.chapters[targetNovelId] ?: emptyList()
+                    val novelId = existingNovel?.id ?: targetNovelId
                     val existingByUri = existingChapters.associateBy { it.fileUri }
                     val existingByTitle = existingChapters.associateBy { it.title }
 
-                    val chapters = NovelDeduplicator.deduplicateChapters(files.mapIndexed { index, file ->
+                    val downloaded = files.mapIndexed { index, file ->
                         val existing = existingByUri[file.absolutePath] ?: existingByTitle[file.nameWithoutExtension]
                         Chapter(
-                            id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(targetNovelId, file.name),
-                            novelId = targetNovelId,
+                            id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(novelId, file.name),
+                            novelId = novelId,
                             title = file.nameWithoutExtension,
                             fileUri = file.absolutePath,
                             orderIndex = index,
@@ -178,7 +182,15 @@ internal class WebNovelDownloadHandler(
                             isCompleted = existing?.isCompleted ?: false,
                             webSourceUrl = existing?.webSourceUrl
                         )
-                    })
+                    }
+                    // Chapters stored elsewhere, like those of a folder novel with this title, stay in front.
+                    val downloadedIds = downloaded.map { it.id }.toSet()
+                    val fromElsewhere = existingChapters.filter {
+                        it.id !in downloadedIds && File(it.fileUri.removePrefix("file://")).parentFile != folder
+                    }
+                    val chapters = NovelDeduplicator.deduplicateChapters(
+                        (fromElsewhere + downloaded).mapIndexed { index, chapter -> chapter.copy(orderIndex = index) }
+                    )
 
                     val currentIndex = ScanCommitMerger.resolveChapterIndex(
                         chapters = chapters,
@@ -186,7 +198,7 @@ internal class WebNovelDownloadHandler(
                         fallbackIndex = existingNovel?.currentChapterIndex ?: 0
                     )
                     val updatedNovel = Novel(
-                        id = existingNovel?.id ?: targetNovelId,
+                        id = novelId,
                         title = novelTitle,
                         rootTreeUri = folder.absolutePath,
                         chapterCount = chapters.size,
