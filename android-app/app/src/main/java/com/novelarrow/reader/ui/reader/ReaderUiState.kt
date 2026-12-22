@@ -47,6 +47,8 @@ data class ReaderUiState(
     val installedVersionName: String = "2.9.0",
     val showRawEditor: Boolean = false,
     val rawChapterContent: String? = null,
+    /** The chapter open in the raw editor; playback can move on to another one meanwhile. */
+    val rawEditorChapter: Chapter? = null,
     val showSignatureMismatchDialog: Boolean = false,
     val signatureMismatchInfo: SignatureCompatibility.Mismatch? = null,
     val showExistingConfigsDialog: Boolean = false,

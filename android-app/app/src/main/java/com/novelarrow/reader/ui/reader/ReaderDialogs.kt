@@ -1,9 +1,6 @@
 package com.novelarrow.reader.ui.reader
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.retain.retain
-import androidx.compose.ui.platform.LocalContext
 import com.novelarrow.reader.data.model.detectEditorLanguage
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
 import com.novelarrow.reader.ui.common.code.CodeEditorDialog
@@ -37,26 +34,13 @@ fun ReaderDialogs(
     }
 
     if (uiState.showRawEditor && uiState.rawChapterContent != null) {
-        // Playback can move on while the editor is open, and a save always goes to the current chapter.
-        val chapter = retain(uiState.rawChapterContent) { uiState.currentChapter }
-        val isStillOpen = uiState.currentChapter?.id == chapter?.id
-        val context = LocalContext.current
+        val chapter = uiState.rawEditorChapter
         CodeEditorDialog(
             title = chapter?.title ?: "Raw Chapter Code",
-            initialContent = uiState.rawChapterContent ?: "",
+            initialContent = uiState.rawChapterContent,
             language = chapter?.detectEditorLanguage() ?: "html",
             onDismiss = { viewModel.dismissRawEditor() },
-            onSave = { newContent ->
-                if (isStillOpen) {
-                    viewModel.saveRawChapterContent(newContent)
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Not saved: the reader moved to another chapter. Copy your text, then open \"${chapter?.title}\" again.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
+            onSave = { newContent -> viewModel.saveRawChapterContent(newContent) }
         )
     }
 

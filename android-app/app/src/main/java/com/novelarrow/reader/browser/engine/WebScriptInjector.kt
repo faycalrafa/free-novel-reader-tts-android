@@ -1,3 +1,4 @@
+// cap-exception: embedded userscript source
 package com.novelarrow.reader.browser.engine
 
 import com.novelarrow.reader.data.model.NextChapterSelectorRule

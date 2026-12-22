@@ -87,6 +87,7 @@ internal class LibraryRefreshScanner(
         val debouncer = ProgressDebouncer(intervalMs = 80L, onProgress = onProgress)
         var totalFilesToScan = 0
         val filesPerNovel = mutableMapOf<String, List<ScannedFileItem>>()
+        val scannedRootPerNovel = mutableMapOf<String, String>()
 
         for (novel in novelsToRefresh) {
             val treeUriStr = novel.rootTreeUri
@@ -127,6 +128,8 @@ internal class LibraryRefreshScanner(
                         }
                     }
                     filesPerNovel[novel.id] = files
+                    // Files found in a tree are named after the tree, not after the folder inside it.
+                    scannedRootPerNovel[novel.id] = treeUriStr.substringBefore("/document/")
                     totalFilesToScan += files.size
                 } catch (e: SecurityException) {
                     AppLogger.w(TAG, "SAF permission denied scanning novel ${novel.title} (${novel.id}): ${e.message}", e)
@@ -139,6 +142,7 @@ internal class LibraryRefreshScanner(
                     val dir = File(targetPath)
                     if (dir.exists() && dir.isDirectory) {
                         val files = mutableListOf<ScannedFileItem>()
+                        var scannedDir = dir
                         if (novel.isLooseRootFiles) {
                             val directFiles = dir.listFiles { f -> f.isFile && SafTreeScanner.isSupported(f.name) } ?: emptyArray()
                             for (f in directFiles) {
@@ -148,16 +152,12 @@ internal class LibraryRefreshScanner(
                             val sharesRoot = novel.subfolderPath == null && novelsToRefresh.count { it.rootTreeUri == treeUriStr } > 1
                             if (sharesRoot) {
                                 val sub = File(dir, novel.title)
-                                if (sub.exists() && sub.isDirectory) {
-                                    SafTreeScanner.collectLocalFiles(sub, files)
-                                } else {
-                                    SafTreeScanner.collectLocalFiles(dir, files)
-                                }
-                            } else {
-                                SafTreeScanner.collectLocalFiles(dir, files)
+                                if (sub.exists() && sub.isDirectory) scannedDir = sub
                             }
+                            SafTreeScanner.collectLocalFiles(scannedDir, files)
                         }
                         filesPerNovel[novel.id] = files
+                        scannedRootPerNovel[novel.id] = scannedDir.path
                         totalFilesToScan += files.size
                     }
                 } catch (e: Exception) {
@@ -183,7 +183,7 @@ internal class LibraryRefreshScanner(
                     json = json
                 )
 
-                val newChaps = NovelDeduplicator.reconcileAndSortChapters(
+                val folderChaps = NovelDeduplicator.reconcileAndSortChapters(
                     novelId = novel.id,
                     novelTitle = novel.title,
                     scannedFiles = files,
@@ -193,6 +193,11 @@ internal class LibraryRefreshScanner(
                     processedFilesCount++
                     debouncer.report(processedFilesCount, totalFilesToScan, name)
                 }
+                val newChaps = StoredChapterMerger.merge(
+                    scanned = folderChaps,
+                    stored = existingChaps,
+                    scannedRoots = listOf(scannedRootPerNovel.getValue(novel.id))
+                )
 
                 val useFolderProgress = folderProgress != null && folderProgress.lastUpdated > novel.lastUpdated
                 val targetChapterId = if (useFolderProgress) {

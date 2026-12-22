@@ -57,6 +57,9 @@ internal class CoordinatorSpeechQueue(
     private var lastEnqueuedParagraphIndex = -1
     private var lastProgressTimestamp = SystemClock.elapsedRealtime()
     private var consecutiveErrorCount = 0
+
+    /** Chapters without readable text since the last spoken paragraph. */
+    private var emptyChapterCount = 0
     private var ttsWatchdogJob: Job? = null
 
     /** Chapter that ended last and when, until the next chapter starts. Only for the gap log. */
@@ -68,6 +71,7 @@ internal class CoordinatorSpeechQueue(
         ttsWatchdogJob?.cancel()
         ttsWatchdogJob = null
         endedChapter = null
+        emptyChapterCount = 0
     }
 
     private fun startEpoch() {
@@ -145,6 +149,10 @@ internal class CoordinatorSpeechQueue(
 
     fun speakCurrentParagraph() {
         val paras = paragraphsProvider()
+        if (currentSourceProvider() == PlaybackSource.READER && nextReadable(0) == null) {
+            skipEmptyChapter()
+            return
+        }
         var idx = currentParagraphIndexProvider()
         if (idx !in paras.indices) return
 
@@ -160,6 +168,7 @@ internal class CoordinatorSpeechQueue(
         }
 
         flush()
+        emptyChapterCount = 0
         lastProgressTimestamp = SystemClock.elapsedRealtime()
         enqueueParagraph(idx, TextToSpeech.QUEUE_FLUSH)
         nextReadable(idx + 1)?.let { enqueueParagraph(it, TextToSpeech.QUEUE_ADD) }
@@ -167,6 +176,20 @@ internal class CoordinatorSpeechQueue(
 
         // Whatever started this speech, the next chapter must be loaded long before this one ends.
         if (currentSourceProvider() == PlaybackSource.READER) followingChapterProvider()
+    }
+
+    /** Goes on to the next chapter when this one has nothing to read, and gives up after several in a row. */
+    private fun skipEmptyChapter() {
+        if (isChangingChapterProvider()) return
+        flush()
+        emptyChapterCount++
+        AppLogger.w(TAG, "Chapter ${currentChapterIdProvider()} has no readable text ($emptyChapterCount in a row)")
+        if (autoNextChapterProvider() && emptyChapterCount < MAX_EMPTY_CHAPTERS) {
+            onChapterAdvanceNeeded()
+        } else {
+            showToast("This chapter has no readable text")
+            onPauseRequested()
+        }
     }
 
     /** Goes on after the last paragraph the slow way: the next chapter is loaded, then spoken. */
@@ -342,6 +365,7 @@ internal class CoordinatorSpeechQueue(
         const val TAG = "CoordinatorSpeechQueue"
         const val WATCHDOG_INTERVAL_MS = 3000L
         const val STALL_LIMIT_MS = 4500L
+        const val MAX_EMPTY_CHAPTERS = 5
 
         /** A chapter change may load a file and start a new utterance, so it gets more time. */
         const val CHAPTER_CHANGE_LIMIT_MS = 6000L

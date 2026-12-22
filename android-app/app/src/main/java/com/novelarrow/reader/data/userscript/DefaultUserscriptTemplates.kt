@@ -1,3 +1,4 @@
+// cap-exception: embedded userscript source
 package com.novelarrow.reader.data.userscript
 
 internal object DefaultUserscriptTemplates {

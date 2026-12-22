@@ -107,3 +107,17 @@
 - Checked by rendered images: picker, settings and reader in both themes. Not checked on a device: frame rate, live battery saver change, cold start colour, TalkBack.
 
 Orchestrator fix after slice 7: `AmbientStyle.lightning` separates lightning strength from the scene, because the 45 % cap in the plan had made reader rain nearly invisible. Contrast test unchanged and passing.
+
+## Slice 8 — Split oversized logic and tests
+
+- Export engine: created `data/export/WavFiles.kt`, `Mp3Encoder.kt`, `SpeechFileSynthesizer.kt`; `AudioExportEngine.kt` keeps the export steps and all its public functions. Export service: created `playback/AudioExportJobs.kt`, `AudioExportNotifications.kt`; `AudioExportService.kt` keeps intents, state and the running job. `TtsManager.kt` is under the cap and was not touched.
+- `// cap-exception` added to `WebScriptInjector.kt` and `DefaultUserscriptTemplates.kt`.
+- Tests moved unchanged: `ChapterParserTest.kt` (32) → also `ChapterParserWordRulesTest.kt`, `ChapterParserContentTest.kt`; `Milestone4Challenger1Test.kt` (24) → also `Milestone4Challenger1UnicodeTest.kt`.
+- `LibraryRefreshScanner.kt`: the per-novel refresh merges its result with chapters stored elsewhere.
+- `CoordinatorSpeechQueue.kt`: a library chapter without readable text is skipped; the fifth in a row, or the first with auto-next off, pauses with the message. This also covers chapters whose paragraphs are all removed by filters. Browser pages behave as before.
+- `ReaderChapterOperationsDelegate.kt`, `ReaderUiState.kt`, `ReaderDialogs.kt`: the raw editor saves to the chapter it opened; the refusal from slice 5 is gone.
+- Tests added, each seen failing first: `SharedTitleNovelTest` 1, `ChapterPreloadAndQueueTest` 4. Changed: `savingChapterInEditorInvalidatesIt` now opens the editor before it saves, because a save needs an opened chapter.
+- Deviations:
+  - `ReaderUiState.kt` was edited: instruction 5 names its new field but not the file.
+  - Log lines of the moved code carry the new file's name as tag, and a failed WAV duration read is now logged instead of silent.
+- Found, not fixed (outside the slice): pressing play on an empty chapter, for example after such a pause, or starting one directly, ends in `CoordinatorSessionRestorer` `giveUp`. From the code, `AudioPlaybackCoordinator.play()` has already set "playing" by then and nothing resets it, so the player would show "playing" in silence. Not reproduced in a test.

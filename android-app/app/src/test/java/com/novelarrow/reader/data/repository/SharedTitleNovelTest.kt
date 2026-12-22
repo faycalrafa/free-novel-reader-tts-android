@@ -133,6 +133,37 @@ class SharedTitleNovelTest {
         assertChapters(1, 2, 3, 4, 5, 6)
     }
 
+    /** A novel that joins the library while the linked folders are scanned is refreshed on its own afterwards. */
+    @Test
+    fun singleNovelRefreshKeepsDownloadedChapters() = runBlocking {
+        createSharedNovel()
+        repository.updateChapterProgress(novelId, 5, 9, 4, isCompleted = true)
+        repository.updateChapterProgress(novelId, 1, 7, 3, isCompleted = false)
+        val downloadedId = repository.getChapters(novelId)[5].id
+        val otherRoot = tempFolder.newFolder("other")
+        writeChapters(File(otherRoot, "Beta"), 1..2)
+        repository.scanRootDirectory(otherRoot.absolutePath)
+        assertTrue(File(folder, "Chapter 4.txt").delete())
+        repository.archiveNovel(novelId)
+
+        var restored = false
+        repository.refreshAllLinkedFolders(
+            onProgress = { _, _, _ ->
+                if (!restored) {
+                    restored = true
+                    runBlocking { repository.restoreNovel(novelId) }
+                }
+            },
+            forceFullRescan = true
+        )
+        assertTrue(restored)
+        assertChapters(1, 2, 3, 5, 6)
+        val downloaded = repository.getChapters(novelId).last()
+        assertEquals(downloadedId, downloaded.id)
+        assertEquals(9, downloaded.lastReadParagraphIndex)
+        assertTrue(downloaded.isCompleted)
+    }
+
     @Test
     fun deletedFilesAreRemovedByTheScanOfTheirOwnPlace() = runBlocking {
         val downloaded = createSharedNovel()

@@ -2,15 +2,10 @@ package com.novelarrow.reader.data.export
 
 import android.content.Context
 import android.media.MediaScannerConnection
-import android.os.Bundle
 import android.os.Environment
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
-import com.novelarrow.reader.data.model.Paragraph
-import com.novelarrow.reader.data.model.ReaderSettings
-import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppLogger
@@ -19,20 +14,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.Locale
 import java.util.UUID
 
-/**
- * High-performance audio synthesis and MP3 conversion engine.
- * Synthesizes chapter paragraphs respecting all TTS rules (header/footer skip,
- * content selector, pronunciation, skip words), concatenates PCM audio streams,
- * and encodes to MP3 via pure-Java LAME.
- */
 typealias GranularProgressCallback = (
     currentChapter: Int,
     totalChapters: Int,
@@ -42,11 +25,13 @@ typealias GranularProgressCallback = (
     statusText: String
 ) -> Unit
 
+/**
+ * High-performance audio synthesis and MP3 conversion engine. Runs an export from chapters to files in Downloads:
+ * [SpeechFileSynthesizer] speaks the chapters, [WavFiles] joins them and [Mp3Encoder] encodes the result.
+ */
 object AudioExportEngine {
 
     private const val TAG = "AudioExportEngine"
-    private const val ONE_MB = 1024L * 1024L
-    private const val MAX_TTS_CHUNK_LENGTH = 3500
 
     fun calculateGranularProgress(
         currentChapter: Int,
@@ -153,7 +138,7 @@ object AudioExportEngine {
                         val initialPct = calculateGranularProgress(index + 1, totalChapters, 0, 0)
                         onProgress?.invoke(index + 1, totalChapters, 0, 0, initialPct, "Chapter ${index + 1}/$totalChapters: ${chapter.title}")
 
-                        val chapterWav = synthesizeChapterToWav(
+                        val chapterWav = SpeechFileSynthesizer.synthesizeChapterToWav(
                             context = context,
                             tts = tts,
                             chapter = chapter,
@@ -180,7 +165,7 @@ object AudioExportEngine {
                             } else {
                                 val mp3Name = String.format("%s_Ch%03d_%s.mp3", safeNovelTitle, index + 1, sanitizeFilename(chapter.title))
                                 val mp3File = File(tempDir, mp3Name)
-                                encodeWavToMp3(chapterWav, mp3File)
+                                Mp3Encoder.encode(chapterWav, mp3File)
                                 chapterWav.delete()
 
                                 if (mp3File.exists()) {
@@ -207,7 +192,7 @@ object AudioExportEngine {
                         val initialPct = ((rawInitialPct * 85) / 100).coerceIn(0, 85)
                         onProgress?.invoke(index + 1, totalChapters, 0, 0, initialPct, "Synthesizing Chapter ${index + 1}/$totalChapters: ${chapter.title}")
 
-                        val chWav = synthesizeChapterToWav(
+                        val chWav = SpeechFileSynthesizer.synthesizeChapterToWav(
                             context = context,
                             tts = tts,
                             chapter = chapter,
@@ -233,7 +218,7 @@ object AudioExportEngine {
 
                     onProgress?.invoke(totalChapters, totalChapters, 0, 0, 90, "Merging audio into single file...")
                     val combinedWav = File(tempDir, "${safeNovelTitle}_combined.wav")
-                    concatenateWavFiles(chapterWavs, combinedWav)
+                    WavFiles.concatenate(chapterWavs, combinedWav)
                     chapterWavs.forEach { it.delete() }
 
                     if (request.audioFormat == AudioExportFormat.WAV) {
@@ -248,7 +233,7 @@ object AudioExportEngine {
                     } else {
                         onProgress?.invoke(totalChapters, totalChapters, 0, 0, 95, "Encoding MP3 audio...")
                         val finalMp3 = File(tempDir, "${safeNovelTitle}.mp3")
-                        encodeWavToMp3(combinedWav, finalMp3)
+                        Mp3Encoder.encode(combinedWav, finalMp3)
                         combinedWav.delete()
 
                         val exportedFile = saveToDownloadsDirectory(context, finalMp3, safeNovelTitle)
@@ -269,7 +254,7 @@ object AudioExportEngine {
                         val initialPct = calculateGranularProgress(index + 1, totalChapters, 0, 0)
                         onProgress?.invoke(index + 1, totalChapters, 0, 0, initialPct, "Chapter ${index + 1}/$totalChapters: ${chapter.title}")
 
-                        val chWav = synthesizeChapterToWav(
+                        val chWav = SpeechFileSynthesizer.synthesizeChapterToWav(
                             context = context,
                             tts = tts,
                             chapter = chapter,
@@ -285,11 +270,11 @@ object AudioExportEngine {
                         )
 
                         if (chWav != null && chWav.exists() && chWav.length() > 44) {
-                            val durationSec = getWavDurationSeconds(chWav)
+                            val durationSec = WavFiles.durationSeconds(chWav)
                             if (currentPartDurationSeconds + durationSec > maxPartSeconds && currentPartWavs.isNotEmpty()) {
                                 // Finalize current part
                                 val partWav = File(tempDir, "${safeNovelTitle}_part${partNumber}.wav")
-                                concatenateWavFiles(currentPartWavs, partWav)
+                                WavFiles.concatenate(currentPartWavs, partWav)
                                 currentPartWavs.forEach { it.delete() }
                                 currentPartWavs.clear()
 
@@ -302,7 +287,7 @@ object AudioExportEngine {
                                     finalOutputFiles.add(saveToDownloadsDirectory(context, partFinalWav, safeNovelTitle))
                                 } else {
                                     val partMp3 = File(tempDir, String.format("%s_Part%02d.mp3", safeNovelTitle, partNumber))
-                                    encodeWavToMp3(partWav, partMp3)
+                                    Mp3Encoder.encode(partWav, partMp3)
                                     partWav.delete()
 
                                     if (partMp3.exists()) {
@@ -321,7 +306,7 @@ object AudioExportEngine {
                     // Remaining part
                     if (currentPartWavs.isNotEmpty() && !isCancelled()) {
                         val partWav = File(tempDir, "${safeNovelTitle}_part${partNumber}.wav")
-                        concatenateWavFiles(currentPartWavs, partWav)
+                        WavFiles.concatenate(currentPartWavs, partWav)
                         currentPartWavs.forEach { it.delete() }
 
                         if (request.audioFormat == AudioExportFormat.WAV) {
@@ -333,7 +318,7 @@ object AudioExportEngine {
                             finalOutputFiles.add(saveToDownloadsDirectory(context, partFinalWav, safeNovelTitle))
                         } else {
                             val partMp3 = File(tempDir, String.format("%s_Part%02d.mp3", safeNovelTitle, partNumber))
-                            encodeWavToMp3(partWav, partMp3)
+                            Mp3Encoder.encode(partWav, partMp3)
                             partWav.delete()
 
                             if (partMp3.exists()) {
@@ -404,7 +389,7 @@ object AudioExportEngine {
                 onProgress?.invoke(pct, "Synthesizing audio: Chunk ${idx + 1}/${chunks.size}")
 
                 val wav = File(tempDir, "chunk_$idx.wav")
-                val success = synthesizeChunkToFile(tts, chunk, wav)
+                val success = SpeechFileSynthesizer.synthesizeChunkToFile(tts, chunk, wav)
                 if (success && wav.exists() && wav.length() > 44) {
                     chunkWavs.add(wav)
                 }
@@ -414,7 +399,7 @@ object AudioExportEngine {
 
             onProgress?.invoke(85, "Combining audio...")
             val combinedWav = File(tempDir, "combined.wav")
-            concatenateWavFiles(chunkWavs, combinedWav)
+            WavFiles.concatenate(chunkWavs, combinedWav)
             chunkWavs.forEach { it.delete() }
 
             val safeTitle = sanitizeFilename(title)
@@ -429,7 +414,7 @@ object AudioExportEngine {
             } else {
                 onProgress?.invoke(90, "Encoding MP3...")
                 val mp3File = File(tempDir, "${safeTitle}.mp3")
-                encodeWavToMp3(combinedWav, mp3File)
+                Mp3Encoder.encode(combinedWav, mp3File)
                 combinedWav.delete()
 
                 saveToDownloadsDirectory(context, mp3File, subFolder = null)
@@ -444,177 +429,6 @@ object AudioExportEngine {
                 }
             }
             tempDir.deleteRecursively()
-        }
-    }
-
-    private suspend fun synthesizeChapterToWav(
-        context: Context,
-        tts: TextToSpeech,
-        chapter: Chapter,
-        libraryRepository: LibraryRepository,
-        settings: ReaderSettings,
-        tempDir: File,
-        isCancelled: () -> Boolean,
-        onParagraphProgress: ((currentPara: Int, totalParas: Int) -> Unit)? = null
-    ): File? {
-        val rawContent = try {
-            libraryRepository.readChapterContent(chapter)
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "Error reading chapter content for '${chapter.title}': ${e.message}")
-            return null
-        }
-        if (rawContent.isBlank()) return null
-
-        // Parse paragraphs strictly obeying all user TTS rules
-        val parsed = ChapterParser.parse(
-            content = rawContent,
-            fileName = chapter.title,
-            contentSelector = settings.contentSelector,
-            contentSelectorEnabled = settings.contentSelectorEnabled,
-            pronunciationRules = settings.pronunciationRules,
-            pronunciationRulesEnabled = settings.pronunciationRulesEnabled,
-            skipWords = settings.skipWords,
-            skipWordsEnabled = settings.skipWordsEnabled,
-            headerSkipString = settings.headerSkipString,
-            headerSkipEnabled = settings.headerSkipEnabled,
-            footerSkipString = settings.footerSkipString,
-            footerSkipEnabled = settings.footerSkipEnabled,
-            headerSkipRules = settings.headerSkipRules,
-            footerSkipRules = settings.footerSkipRules,
-            folderPath = chapter.fileUri,
-            novelUrl = chapter.webSourceUrl
-        )
-        if (parsed.isEmpty()) return null
-
-        val chunkWavs = mutableListOf<File>()
-        var chunkIndex = 0
-        val totalParas = parsed.size
-
-        for ((pIdx, p) in parsed.withIndex()) {
-            if (isCancelled()) break
-            onParagraphProgress?.invoke(pIdx + 1, totalParas)
-            val textToSpeak = p.spokenText.ifBlank { p.rawText }
-            if (textToSpeak.isBlank()) continue
-
-            val chunks = splitTextIntoSafeChunks(textToSpeak)
-            for (chunk in chunks) {
-                if (isCancelled()) break
-                val chunkFile = File(tempDir, "chap_${chapter.id}_chunk_${chunkIndex++}.wav")
-                val success = synthesizeChunkToFile(tts, chunk, chunkFile)
-                if (success && chunkFile.exists() && chunkFile.length() > 44) {
-                    chunkWavs.add(chunkFile)
-                }
-            }
-        }
-
-        if (chunkWavs.isEmpty()) return null
-
-        val chapterWav = File(tempDir, "chapter_${sanitizeFilename(chapter.title)}.wav")
-        concatenateWavFiles(chunkWavs, chapterWav)
-        chunkWavs.forEach { it.delete() }
-        return chapterWav
-    }
-
-    private suspend fun synthesizeChunkToFile(tts: TextToSpeech, text: String, file: File): Boolean {
-        val deferred = CompletableDeferred<Boolean>()
-        val utteranceId = UUID.randomUUID().toString()
-
-        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) {}
-            override fun onDone(id: String?) {
-                if (id == utteranceId) deferred.complete(true)
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onError(id: String?) {
-                if (id == utteranceId) {
-                    AppLogger.w(TAG, "TTS synthesizeToFile error for utterance $id")
-                    deferred.complete(false)
-                }
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onError(id: String?, errorCode: Int) {
-                if (id == utteranceId) {
-                    AppLogger.w(TAG, "TTS synthesizeToFile errorCode: $errorCode")
-                    deferred.complete(false)
-                }
-            }
-        })
-
-        val params = Bundle()
-        val result = tts.synthesizeToFile(text, params, file, utteranceId)
-        if (result != TextToSpeech.SUCCESS) {
-            AppLogger.w(TAG, "tts.synthesizeToFile returned code: $result")
-            return false
-        }
-
-        return deferred.await()
-    }
-
-    private fun encodeWavToMp3(wavFile: File, mp3File: File): Boolean {
-        return try {
-            val main = Main()
-            val args = arrayOf("-b", "128", wavFile.absolutePath, mp3File.absolutePath)
-            main.run(args)
-            true
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed encoding WAV to MP3: ${e.message}", e)
-            false
-        }
-    }
-
-    fun concatenateWavFiles(wavFiles: List<File>, outputFile: File) {
-        if (wavFiles.isEmpty()) return
-        if (wavFiles.size == 1) {
-            wavFiles[0].copyTo(outputFile, overwrite = true)
-            return
-        }
-
-        val firstFile = wavFiles[0]
-        val headerBytes = ByteArray(44)
-        FileInputStream(firstFile).use { it.read(headerBytes) }
-
-        var totalPcmBytes = 0L
-        FileOutputStream(outputFile).use { fos ->
-            fos.write(headerBytes) // Placeholder header
-            val buffer = ByteArray(16 * 1024)
-
-            for (file in wavFiles) {
-                FileInputStream(file).use { fis ->
-                    fis.skip(44) // Skip WAV header
-                    var bytesRead: Int
-                    while (fis.read(buffer).also { bytesRead = it } != -1) {
-                        fos.write(buffer, 0, bytesRead)
-                        totalPcmBytes += bytesRead
-                    }
-                }
-            }
-        }
-
-        // Correct WAV header chunk sizes in outputFile
-        RandomAccessFile(outputFile, "rw").use { raf ->
-            val totalFileSize = 44 + totalPcmBytes
-            // Offset 4: ChunkSize (FileSize - 8)
-            val chunkSize = (totalFileSize - 8).toInt()
-            val chunkSizeBytes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(chunkSize).array()
-            raf.seek(4)
-            raf.write(chunkSizeBytes)
-
-            // Offset 40: Subchunk2Size (total PCM bytes)
-            val subchunk2Bytes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(totalPcmBytes.toInt()).array()
-            raf.seek(40)
-            raf.write(subchunk2Bytes)
-        }
-    }
-
-    private fun getWavDurationSeconds(wavFile: File): Double {
-        return try {
-            val header = ByteArray(44)
-            FileInputStream(wavFile).use { it.read(header) }
-            val byteRate = ByteBuffer.wrap(header, 28, 4).order(ByteOrder.LITTLE_ENDIAN).int
-            val pcmBytes = (wavFile.length() - 44).coerceAtLeast(0)
-            if (byteRate > 0) pcmBytes.toDouble() / byteRate.toDouble() else 0.0
-        } catch (_: Exception) {
-            0.0
         }
     }
 
@@ -658,34 +472,9 @@ object AudioExportEngine {
         }
     }
 
-    fun splitTextIntoSafeChunks(text: String): List<String> {
-        if (text.length <= MAX_TTS_CHUNK_LENGTH) return listOf(text)
+    fun concatenateWavFiles(wavFiles: List<File>, outputFile: File) = WavFiles.concatenate(wavFiles, outputFile)
 
-        val chunks = mutableListOf<String>()
-        var remaining = text
-
-        while (remaining.isNotEmpty()) {
-            if (remaining.length <= MAX_TTS_CHUNK_LENGTH) {
-                chunks.add(remaining)
-                break
-            }
-
-            val window = remaining.substring(0, MAX_TTS_CHUNK_LENGTH)
-            // Try to split at sentence delimiters or punctuation
-            val breakIdx = window.lastIndexOfAny(charArrayOf('.', '!', '?', '\n', '。', '！', '？', ';', '；'))
-            val splitAt = if (breakIdx > MAX_TTS_CHUNK_LENGTH / 2) {
-                breakIdx + 1
-            } else {
-                val spaceIdx = window.lastIndexOf(' ')
-                if (spaceIdx > MAX_TTS_CHUNK_LENGTH / 2) spaceIdx + 1 else MAX_TTS_CHUNK_LENGTH
-            }
-
-            chunks.add(remaining.substring(0, splitAt).trim())
-            remaining = remaining.substring(splitAt).trim()
-        }
-
-        return chunks
-    }
+    fun splitTextIntoSafeChunks(text: String): List<String> = SpeechFileSynthesizer.splitTextIntoSafeChunks(text)
 
     fun sanitizeFilename(name: String): String {
         val cleaned = name.replace(Regex("[^a-zA-Z0-9._\\- ]"), "_").trim()

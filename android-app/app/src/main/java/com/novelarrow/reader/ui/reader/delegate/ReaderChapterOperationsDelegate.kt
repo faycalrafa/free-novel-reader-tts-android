@@ -28,6 +28,7 @@ class ReaderChapterOperationsDelegate(
                 uiState.update {
                     it.copy(
                         rawChapterContent = content,
+                        rawEditorChapter = chapter,
                         showRawEditor = true
                     )
                 }
@@ -38,11 +39,12 @@ class ReaderChapterOperationsDelegate(
     }
 
     fun dismissRawEditor() {
-        uiState.update { it.copy(showRawEditor = false, rawChapterContent = null) }
+        uiState.update { it.copy(showRawEditor = false, rawChapterContent = null, rawEditorChapter = null) }
     }
 
+    /** Saves to the chapter that was opened, even when another one is shown by now. */
     fun saveRawChapterContent(newContent: String) {
-        val chapter = uiState.value.currentChapter ?: return
+        val chapter = uiState.value.rawEditorChapter ?: return
         scope.launch {
             val success = libraryRepository.saveChapterContent(chapter, newContent)
             if (success) {
@@ -51,10 +53,11 @@ class ReaderChapterOperationsDelegate(
                     it.copy(
                         toastMessage = "Saved chapter changes successfully",
                         showRawEditor = false,
-                        rawChapterContent = null
+                        rawChapterContent = null,
+                        rawEditorChapter = null
                     )
                 }
-                loadChapterContent(chapter, true)
+                uiState.value.currentChapter?.takeIf { it.id == chapter.id }?.let { loadChapterContent(it, true) }
             } else {
                 uiState.update { it.copy(toastMessage = "Failed to save chapter content") }
             }

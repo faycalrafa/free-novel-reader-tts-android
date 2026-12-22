@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,6 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowTextToSpeech
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -109,6 +111,7 @@ class ChapterPreloadAndQueueTest {
         engine.spoken.clear()
         engine.stops = 0
         engine.speaking = true
+        ShadowToast.reset()
     }
 
     @After
@@ -307,6 +310,48 @@ class ChapterPreloadAndQueueTest {
     }
 
     @Test
+    fun emptyChaptersAreSkipped() {
+        val chapters = store(4)
+        chapters.subList(1, 3).forEach { File(it.fileUri).writeText("") }
+        play(chapters[0], paragraph = 1)
+        start(queued(text(1, 1)).id)
+        settle()
+        end(queued(text(1, 1)).id)
+        waitUntil("chapter 4 after two empty ones") { isQueued(text(4, 0)) }
+        assertEquals(chapters[3].id, progress.chapterId)
+        assertTrue(player.isPlaying)
+        assertEquals(null, ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun fiveEmptyChaptersInARowPause() {
+        val chapters = store(8)
+        chapters.subList(1, 7).forEach { File(it.fileUri).writeText("") }
+        play(chapters[0])
+        player.nextChapter()
+        waitUntil("pause at an empty chapter") { !player.isPlaying }
+        settle()
+        assertEquals(chapters[5].id, progress.chapterId)
+        assertFalse(progress.isPlaying)
+        assertFalse(isQueued(text(8, 0)))
+        assertEquals(NO_TEXT, ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun emptyChapterPausesWithoutAutoNext() {
+        val chapters = store(3)
+        File(chapters[1].fileUri).writeText("")
+        play(chapters[0])
+        player.autoNextChapterEnabled = false
+        player.nextChapter()
+        waitUntil("pause at the empty chapter") { !player.isPlaying }
+        settle()
+        assertEquals(chapters[1].id, progress.chapterId)
+        assertFalse(isQueued(text(3, 0)))
+        assertEquals(NO_TEXT, ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
     fun watchdogWaitsForPreparedStartThenAdvances() {
         val chapters = store(3)
         prepareSecondChapter(chapters)
@@ -372,12 +417,15 @@ class ChapterPreloadAndQueueTest {
         val scope = CoroutineScope(Dispatchers.Main)
         val before = ChapterPreloader.getOrLoad(repository, settings.getSettings(), chapter)
         var reloaded = false
+        val state = MutableStateFlow(ReaderUiState(currentChapter = chapter))
         val editor = ReaderChapterOperationsDelegate(
-            scope, MutableStateFlow(ReaderUiState(currentChapter = chapter)), repository,
+            scope, state, repository,
             loadChapterContent = { _, _ -> reloaded = true },
             speakAtParagraph = {}, updatePlaybackServiceNotification = {}, onRefreshLibrary = {}
         )
         val edits = ChapterPreloader.editCount
+        editor.openRawChapterEditor()
+        waitUntil("the editor to open") { state.value.showRawEditor }
         editor.saveRawChapterContent(text(1, 9))
         waitUntil("the edited chapter to reload") { reloaded }
         scope.cancel()
@@ -388,6 +436,30 @@ class ChapterPreloadAndQueueTest {
     }
 
     @Test
+    fun editorSavesToTheChapterItOpened() {
+        val chapters = store(2)
+        val scope = CoroutineScope(Dispatchers.Main)
+        val state = MutableStateFlow(ReaderUiState(currentChapter = chapters[0]))
+        val reloaded = mutableListOf<String>()
+        val editor = ReaderChapterOperationsDelegate(
+            scope, state, repository,
+            loadChapterContent = { chapter, _ -> reloaded += chapter.id },
+            speakAtParagraph = {}, updatePlaybackServiceNotification = {}, onRefreshLibrary = {}
+        )
+        val second = File(chapters[1].fileUri).readText()
+        editor.openRawChapterEditor()
+        waitUntil("the editor to open") { state.value.showRawEditor }
+        state.update { it.copy(currentChapter = chapters[1]) }
+        editor.saveRawChapterContent(text(1, 9))
+        waitUntil("the editor to close") { !state.value.showRawEditor }
+        settle()
+        scope.cancel()
+        assertEquals(text(1, 9), File(chapters[0].fileUri).readText())
+        assertEquals(second, File(chapters[1].fileUri).readText())
+        assertEquals("The shown chapter was not edited", emptyList<String>(), reloaded)
+    }
+
+    @Test
     fun pauseWritesFolderProgressAtOnce() {
         val chapters = store(2)
         play(chapters[0], paragraph = 1)
@@ -395,5 +467,9 @@ class ChapterPreloadAndQueueTest {
         file.delete()
         player.pause()
         waitUntil(".progress.json") { file.exists() && file.readText().contains(chapters[0].id) }
+    }
+
+    private companion object {
+        const val NO_TEXT = "This chapter has no readable text"
     }
 }
