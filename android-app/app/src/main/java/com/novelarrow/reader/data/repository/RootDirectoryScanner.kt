@@ -83,8 +83,7 @@ internal class RootDirectoryScanner(
                         }
                         if (!forceFullRescan &&
                             existingSubNovel != null &&
-                            existingSubNovel.dirSignature.isNotBlank() &&
-                            existingSubNovel.dirSignature == sig &&
+                            sig.isNotBlank() && ScanSignatures.folderPart(existingSubNovel.dirSignature) == sig &&
                             existingSubNovel.chapterCount > 0
                         ) {
                             skippedCount++
@@ -108,8 +107,7 @@ internal class RootDirectoryScanner(
                     }
                     if (!forceFullRescan &&
                         existingLoose != null &&
-                        existingLoose.dirSignature.isNotBlank() &&
-                        existingLoose.dirSignature == looseDirSignature &&
+                        looseDirSignature.isNotBlank() && ScanSignatures.folderPart(existingLoose.dirSignature) == looseDirSignature &&
                         existingLoose.chapterCount > 0
                     ) {
                         skippedCount++
@@ -233,7 +231,7 @@ internal class RootDirectoryScanner(
                 json = json
             )
 
-            val chapters = NovelDeduplicator.reconcileAndSortChapters(
+            val scannedChapters = NovelDeduplicator.reconcileAndSortChapters(
                 novelId = novelId,
                 novelTitle = dirName,
                 scannedFiles = effectiveFiles,
@@ -243,6 +241,11 @@ internal class RootDirectoryScanner(
                 currentProgressIndex++
                 debouncer.report(currentProgressIndex, totalFilesCount, name)
             }
+            val chapters = StoredChapterMerger.merge(
+                scanned = scannedChapters,
+                stored = existingDbChapters,
+                scannedRoots = listOf(subfolderPath ?: treeUriStr)
+            )
 
             val useFolderProgress = folderProgress != null && (existingDbNovel == null || folderProgress.lastUpdated > existingDbNovel.lastUpdated)
             val targetChapterId = if (useFolderProgress) {
@@ -276,7 +279,7 @@ internal class RootDirectoryScanner(
                 folderDocId = folderDocId,
                 isLooseRootFiles = false,
                 currentChapterId = chapters.getOrNull(resolvedIndex)?.id,
-                dirSignature = dirSig
+                dirSignature = if (isDirectLocal) ScanSignatures.withFolderPart(existingDbNovel?.dirSignature, dirSig) else ""
             )
 
             newNovels.add(novel)
@@ -333,7 +336,7 @@ internal class RootDirectoryScanner(
                 json = json
             )
 
-            val chapters = NovelDeduplicator.reconcileAndSortChapters(
+            val scannedChapters = NovelDeduplicator.reconcileAndSortChapters(
                 novelId = novelId,
                 novelTitle = novelTitle,
                 scannedFiles = effectiveFiles,
@@ -343,6 +346,11 @@ internal class RootDirectoryScanner(
                 currentProgressIndex++
                 debouncer.report(currentProgressIndex, totalFilesCount, name)
             }
+            val chapters = StoredChapterMerger.merge(
+                scanned = scannedChapters,
+                stored = existingDbChapters,
+                scannedRoots = listOf(subfolderPath ?: treeUriStr)
+            )
 
             val useFolderProgress = folderProgress != null && (existingDbNovel == null || folderProgress.lastUpdated > existingDbNovel.lastUpdated)
             val targetChapterId = if (useFolderProgress) {
@@ -372,7 +380,7 @@ internal class RootDirectoryScanner(
                 folderDocId = folderDocId,
                 isLooseRootFiles = true,
                 currentChapterId = chapters.getOrNull(resolvedIndex)?.id,
-                dirSignature = if (isDirectLocal) looseDirSignature else ""
+                dirSignature = if (isDirectLocal) ScanSignatures.withFolderPart(existingDbNovel?.dirSignature, looseDirSignature) else ""
             )
 
             newNovels.add(novel)

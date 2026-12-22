@@ -45,6 +45,62 @@ internal class WebNovelDownloadHandler(
         return result
     }
 
+    private fun downloadRoots(folder: File): List<String> =
+        (BackupRestoreManager.getNovelReaderRoots(context) + folder).map { it.absolutePath }
+
+    /** The downloaded novel itself, or else a same-title novel, first the one that already has files of [folder]. */
+    private fun findStoredNovel(db: LibraryDatabase, novelId: String, novelTitle: String, folder: File): Novel? {
+        db.novels.firstOrNull { it.id == novelId }?.let { return it }
+        val sameTitle = db.novels.filter { it.title.equals(novelTitle, ignoreCase = true) }
+        return sameTitle.firstOrNull {
+            StoredChapterMerger.hasChapterUnder(db.chapters[it.id] ?: emptyList(), listOf(folder.absolutePath))
+        } ?: sameTitle.firstOrNull()
+    }
+
+    /** Novel to store after a download. A novel whose files are elsewhere keeps its folder and type. */
+    private fun novelAfterDownload(
+        existing: Novel?,
+        novelId: String,
+        novelTitle: String,
+        storedChapters: List<Chapter>,
+        chapters: List<Chapter>,
+        folder: File,
+        roots: List<String>,
+        webUrl: String?
+    ): Novel {
+        val currentIndex = ScanCommitMerger.resolveChapterIndex(
+            chapters = chapters,
+            chapterId = existing?.currentChapterId,
+            fallbackIndex = existing?.currentChapterIndex ?: 0
+        )
+        val base = if (existing != null && StoredChapterMerger.isStoredOutside(existing, storedChapters, roots)) {
+            existing.copy(isArchived = false)
+        } else {
+            Novel(
+                id = novelId,
+                title = novelTitle,
+                rootTreeUri = folder.absolutePath,
+                isWebNovel = true,
+                subfolderPath = folder.absolutePath
+            )
+        }
+        return base.copy(
+            chapterCount = chapters.size,
+            completedCount = chapters.count { it.isCompleted },
+            currentChapterIndex = currentIndex,
+            currentChapterId = chapters.getOrNull(currentIndex)?.id,
+            lastUpdated = System.currentTimeMillis(),
+            webUrl = webUrl
+        )
+    }
+
+    /** [updated] replaces its old entry and same-title duplicates, but not another novel with files elsewhere. */
+    private fun replaceNovel(db: LibraryDatabase, updated: Novel, novelTitle: String, roots: List<String>): List<Novel> =
+        db.novels.filter {
+            it.id != updated.id && (!it.title.equals(novelTitle, ignoreCase = true) ||
+                StoredChapterMerger.isStoredOutside(it, db.chapters[it.id] ?: emptyList(), roots))
+        } + updated
+
     suspend fun addDownloadedChapter(
         novelTitle: String,
         chapterFile: File,
@@ -59,9 +115,7 @@ internal class WebNovelDownloadHandler(
             val folder = chapterFile.parentFile ?: WebNovelDownloader.getNovelDownloadDirectory(context, novelTitle)
 
             val currentDb = LibraryStateManager.loadDatabaseLocked(roomDelegate)
-            val existingNovel = currentDb.novels.firstOrNull {
-                it.id == targetNovelId || it.title.equals(novelTitle, ignoreCase = true)
-            }
+            val existingNovel = findStoredNovel(currentDb, targetNovelId, novelTitle, folder)
             val existingChapters = (if (existingNovel != null) currentDb.chapters[existingNovel.id] else null)
                 ?: currentDb.chapters[targetNovelId] ?: emptyList()
 
@@ -92,31 +146,18 @@ internal class WebNovelDownloadHandler(
                 updatedChapters.add(newChapter)
             }
 
-            val completedCount = updatedChapters.count { it.isCompleted }
-            val currentIndex = ScanCommitMerger.resolveChapterIndex(
+            val roots = downloadRoots(folder)
+            val updatedNovel = novelAfterDownload(
+                existing = existingNovel,
+                novelId = novelId,
+                novelTitle = novelTitle,
+                storedChapters = existingChapters,
                 chapters = updatedChapters,
-                chapterId = existingNovel?.currentChapterId,
-                fallbackIndex = existingNovel?.currentChapterIndex ?: 0
+                folder = folder,
+                roots = roots,
+                webUrl = sourceUrl.ifBlank { existingNovel?.webUrl }
             )
-            val updatedNovel = Novel(
-                id = novelId,
-                title = novelTitle,
-                rootTreeUri = folder.absolutePath,
-                chapterCount = updatedChapters.size,
-                completedCount = completedCount,
-                currentChapterIndex = currentIndex,
-                lastUpdated = System.currentTimeMillis(),
-                isWebNovel = true,
-                webUrl = sourceUrl.ifBlank { existingNovel?.webUrl },
-                subfolderPath = folder.absolutePath,
-                folderDocId = null,
-                isLooseRootFiles = false,
-                currentChapterId = updatedChapters.getOrNull(currentIndex)?.id
-            )
-
-            val updatedNovels = currentDb.novels.filter {
-                it.id != updatedNovel.id && !it.title.equals(novelTitle, ignoreCase = true)
-            } + updatedNovel
+            val updatedNovels = replaceNovel(currentDb, updatedNovel, novelTitle, roots)
 
             val updatedChaptersMap = currentDb.chapters.toMutableMap().apply {
                 put(updatedNovel.id, updatedChapters)
@@ -154,68 +195,42 @@ internal class WebNovelDownloadHandler(
                 val safeTitle = WebNovelDownloader.sanitizeFileName(novelTitle)
                 val targetNovelId = "web_novel_${safeTitle}"
                 val folder = WebNovelDownloader.getNovelDownloadDirectory(context, novelTitle)
-                val files = (folder.listFiles() ?: emptyArray())
-                    .filter { it.isFile && SafTreeScanner.isSupported(it.name) }
-                    .sortedWith { a, b -> NaturalOrderComparator.compare(a.name, b.name) }
+                val files = collectFilesRecursively(folder)
+                    .sortedWith { a, b -> NaturalOrderComparator.compare(a.second, b.second) }
 
                 if (files.isNotEmpty()) {
-                    val existingNovel = currentDb.novels.firstOrNull {
-                        it.id == targetNovelId || it.title.equals(novelTitle, ignoreCase = true)
-                    }
+                    val existingNovel = findStoredNovel(currentDb, targetNovelId, novelTitle, folder)
                     val existingChapters = (if (existingNovel != null) currentDb.chapters[existingNovel.id] else null)
                         ?: currentDb.chapters[targetNovelId] ?: emptyList()
                     val novelId = existingNovel?.id ?: targetNovelId
-                    val existingByUri = existingChapters.associateBy { it.fileUri }
-                    val existingByTitle = existingChapters.associateBy { it.title }
-
-                    val downloaded = files.mapIndexed { index, file ->
-                        val existing = existingByUri[file.absolutePath] ?: existingByTitle[file.nameWithoutExtension]
+                    val downloaded = files.mapIndexed { index, (file, relPath) ->
                         Chapter(
-                            id = existing?.id ?: NovelDeduplicator.generateCanonicalChapterId(novelId, file.name),
+                            id = NovelDeduplicator.generateCanonicalChapterId(novelId, file.name),
                             novelId = novelId,
-                            title = file.nameWithoutExtension,
+                            title = relPath.substringBeforeLast('.'),
                             fileUri = file.absolutePath,
                             orderIndex = index,
-                            sizeBytes = file.length(),
-                            lastReadParagraphIndex = existing?.lastReadParagraphIndex ?: 0,
-                            lastScrollOffset = existing?.lastScrollOffset ?: 0,
-                            isCompleted = existing?.isCompleted ?: false,
-                            webSourceUrl = existing?.webSourceUrl
+                            sizeBytes = file.length()
                         )
                     }
-                    // Chapters stored elsewhere, like those of a folder novel with this title, stay in front.
-                    val downloadedIds = downloaded.map { it.id }.toSet()
-                    val fromElsewhere = existingChapters.filter {
-                        it.id !in downloadedIds && File(it.fileUri.removePrefix("file://")).parentFile != folder
-                    }
-                    val chapters = NovelDeduplicator.deduplicateChapters(
-                        (fromElsewhere + downloaded).mapIndexed { index, chapter -> chapter.copy(orderIndex = index) }
+                    val chapters = StoredChapterMerger.merge(
+                        scanned = NovelDeduplicator.deduplicateChapters(downloaded),
+                        stored = existingChapters,
+                        scannedRoots = listOf(folder.absolutePath)
                     )
 
-                    val currentIndex = ScanCommitMerger.resolveChapterIndex(
+                    val roots = downloadRoots(folder)
+                    val updatedNovel = novelAfterDownload(
+                        existing = existingNovel,
+                        novelId = novelId,
+                        novelTitle = novelTitle,
+                        storedChapters = existingChapters,
                         chapters = chapters,
-                        chapterId = existingNovel?.currentChapterId,
-                        fallbackIndex = existingNovel?.currentChapterIndex ?: 0
+                        folder = folder,
+                        roots = roots,
+                        webUrl = existingNovel?.webUrl
                     )
-                    val updatedNovel = Novel(
-                        id = novelId,
-                        title = novelTitle,
-                        rootTreeUri = folder.absolutePath,
-                        chapterCount = chapters.size,
-                        completedCount = chapters.count { it.isCompleted },
-                        currentChapterIndex = currentIndex,
-                        lastUpdated = System.currentTimeMillis(),
-                        isWebNovel = true,
-                        webUrl = existingNovel?.webUrl,
-                        subfolderPath = folder.absolutePath,
-                        folderDocId = null,
-                        isLooseRootFiles = false,
-                        currentChapterId = chapters.getOrNull(currentIndex)?.id
-                    )
-
-                    val updatedNovels = currentDb.novels.filter {
-                        it.id != updatedNovel.id && !it.title.equals(novelTitle, ignoreCase = true)
-                    } + updatedNovel
+                    val updatedNovels = replaceNovel(currentDb, updatedNovel, novelTitle, roots)
 
                     val updatedChaptersMap = currentDb.chapters.toMutableMap().apply {
                         put(updatedNovel.id, chapters)
@@ -261,7 +276,7 @@ internal class WebNovelDownloadHandler(
 
                 // Step B: Lock-free disk scan with multi-root directory-fingerprint delta skip
                 val changedNovelsByNorm = mutableMapOf<String, Novel>()
-                val changedChaptersByNovelId = mutableMapOf<String, MutableList<Chapter>>()
+                val changedChaptersByNovelId = mutableMapOf<String, List<Chapter>>()
                 var skippedCount = 0
 
                 val rootCandidates = FileIdentityDeduplicator.deduplicateDirectories(
@@ -277,6 +292,7 @@ internal class WebNovelDownloadHandler(
                     }
                 }
 
+                val rootPaths = (BackupRestoreManager.getNovelReaderRoots(context) + rootCandidates).map { it.absolutePath }
                 val seenDirKeys = mutableSetOf<String>()
                 val novelDirsByNorm = LinkedHashMap<String, MutableList<File>>()
 
@@ -303,16 +319,21 @@ internal class WebNovelDownloadHandler(
                     val novelId = "web_novel_${safeTitle}"
                     val dirPathSet = sortedDirs.map { it.absolutePath }.toSet()
 
-                    val existingDbNovel = currentNovels.firstOrNull {
+                    val candidates = currentNovels.filter {
                         it.id == novelId ||
                             NovelDeduplicator.normalizeForMatching(it.title) == normKey ||
                             (it.rootTreeUri.isNotBlank() && it.rootTreeUri.removePrefix("file://") in dirPathSet)
                     }
+                    val existingDbNovel = candidates.firstOrNull { it.id == novelId }
+                        ?: candidates.takeIf { it.size > 1 }?.firstOrNull {
+                            val stored = LibraryStateManager.chaptersCache[it.id] ?: roomDelegate.loadChaptersForNovel(it.id)
+                            StoredChapterMerger.hasChapterUnder(stored, dirPathSet.toList())
+                        }
+                        ?: candidates.firstOrNull()
 
                     if (!forceFullRescan &&
                         existingDbNovel != null &&
-                        existingDbNovel.dirSignature.isNotBlank() &&
-                        existingDbNovel.dirSignature == combinedSig
+                        ScanSignatures.webPart(existingDbNovel.dirSignature) == combinedSig
                     ) {
                         skippedCount++
                         continue
@@ -368,10 +389,11 @@ internal class WebNovelDownloadHandler(
                             webSourceUrl = existing?.webSourceUrl
                         )
                     }
-                    val chapters = NovelDeduplicator.deduplicateChapters(rawChapters)
-                        .sortedWith { a, b -> NaturalOrderComparator.compare(a.title, b.title) }
-                        .mapIndexed { idx, ch -> ch.copy(orderIndex = idx) }
-                        .toMutableList()
+                    val chapters = StoredChapterMerger.merge(
+                        scanned = NovelDeduplicator.deduplicateChapters(rawChapters),
+                        stored = StoredChapterMerger.dropMissingFiles(existingDbChapters, rootPaths),
+                        scannedRoots = sortedDirs.map { it.absolutePath }
+                    )
 
                     val useFolderProgress = folderProgress != null && (existingDbNovel == null || folderProgress.lastUpdated > existingDbNovel.lastUpdated)
                     val targetChapterId = if (useFolderProgress) {
@@ -390,22 +412,21 @@ internal class WebNovelDownloadHandler(
                         if (useFolderProgress) folderProgress.currentChapterIndex else existingDbNovel?.currentChapterIndex ?: folderProgress?.currentChapterIndex ?: 0
                     }.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
 
-                    val novel = Novel(
-                        id = actualNovelId,
-                        title = existingDbNovel?.title ?: dirTitle,
+                    val storedOutside = existingDbNovel != null &&
+                        StoredChapterMerger.isStoredOutside(existingDbNovel, existingDbChapters, rootPaths)
+                    val base = existingDbNovel ?: Novel(id = actualNovelId, title = dirTitle, rootTreeUri = "", isWebNovel = true)
+                    val located = if (storedOutside) base else base.copy(
                         rootTreeUri = primaryDir.absolutePath,
+                        subfolderPath = primaryDir.absolutePath,
+                        folderDocId = null,
+                        isLooseRootFiles = false
+                    )
+                    val novel = located.copy(
                         chapterCount = chapters.size,
                         completedCount = chapters.count { it.isCompleted },
                         currentChapterIndex = resolvedIndex,
-                        lastUpdated = existingDbNovel?.lastUpdated ?: System.currentTimeMillis(),
-                        isWebNovel = existingDbNovel?.isWebNovel ?: true,
-                        webUrl = existingDbNovel?.webUrl,
-                        isArchived = existingDbNovel?.isArchived ?: false,
-                        subfolderPath = primaryDir.absolutePath,
-                        folderDocId = null,
-                        isLooseRootFiles = false,
                         currentChapterId = chapters.getOrNull(resolvedIndex)?.id,
-                        dirSignature = combinedSig
+                        dirSignature = ScanSignatures.withWebPart(existingDbNovel?.dirSignature, combinedSig)
                     )
                     changedNovelsByNorm[normKey] = novel
                     changedChaptersByNovelId[novel.id] = chapters
