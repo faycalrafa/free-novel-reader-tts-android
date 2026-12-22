@@ -24,6 +24,7 @@ import com.novelarrow.reader.ui.browser.BrowserViewModel
 import com.novelarrow.reader.ui.reader.ReaderScreen
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.ui.reader.ReaderViewModel
+import com.novelarrow.reader.ui.settings.AmbientAnimationScreen
 import com.novelarrow.reader.ui.settings.BrowserIgnoredSelectorsScreen
 import com.novelarrow.reader.ui.settings.BrowserNextSelectorScreen
 import com.novelarrow.reader.ui.settings.ContentSelectorScreen
@@ -149,7 +150,7 @@ fun AppNavHost(
                             currentTheme = uiState.settings.theme,
                             onThemeChange = { viewModel.updateTheme(it) },
                             currentMediaCardTheme = uiState.settings.mediaCardAnimationTheme,
-                            onMediaCardThemeChange = { viewModel.updateMediaCardAnimationTheme(it) },
+                            onNavigateToAmbientAnimation = { navigateToSubScreen(AppScreen.SETTINGS_AMBIENT_ANIMATION) },
                             onOpenDrawer = onOpenDrawer,
                             onNavigateToToolbarSettings = { navigateToSubScreen(AppScreen.TOOLBAR_SETTINGS) },
                             onNavigateToHardwareButtons = { navigateToSubScreen(AppScreen.HARDWARE_BUTTON_SETTINGS) },
@@ -163,6 +164,15 @@ fun AppNavHost(
                             onClearAllData = { viewModel.clearAllData() },
                             onOpenAudioSettings = onOpenAudioSettings,
                             onNavigateToAbout = { onCurrentScreenChange(AppScreen.ABOUT) }
+                        )
+                    }
+                    AppScreen.SETTINGS_AMBIENT_ANIMATION -> {
+                        AmbientAnimationScreen(
+                            selectedTheme = uiState.settings.mediaCardAnimationTheme,
+                            onSelectTheme = { viewModel.updateMediaCardAnimationTheme(it) },
+                            readerAmbientEnabled = uiState.settings.readerAmbientEnabled,
+                            onReaderAmbientEnabledChange = { viewModel.updateReaderAmbientEnabled(it) },
+                            onNavigateBack = { onCurrentScreenChange(subScreenSourceScreen) }
                         )
                     }
                     AppScreen.VOICE_ENGINE -> {

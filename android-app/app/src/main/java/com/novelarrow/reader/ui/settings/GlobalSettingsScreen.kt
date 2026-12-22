@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
@@ -73,7 +74,7 @@ fun GlobalSettingsScreen(
     currentTheme: ThemeMode = ThemeMode.DARK,
     onThemeChange: (ThemeMode) -> Unit = {},
     currentMediaCardTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER,
-    onMediaCardThemeChange: (MediaCardAnimationTheme) -> Unit = {},
+    onNavigateToAmbientAnimation: () -> Unit = {},
     onOpenDrawer: () -> Unit,
     onNavigateToToolbarSettings: () -> Unit,
     onNavigateToHardwareButtons: () -> Unit,
@@ -149,10 +150,17 @@ fun GlobalSettingsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            MediaCardAnimationPickerCard(
-                selectedTheme = currentMediaCardTheme,
-                onSelectTheme = onMediaCardThemeChange
-            )
+            Card(
+                border = hairlineBorder(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                SettingsNavigationItem(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "Ambient animation",
+                    subtitle = currentMediaCardTheme.label,
+                    onClick = onNavigateToAmbientAnimation
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 

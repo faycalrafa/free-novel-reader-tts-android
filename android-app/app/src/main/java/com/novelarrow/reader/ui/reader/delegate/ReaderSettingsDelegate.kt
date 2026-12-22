@@ -28,6 +28,10 @@ class ReaderSettingsDelegate(
         }
     }
 
+    fun updateReaderAmbientEnabled(enabled: Boolean) {
+        scope.launch { settingsRepository.setReaderAmbientEnabled(enabled) }
+    }
+
     fun updateFontSize(sizeSp: Float) {
         scope.launch { settingsRepository.setFontSize(sizeSp) }
     }

@@ -5,6 +5,7 @@ enum class AppScreen {
     ABOUT,
     BROWSER,
     SETTINGS,
+    SETTINGS_AMBIENT_ANIMATION,
     TOOLBAR_SETTINGS,
     HARDWARE_BUTTON_SETTINGS,
     SETTINGS_PRONUNCIATION,
@@ -22,3 +23,20 @@ enum class AppScreen {
     CHANGELOG,
     TEXT_TO_MP3
 }
+
+/** Screens whose back button returns to the screen they were opened from. */
+internal val SUB_SCREENS = setOf(
+    AppScreen.SETTINGS_AMBIENT_ANIMATION,
+    AppScreen.TOOLBAR_SETTINGS,
+    AppScreen.HARDWARE_BUTTON_SETTINGS,
+    AppScreen.SETTINGS_PRONUNCIATION,
+    AppScreen.SETTINGS_SKIP_WORDS,
+    AppScreen.SETTINGS_HEADER_FOOTER_SKIPS,
+    AppScreen.SETTINGS_CONTENT_SELECTOR,
+    AppScreen.VOICE_ENGINE,
+    AppScreen.SETTINGS_BROWSER_IGNORED_SELECTORS,
+    AppScreen.SETTINGS_BROWSER_NEXT_SELECTOR,
+    AppScreen.BROWSER_REORDER_BUTTONS,
+    AppScreen.BROWSER_HISTORY,
+    AppScreen.BROWSER_DOWNLOADS
+)

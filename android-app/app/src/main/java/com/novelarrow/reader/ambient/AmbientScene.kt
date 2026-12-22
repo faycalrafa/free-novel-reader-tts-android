@@ -21,6 +21,7 @@ interface AmbientScene {
  * @param isDark whether the canvas under the scene is dark
  * @param density multiplies the number of particles
  * @param intensity multiplies the opacity of everything
+ * @param lightning multiplies the opacity of lightning and its flash, on top of [intensity]
  * @param motionScale multiplies the speed of movement; flashes and event timing stay in real time
  * @param unit pixels per dp
  */
@@ -28,6 +29,7 @@ data class AmbientStyle(
     val isDark: Boolean = true,
     val density: Float = 1f,
     val intensity: Float = 1f,
+    val lightning: Float = 1f,
     val motionScale: Float = 1f,
     val unit: Float = 1f
 )

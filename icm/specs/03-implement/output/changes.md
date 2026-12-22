@@ -92,3 +92,18 @@
   - Snowfall also has faint hills and pines, and rain has ripples. The card draws scenes at 88 % intensity, and its grey text is lighter with a soft shadow; text sizes and layout are unchanged.
 - Contrast is tested on rendered frames: at least 99 % of each reader page keeps 4.5:1 with the body text, and 97 % of the card with its grey text. Single small sparks and lightning bolts can be brighter; on the card, the check leaves out the 2 seconds after a strike.
 - Checked by rendered images of all five themes on the card and on dark and light reader pages. Not checked on a device: real frame time at 90 Hz, and how smoothly the system shows 4 card updates per second.
+
+## Slice 7 — Reader ambience and picker screen
+
+- Created `ui/ambient/AmbientBackground.kt`, `ui/ambient/AmbientMotionPolicy.kt`, `ui/settings/AmbientAnimationScreen.kt`, `res/values/colors.xml`. Deleted `ui/settings/MediaCardAnimationPickerCard.kt`.
+- Files changed: `data/model/Models.kt`, `data/repository/SettingsRepository.kt`, `ui/reader/` (`ReaderViewModel.kt`, `ReaderScreen.kt`, `ReaderContentView.kt`, `delegate/ReaderSettingsDelegate.kt`), `ui/settings/GlobalSettingsScreen.kt`, `AppScreen.kt`, `AppNavHost.kt`, `MainActivity.kt`, `res/values/themes.xml`.
+- Tests added: `AmbientAnimationSettingsTest.kt` (10 tests; one also writes screen pictures to `app/build/ambient-preview/screens/`). No existing test changed.
+- Reader strength: rain 0.39 (44 % of the card's 0.88, lightning included) with 1.3 times the drops; other scenes 0.62 in Dark and 0.55 in Light. `RainThunderScene.kt` already applies `intensity` to the bolt, so it was not edited. The 140 dp spacer stays: the dock sits below the text, not over it.
+- Deviations (additions inside the listed files):
+  - Contrast: in Light every sampled pixel keeps 4.5:1. In Dark up to 0.1 % of the page's pixels, the centres of sparks, stars, flakes and the bolt, come closer than that; the test allows no more.
+  - The list of screens whose back button returns to their source moved from `MainActivity.kt` to `SUB_SCREENS` in `AppScreen.kt`, so a test can check it.
+  - The marker bar now spans the paragraph instead of a fixed 20 dp. The selection check uses the same reserved space, so selecting no longer moves text either.
+  - Tiles and the large preview are dark in both app themes, like the media card. The screen says why scenes stand still when battery saver or "Remove animations" is on.
+- Checked by rendered images: picker, settings and reader in both themes. Not checked on a device: frame rate, live battery saver change, cold start colour, TalkBack.
+
+Orchestrator fix after slice 7: `AmbientStyle.lightning` separates lightning strength from the scene, because the 45 % cap in the plan had made reader rain nearly invisible. Contrast test unchanged and passing.

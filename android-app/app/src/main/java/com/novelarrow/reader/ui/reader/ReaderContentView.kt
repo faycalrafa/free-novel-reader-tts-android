@@ -5,15 +5,15 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Check
@@ -25,6 +25,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -85,13 +89,20 @@ fun ReaderContentView(
             itemsIndexed(paragraphs, key = { index, _ -> index }) { index, paragraph ->
                 val isCurrent = index == currentIndex
                 val isSelected = selectedIndices.contains(index)
-                val backgroundColor by animateColorAsState(
+                // Both are read only while drawing, so the 350 ms transition recomposes nothing.
+                val highlight = animateColorAsState(
                     targetValue = when {
                         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                         isCurrent -> tokens.readerHighlight
-                        else -> Color.Transparent
+                        else -> tokens.readerHighlight.copy(alpha = 0f)
                     },
+                    animationSpec = tween(HIGHLIGHT_MS),
                     label = "highlight_anim"
+                )
+                val marker = animateFloatAsState(
+                    targetValue = if (isCurrent && !isSelected) 1f else 0f,
+                    animationSpec = tween(HIGHLIGHT_MS),
+                    label = "marker_anim"
                 )
 
                 Box(
@@ -99,7 +110,7 @@ fun ReaderContentView(
                         .readingColumn()
                         .padding(vertical = 4.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(backgroundColor)
+                        .paragraphHighlight(highlight, marker, tokens.readerHighlightBar)
                         .combinedClickable(
                             onClick = {
                                 if (isSelectionMode) {
@@ -112,48 +123,39 @@ fun ReaderContentView(
                                 selectedIndices = if (isSelected) selectedIndices - index else selectedIndices + index
                             }
                         )
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .padding(end = 8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isCurrent && !isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .height(20.dp)
-                                    .background(tokens.readerHighlightBar, RoundedCornerShape(2.dp))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-
-                        if (isSelected) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .padding(end = 4.dp)
-                            )
-                        }
-
-                        val textToDisplay = paragraph.spokenText.ifBlank { paragraph.rawText }
-                        Text(
-                            text = textToDisplay,
-                            style = if (paragraph.isHeading) {
-                                MaterialTheme.typography.titleMedium.copy(
-                                    fontSize = (fontSizeSp + 4).sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = (fontSizeSp + 10).sp
-                                )
-                            } else {
-                                MaterialTheme.typography.bodyLarge.copy(
-                                    fontSize = fontSizeSp.sp,
-                                    lineHeight = (fontSizeSp * 1.6f).sp
-                                )
-                            },
-                            color = MaterialTheme.colorScheme.onBackground
+                    // The check and the marker share a gutter every row reserves, so the text never moves.
+                    if (isSelected) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .size(GutterWidth)
+                                .padding(1.dp)
                         )
                     }
+
+                    val textToDisplay = paragraph.spokenText.ifBlank { paragraph.rawText }
+                    Text(
+                        text = textToDisplay,
+                        style = if (paragraph.isHeading) {
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontSize = (fontSizeSp + 4).sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = (fontSizeSp + 10).sp
+                            )
+                        } else {
+                            MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = fontSizeSp.sp,
+                                lineHeight = (fontSizeSp * 1.6f).sp
+                            )
+                        },
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = GutterWidth, top = 6.dp, bottom = 6.dp)
+                    )
                 }
             }
 
@@ -237,5 +239,25 @@ fun ReaderContentView(
                 }
             }
         }
+    }
+}
+
+private const val HIGHLIGHT_MS = 350
+private val GutterWidth = 14.dp
+
+/** The highlight, and a marker bar that grows from its middle to the height of the paragraph. */
+private fun Modifier.paragraphHighlight(highlight: State<Color>, marker: State<Float>, bar: Color): Modifier = drawBehind {
+    drawRect(highlight.value)
+    val shown = marker.value
+    if (shown > 0f) {
+        val width = 3.dp.toPx()
+        val height = (size.height - 16.dp.toPx()).coerceAtLeast(width) * shown
+        drawRoundRect(
+            color = bar,
+            topLeft = Offset(4.dp.toPx(), (size.height - height) / 2f),
+            size = Size(width, height),
+            cornerRadius = CornerRadius(width / 2f),
+            alpha = shown
+        )
     }
 }

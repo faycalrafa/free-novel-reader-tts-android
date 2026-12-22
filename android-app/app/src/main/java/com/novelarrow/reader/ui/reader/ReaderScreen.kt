@@ -28,10 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.data.model.MediaCardAnimationTheme
+import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.data.model.isTextBased
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.theme.flatFabElevation
+import com.novelarrow.reader.ui.ambient.AmbientBackground
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
 import com.novelarrow.reader.ui.reader.components.ReaderTopBar
 
@@ -214,6 +217,15 @@ fun ReaderScreen(
                     onResumeBrowserSession = onResumeBrowserSession
                 )
             } else {
+                val ambientTheme = uiState.settings.mediaCardAnimationTheme
+                if (uiState.settings.readerAmbientEnabled && ambientTheme != MediaCardAnimationTheme.NONE) {
+                    AmbientBackground(
+                        theme = ambientTheme,
+                        active = uiState.isPlaying,
+                        isDark = uiState.settings.theme == ThemeMode.DARK,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 ReaderContentView(
                     paragraphs = uiState.paragraphs,
                     currentIndex = uiState.currentParagraphIndex,

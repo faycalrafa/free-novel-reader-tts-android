@@ -246,7 +246,8 @@ data class ReaderSettings(
     val hardwareButtonSettings: HardwareButtonSettings = HardwareButtonSettings(),
     val ignoredSelectors: List<String> = emptyList(),
     val soundCuesEnabled: Boolean = true,
-    val mediaCardAnimationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER
+    val mediaCardAnimationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER,
+    val readerAmbientEnabled: Boolean = true
 )
 
 @Serializable

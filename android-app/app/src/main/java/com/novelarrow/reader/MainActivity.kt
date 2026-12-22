@@ -205,20 +205,7 @@ class MainActivity : ComponentActivity() {
                 scope.launch { drawerState.close() }
             }
 
-            BackHandler(enabled = !drawerState.isOpen && currentScreen in listOf(
-                AppScreen.TOOLBAR_SETTINGS,
-                AppScreen.HARDWARE_BUTTON_SETTINGS,
-                AppScreen.SETTINGS_PRONUNCIATION,
-                AppScreen.SETTINGS_SKIP_WORDS,
-                AppScreen.SETTINGS_HEADER_FOOTER_SKIPS,
-                AppScreen.SETTINGS_CONTENT_SELECTOR,
-                AppScreen.VOICE_ENGINE,
-                AppScreen.SETTINGS_BROWSER_IGNORED_SELECTORS,
-                AppScreen.SETTINGS_BROWSER_NEXT_SELECTOR,
-                AppScreen.BROWSER_REORDER_BUTTONS,
-                AppScreen.BROWSER_HISTORY,
-                AppScreen.BROWSER_DOWNLOADS
-            )) {
+            BackHandler(enabled = !drawerState.isOpen && currentScreen in SUB_SCREENS) {
                 currentScreen = subScreenSourceScreen
             }
 

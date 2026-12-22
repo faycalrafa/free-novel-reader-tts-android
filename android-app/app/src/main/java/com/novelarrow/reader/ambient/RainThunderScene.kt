@@ -27,7 +27,7 @@ internal class RainThunderScene : AmbientScene {
         val moved = t.toDouble() * style.motionScale
         val strike = strikes.latest(t.toDouble())
         val since = if (strike < 0) Float.MAX_VALUE else (t - strikes.startOf(strike)).toFloat()
-        val flash = flashAt(since)
+        val flash = flashAt(since) * style.lightning
         val strikeX = w * if (hash01(strike, 71) < 0.5f) mix(0.12f, 0.36f, hash01(strike, 72)) else mix(0.62f, 0.90f, hash01(strike, 72))
 
         val sky = if (style.isDark) 0x34445F else 0x8A9BB5
@@ -38,7 +38,7 @@ internal class RainThunderScene : AmbientScene {
             val reach = maxOf(w, h * 0.55f)
             brush.rect(canvas, GlowSprites.fade, 0f, 0f, w, h * 1.05f, light, k * flash * if (style.isDark) 0.08f else 0.42f)
             brush.at(canvas, GlowSprites.glow, strikeX, h * 0.02f, reach * 0.8f, reach * 0.5f, light, k * flash * if (style.isDark) 0.20f else 0.55f)
-            bolt.draw(canvas, w, h, strike, strikeX, boltAt(since) * k, style)
+            bolt.draw(canvas, w, h, strike, strikeX, boltAt(since) * k * style.lightning, style)
         }
         drawLayer(canvas, w, h, moved, style, FAR, 0)
         drawMist(canvas, w, h, moved, style, flash)

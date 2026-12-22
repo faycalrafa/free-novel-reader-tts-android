@@ -33,7 +33,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 - [x] Slice 4 — Apply Linear dark theme
 - [x] Slice 5 — Replace Monaco with native editor
 - [x] Slice 6 — Build ambient scenes and card
-- [ ] Slice 7 — Reader ambience and picker screen
+- [x] Slice 7 — Reader ambience and picker screen
 - [ ] Slice 8 — Split oversized logic and tests
 - [ ] Slice 9 — Split oversized screens
 - [ ] Slice 10 — Shrink release, version, document features

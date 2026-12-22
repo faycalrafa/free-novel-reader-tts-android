@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.BookReader" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.BookReader" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_canvas</item>
+        <item name="android:statusBarColor">@color/window_canvas</item>
+        <item name="android:navigationBarColor">@color/window_canvas</item>
+    </style>
     <style name="Theme.NovelArrowReader" parent="Theme.BookReader" />
 </resources>
