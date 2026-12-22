@@ -63,3 +63,19 @@
 - Files already over 500 lines grew by up to 12 lines, except `ReaderDialogs.kt`, which shrank, and `OnboardingSlideshow.kt`, which did not change in length; slice 9 splits them.
 - Found, not fixed (outside the slice): the launch window theme in `res/values/themes.xml` is Material Light, so a cold start may flash white before the dark interface.
 - Checked by rendered images: settings screen, reading view and playback dock in both themes. Not checked on a device: the other screens and the system bars.
+
+## Slice 5 — Replace Monaco with native editor
+
+- Deleted `ui/common/Monaco*.kt` (4 files) and `assets/monaco/`. Created `ui/common/code/`: `CodeEditorDialog.kt`, `CodeEditorState.kt`, `CodeFormatter.kt`, `CodeHighlighter.kt`, `CodeToolbar.kt`, `CodeSearchPanel.kt`.
+- Files changed: `ui/browser/BrowserDialogs.kt`, `ui/reader/ReaderDialogs.kt`, `ui/reader/components/ReaderTopBar.kt`, `res/raw/api_docs.md`.
+- Tests added: `CodeFormatterTest.kt` (12 tests), `CodeEditorStateTest.kt` (11 tests). No existing test changed.
+- Deviations (inside the listed files):
+  - Only the read-only page source is formatted on opening. Chapter files open exactly as they are on disk and change only through the Format button, which can be undone; formatting them on opening would rewrite the file at the next save.
+  - HTML that ends inside a tag or comment, and XHTML with an XML declaration, stay unformatted, because Jsoup would drop or change that text. JSON formatting changes whitespace only.
+  - `ReaderDialogs` refuses to save, with a message, when playback moved to another chapter while the editor was open. Before, the text was written over the other chapter.
+  - Cut needs a selection; the old button without one removed the whole text. An Undo button was added. Rotation keeps unsaved edits (`retain`).
+  - Renaming a script without a metadata block adds a small block, because the metadata reader ignores a `// @name` line outside one.
+  - While editing, colours cover only the text around the screen: Android's layout time grows with the square of the number of coloured parts.
+- Known limit: typing in a very large editable file is slow, because the text field draws every line again after each change. In the desktop test environment a redraw took about 0.8 s at 190,000 characters and 37 s at 1.1 million; not measured on a phone, which should be much faster. Viewing and searching such files is not affected. Editing one section at a time would fix it.
+- Found, not fixed (outside the slice): chapter files are read as UTF-8 whatever their encoding, so saving a file in another encoding stores replacement characters. The reader could keep the edited chapter's id in `ReaderChapterOperationsDelegate`, so a save after playback moved on goes to the right file.
+- Checked by rendered images: view, edit, search, no-wrap, 1.1 MB text, formatting, saving and rotation. Not checked on a device: keyboard, clipboard, system bars, and the rename and discard dialogs.

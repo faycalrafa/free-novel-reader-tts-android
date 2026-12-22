@@ -109,7 +109,7 @@ fun ReaderTopBar(
                     ) {
                         Icon(
                             Icons.Default.Code,
-                            contentDescription = "Raw Code Editor (Monaco)",
+                            contentDescription = "Edit chapter code",
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )

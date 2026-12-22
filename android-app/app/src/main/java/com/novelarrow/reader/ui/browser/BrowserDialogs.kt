@@ -26,8 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.ui.browser.components.BrowserSettingsDialog
-import com.novelarrow.reader.ui.common.MonacoCodeEditorDialog
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
+import com.novelarrow.reader.ui.common.code.CodeEditorDialog
 import com.novelarrow.reader.ui.reader.components.SleepTimerDialog
 
 @Composable
@@ -56,9 +56,9 @@ fun BrowserDialogs(
         )
     }
 
-    // Raw HTML Source Monaco Editor Dialog
+    // Page source, read only
     if (uiState.showRawEditor && uiState.rawHtmlContent != null) {
-        MonacoCodeEditorDialog(
+        CodeEditorDialog(
             title = "HTML Source: ${uiState.detectedTitle ?: uiState.currentUrl}",
             initialContent = uiState.rawHtmlContent,
             language = "html",
@@ -173,9 +173,9 @@ fun BrowserDialogs(
         )
     }
 
-    // Userscript Monaco Editor Dialog
+    // Userscript editor
     if (uiState.showCodeMirrorEditor) {
-        MonacoCodeEditorDialog(
+        CodeEditorDialog(
             title = uiState.editorPrefilledTitle.ifBlank { "New Userscript" },
             initialContent = uiState.editorPrefilledCode,
             language = "javascript",

@@ -31,7 +31,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 - [x] Slice 2b — Keep chapters when titles match
 - [x] Slice 3 — Preload and queue next chapter
 - [x] Slice 4 — Apply Linear dark theme
-- [ ] Slice 5 — Replace Monaco with native editor
+- [x] Slice 5 — Replace Monaco with native editor
 - [ ] Slice 6 — Build ambient scenes and card
 - [ ] Slice 7 — Reader ambience and picker screen
 - [ ] Slice 8 — Split oversized logic and tests
@@ -231,6 +231,7 @@ Added 2026-12-22 after slice 2 found it; covers spec requirement 6.
 2. Split tests by topic, moving test methods unchanged. The total number of tests must not drop.
 3. Found in slice 2b: in `P/data/repository/LibraryRefreshScanner.kt`, the per-novel path rebuilds chapters from one folder. Pass its result through `StoredChapterMerger.merge` with that folder as the scanned root, so chapters stored elsewhere keep their place and progress. Add a test to `T/data/repository/SharedTitleNovelTest.kt` that fails first.
 4. Found in slice 3: in `P/playback/CoordinatorSpeechQueue.kt` `speakCurrentParagraph`, a chapter with no paragraphs returns silently and stays "playing". With auto-next on, advance to the next chapter; after 5 empty chapters in a row, or with auto-next off, pause and show the toast "This chapter has no readable text". Add tests to `T/playback/ChapterPreloadAndQueueTest.kt` that fail first.
+5. Found in slice 5: `P/ui/reader/delegate/ReaderChapterOperationsDelegate.kt` saves the raw editor's text to whatever chapter is current. Remember the chapter that was opened (`ReaderUiState.rawEditorChapter`), always save to that one, reload the screen only if it is still shown, and remove the refusal added in slice 5 in `P/ui/reader/ReaderDialogs.kt`. Test: open the editor on chapter 1, let playback move to chapter 2, save → chapter 1's file has the text and chapter 2's file is unchanged. This is the only `ui/` change allowed in this slice.
 
 **Do not touch**: `ui/`.
 
