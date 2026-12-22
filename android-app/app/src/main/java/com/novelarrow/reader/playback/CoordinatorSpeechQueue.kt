@@ -1,5 +1,6 @@
 package com.novelarrow.reader.playback
 
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.repository.SettingsRepository
@@ -10,6 +11,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/**
+ * Feeds paragraphs to the speech engine, one ahead of the spoken one, and puts the first paragraph of the
+ * next chapter behind the last one so that chapters follow each other without a gap.
+ *
+ * Every filling of the engine's queue has an epoch. A flush starts a new one, so callbacks of flushed
+ * paragraphs are recognised and ignored. All state is used on Main only.
+ */
 internal class CoordinatorSpeechQueue(
     private val scope: CoroutineScope,
     private val ttsManagerProvider: () -> TtsManager?,
@@ -22,7 +30,12 @@ internal class CoordinatorSpeechQueue(
     private val autoNextChapterProvider: () -> Boolean,
     private val autoNextBrowserPageProvider: () -> Boolean,
     private val currentNovelIdProvider: () -> String?,
+    private val currentChapterIdProvider: () -> String?,
     private val currentChapterIndexProvider: () -> Int,
+    private val isChangingChapterProvider: () -> Boolean,
+    /** The chapter after the playing one if it is loaded and still right, else null; then it starts loading it. */
+    private val followingChapterProvider: () -> LoadedChapter?,
+    private val onPreparedChapterStarted: (chapter: LoadedChapter, paragraphIndex: Int) -> Unit,
     private val onParagraphChanged: (index: Int, paragraph: Paragraph?) -> Unit,
     private val onChapterAdvanceNeeded: () -> Unit,
     private val onBrowserNextPageNeeded: () -> Unit,
@@ -31,66 +44,103 @@ internal class CoordinatorSpeechQueue(
     private val showToast: (String) -> Unit
 ) {
 
-    private val TAG = "CoordinatorSpeechQueue"
+    /** The next chapter, whose first readable paragraph already waits in the engine's queue. */
+    private class PreparedChapter(val epoch: Int, val chapter: LoadedChapter, val paragraphIndex: Int)
 
-    var lastEnqueuedParagraphIndex = -1
-    private var lastProgressTimestamp = System.currentTimeMillis()
+    private var epochCounter = 0
+    private var currentEpoch = 0
+    private var prepared: PreparedChapter? = null
+
+    /** True from the end of the last paragraph until the prepared chapter starts to speak. */
+    private var isAwaitingPreparedStart = false
+    private var isSpeakingLastParagraph = false
+    private var lastEnqueuedParagraphIndex = -1
+    private var lastProgressTimestamp = SystemClock.elapsedRealtime()
     private var consecutiveErrorCount = 0
     private var ttsWatchdogJob: Job? = null
 
-    fun startWatchdog() {
+    /** Chapter that ended last and when, until the next chapter starts. Only for the gap log. */
+    private var endedChapter: Pair<String?, Long>? = null
+
+    /** Forgets everything queued, for a pause. The caller stops the engine. */
+    fun reset() {
+        startEpoch()
+        ttsWatchdogJob?.cancel()
+        ttsWatchdogJob = null
+        endedChapter = null
+    }
+
+    private fun startEpoch() {
+        currentEpoch = ++epochCounter
+        prepared = null
+        isAwaitingPreparedStart = false
+        isSpeakingLastParagraph = false
+        lastEnqueuedParagraphIndex = -1
+    }
+
+    /** Empties the engine's queue. The new epoch comes first, so the engine's answers to it are ignored. */
+    private fun flush() {
+        startEpoch()
+        ttsManagerProvider()?.stop()
+    }
+
+    private fun startWatchdog() {
         ttsWatchdogJob?.cancel()
         ttsWatchdogJob = scope.launch(Dispatchers.Main) {
             while (isPlayingProvider() && (currentSourceProvider() == PlaybackSource.READER || currentSourceProvider() == PlaybackSource.BROWSER)) {
-                delay(3000L)
+                delay(WATCHDOG_INTERVAL_MS)
                 if (!isPlayingProvider()) break
-                val now = System.currentTimeMillis()
-                val isSpeaking = ttsManagerProvider()?.isSpeaking() == true
-                if (!isSpeaking && (now - lastProgressTimestamp) > 4500L && paragraphsProvider().isNotEmpty()) {
-                    AppLogger.w(TAG, "Watchdog detected TTS stall at paragraph ${currentParagraphIndexProvider()}. Auto-recovering...")
-                    lastProgressTimestamp = now
-                    speakCurrentParagraph()
-                }
+                recoverFromStall()
             }
         }
     }
 
-    fun stopWatchdog() {
-        ttsWatchdogJob?.cancel()
-        ttsWatchdogJob = null
+    private fun recoverFromStall() {
+        val now = SystemClock.elapsedRealtime()
+        val isChangingChapter = isAwaitingPreparedStart || isChangingChapterProvider()
+        val limit = if (isChangingChapter) CHAPTER_CHANGE_LIMIT_MS else STALL_LIMIT_MS
+        if (now - lastProgressTimestamp < limit || paragraphsProvider().isEmpty()) return
+        if (ttsManagerProvider()?.isSpeaking() == true) return
+
+        AppLogger.w(TAG, "Watchdog detected TTS stall at paragraph ${currentParagraphIndexProvider()}. Auto-recovering...")
+        lastProgressTimestamp = now
+        if (isAwaitingPreparedStart) {
+            flush()
+            onChapterAdvanceNeeded()
+        } else {
+            speakCurrentParagraph()
+        }
     }
 
-    fun enqueueParagraph(idx: Int, queueMode: Int) {
+    private fun nextReadable(from: Int): Int? {
         val paras = paragraphsProvider()
-        if (idx !in paras.indices) return
+        return (from.coerceAtLeast(0) until paras.size).firstOrNull { paras[it].spokenText.isNotBlank() }
+    }
 
-        val p = paras[idx]
-        val spoken = p.spokenText.trim()
-        if (spoken.isBlank()) {
-            if (queueMode == TextToSpeech.QUEUE_FLUSH) {
-                handleParagraphDone(idx)
-            }
-            return
-        }
+    private fun enqueueParagraph(idx: Int, queueMode: Int) {
+        val paragraph = paragraphsProvider().getOrNull(idx) ?: return
+        speak(paragraph, idx, currentEpoch, queueMode)
+        lastEnqueuedParagraphIndex = maxOf(lastEnqueuedParagraphIndex, idx)
+    }
 
-        val detectedLang = LanguageDetectionEngine.detectLanguage(spoken)
+    private fun speak(paragraph: Paragraph, index: Int, epoch: Int, queueMode: Int) {
+        val spoken = paragraph.spokenText.trim()
         val settings = settingsRepositoryProvider()?.getSettings()
-        val voiceForLang = when (detectedLang) {
+        val voiceForLang = when (LanguageDetectionEngine.detectLanguage(spoken)) {
             SupportedLanguage.ARABIC -> settings?.favoriteVoiceArabic ?: voiceEngine.currentVoiceName
             SupportedLanguage.FRENCH -> settings?.favoriteVoiceFrench ?: voiceEngine.currentVoiceName
             SupportedLanguage.ENGLISH -> voiceEngine.currentVoiceName ?: settings?.favoriteVoiceEnglish
         }
-        val targetVoice = voiceForLang ?: voiceEngine.currentVoiceName
-        ttsManagerProvider()?.setVoiceByName(targetVoice)
-
-        ttsManagerProvider()?.speak(
-            index = idx,
+        val tts = ttsManagerProvider() ?: return
+        tts.setVoiceByName(voiceForLang ?: voiceEngine.currentVoiceName)
+        tts.speak(
+            index = index,
             text = spoken,
             rate = voiceEngine.currentSpeechRate,
             pitch = voiceEngine.currentSpeechPitch,
-            queueMode = queueMode
+            queueMode = queueMode,
+            epoch = epoch
         )
-        lastEnqueuedParagraphIndex = maxOf(lastEnqueuedParagraphIndex, idx)
     }
 
     fun speakCurrentParagraph() {
@@ -99,88 +149,168 @@ internal class CoordinatorSpeechQueue(
         if (idx !in paras.indices) return
 
         // If current paragraph has blank spoken text, skip forward to next readable paragraph
-        if (paras[idx].spokenText.trim().isBlank()) {
-            val nextReadable = (idx until paras.size).firstOrNull { paras[it].spokenText.trim().isNotBlank() }
-            if (nextReadable != null) {
-                idx = nextReadable
-                onParagraphChanged(idx, paras.getOrNull(idx))
-            } else {
-                if (currentSourceProvider() == PlaybackSource.READER && autoNextChapterProvider()) {
-                    onChapterAdvanceNeeded()
-                } else if (currentSourceProvider() == PlaybackSource.BROWSER && autoNextBrowserPageProvider()) {
-                    onBrowserNextPageNeeded()
-                } else {
-                    onPauseRequested()
-                }
+        if (paras[idx].spokenText.isBlank()) {
+            val readable = nextReadable(idx)
+            if (readable == null) {
+                advance()
                 return
             }
+            idx = readable
+            onParagraphChanged(idx, paras.getOrNull(idx))
         }
 
-        ttsManagerProvider()?.stop()
-        lastEnqueuedParagraphIndex = idx
-        lastProgressTimestamp = System.currentTimeMillis()
-
+        flush()
+        lastProgressTimestamp = SystemClock.elapsedRealtime()
         enqueueParagraph(idx, TextToSpeech.QUEUE_FLUSH)
-
-        val lookaheadIdx = ((idx + 1) until paras.size).firstOrNull { paras[it].spokenText.trim().isNotBlank() }
-        if (lookaheadIdx != null) {
-            enqueueParagraph(lookaheadIdx, TextToSpeech.QUEUE_ADD)
-        }
-
+        nextReadable(idx + 1)?.let { enqueueParagraph(it, TextToSpeech.QUEUE_ADD) }
         startWatchdog()
+
+        // Whatever started this speech, the next chapter must be loaded long before this one ends.
+        if (currentSourceProvider() == PlaybackSource.READER) followingChapterProvider()
     }
 
-    fun handleParagraphStart(index: Int) {
-        lastProgressTimestamp = System.currentTimeMillis()
+    /** Goes on after the last paragraph the slow way: the next chapter is loaded, then spoken. */
+    private fun advance() {
+        if (currentSourceProvider() == PlaybackSource.READER && autoNextChapterProvider()) {
+            onChapterAdvanceNeeded()
+        } else if (currentSourceProvider() == PlaybackSource.BROWSER && autoNextBrowserPageProvider()) {
+            AppLogger.i(TAG, "Browser playback finished last paragraph, advancing to next page")
+            onBrowserNextPageNeeded()
+        } else {
+            onPauseRequested()
+        }
+    }
+
+    /** Queues the next chapter's first paragraph once the last paragraph speaks and that chapter is loaded. */
+    fun prepareNextChapter() {
+        if (!isSpeakingLastParagraph || prepared != null || !isPlayingProvider()) return
+        if (currentSourceProvider() != PlaybackSource.READER || !autoNextChapterProvider() || isChangingChapterProvider()) return
+        val chapter = followingChapterProvider() ?: return
+        val first = chapter.paragraphs.indexOfFirst { it.spokenText.isNotBlank() }
+        if (first < 0) return
+        val next = PreparedChapter(++epochCounter, chapter, first)
+        prepared = next
+        speak(chapter.paragraphs[first], first, next.epoch, TextToSpeech.QUEUE_ADD)
+    }
+
+    /** The prepared chapter as the library has it now; null when it must not be played any more. */
+    private fun confirm(prepared: PreparedChapter): LoadedChapter? {
+        if (!isPlayingProvider() || !autoNextChapterProvider() || isChangingChapterProvider()) return null
+        return followingChapterProvider()?.takeIf { it.paragraphs === prepared.chapter.paragraphs }
+    }
+
+    /** Makes the prepared chapter, which already speaks, the current one. False when it had to be stopped. */
+    private fun commitPreparedChapter(next: PreparedChapter, at: Long): Boolean {
+        val chapter = confirm(next)
+        if (chapter == null) {
+            AppLogger.i(TAG, "Prepared chapter ${next.chapter.chapter.title} is outdated, changing chapter normally")
+            flush()
+            advance()
+            return false
+        }
+        prepared = null
+        isAwaitingPreparedStart = false
+        currentEpoch = next.epoch
+        lastEnqueuedParagraphIndex = next.paragraphIndex
+        onPreparedChapterStarted(chapter, next.paragraphIndex)
+        logChapterGap(at, wasPrepared = true)
+        nextReadable(next.paragraphIndex + 1)?.let { enqueueParagraph(it, TextToSpeech.QUEUE_ADD) }
+        return true
+    }
+
+    private fun logChapterGap(at: Long, wasPrepared: Boolean) {
+        val (chapterId, endedAt) = endedChapter ?: return
+        endedChapter = null
+        if (chapterId != currentChapterIdProvider()) {
+            AppLogger.i(TAG, "Chapter gap: ${at - endedAt} ms (prepared=$wasPrepared)")
+        }
+    }
+
+    // The engine calls these on its own thread. Main runs them in the order they came.
+
+    fun handleParagraphStart(index: Int, epoch: Int) {
+        val at = SystemClock.elapsedRealtime()
+        scope.launch(Dispatchers.Main) { onStarted(index, epoch, at) }
+    }
+
+    fun handleParagraphDone(index: Int, epoch: Int) {
+        val at = SystemClock.elapsedRealtime()
+        scope.launch(Dispatchers.Main) { onDone(index, epoch, at) }
+    }
+
+    fun handleParagraphError(index: Int, epoch: Int, error: String) {
+        scope.launch(Dispatchers.Main) { onFailed(index, epoch, error) }
+    }
+
+    /** True for a callback of the current epoch, after committing the prepared chapter if it is the first of it. */
+    private fun acceptCallback(index: Int, epoch: Int, at: Long): Boolean {
+        val next = prepared
+        if (next != null && epoch == next.epoch) return commitPreparedChapter(next, at)
+        if (epoch != currentEpoch) AppLogger.d(TAG, "Ignoring callback of flushed paragraph $index")
+        return epoch == currentEpoch
+    }
+
+    private fun onStarted(index: Int, epoch: Int, at: Long) {
+        if (!acceptCallback(index, epoch, at)) return
+        lastProgressTimestamp = at
         consecutiveErrorCount = 0
-        val paras = paragraphsProvider()
-        val para = paras.getOrNull(index)
-        onParagraphChanged(index, para)
+        logChapterGap(at, wasPrepared = false)
+        onParagraphChanged(index, paragraphsProvider().getOrNull(index))
+        isSpeakingLastParagraph = nextReadable(index + 1) == null
+        prepareNextChapter()
     }
 
-    fun handleParagraphDone(index: Int) {
+    private fun onDone(index: Int, epoch: Int, at: Long) {
+        if (!acceptCallback(index, epoch, at)) return
         val currentIdx = currentParagraphIndexProvider()
         if (index != currentIdx) {
-            AppLogger.d(TAG, "Ignoring handleParagraphDone for stale paragraph $index (current is $currentIdx)")
+            AppLogger.d(TAG, "Ignoring end of stale paragraph $index (current is $currentIdx)")
             return
         }
-        lastProgressTimestamp = System.currentTimeMillis()
-        val paras = paragraphsProvider()
-        val total = paras.size
-        val nextIndex = index + 1
+        lastProgressTimestamp = at
+        val isLast = nextReadable(index + 1) == null
 
         val novelId = currentNovelIdProvider()
         if (currentSourceProvider() == PlaybackSource.READER && novelId != null) {
-            val chapIdx = currentChapterIndexProvider()
-            onProgressSaveRequested(novelId, chapIdx, index, nextIndex >= total)
+            onProgressSaveRequested(novelId, currentChapterIndexProvider(), index, isLast)
         }
 
         if (!isPlayingProvider()) return
 
-        if (nextIndex < total) {
-            val nextLookahead = lastEnqueuedParagraphIndex + 1
-            if (nextLookahead < total) {
-                enqueueParagraph(nextLookahead, TextToSpeech.QUEUE_ADD)
-            }
-        } else {
-            if (currentSourceProvider() == PlaybackSource.READER && autoNextChapterProvider()) {
-                onChapterAdvanceNeeded()
-            } else if (currentSourceProvider() == PlaybackSource.BROWSER && autoNextBrowserPageProvider()) {
-                AppLogger.i(TAG, "Browser playback finished last paragraph, advancing to next page")
-                onBrowserNextPageNeeded()
-            } else {
-                onPauseRequested()
-            }
-        }
-    }
-
-    fun handleParagraphError(index: Int, error: String) {
-        val currentIdx = currentParagraphIndexProvider()
-        if (index != currentIdx) {
-            AppLogger.d(TAG, "Ignoring handleParagraphError for stale paragraph $index (current is $currentIdx)")
+        if (!isLast) {
+            nextReadable(lastEnqueuedParagraphIndex + 1)?.let { enqueueParagraph(it, TextToSpeech.QUEUE_ADD) }
             return
         }
-        if (error.contains("-2") || error.contains("interrupted", ignoreCase = true)) {
+
+        isSpeakingLastParagraph = false
+        if (currentSourceProvider() == PlaybackSource.READER) endedChapter = currentChapterIdProvider() to at
+        val next = prepared
+        if (next != null && confirm(next) != null) {
+            isAwaitingPreparedStart = true
+            AudioCueManager.playChapterChange()
+            return
+        }
+        if (next != null) flush()
+        advance()
+    }
+
+    private fun onFailed(index: Int, epoch: Int, error: String) {
+        val isInterrupted = error.contains("-2") || error.contains("interrupted", ignoreCase = true)
+        val next = prepared
+        if (next != null && epoch == next.epoch && !isInterrupted) {
+            AppLogger.w(TAG, "Prepared chapter ${next.chapter.chapter.title} failed to speak: $error")
+            prepared = null
+            if (isAwaitingPreparedStart) {
+                flush()
+                advance()
+            }
+            return
+        }
+        if (epoch != currentEpoch || index != currentParagraphIndexProvider()) {
+            AppLogger.d(TAG, "Ignoring error of stale paragraph $index: $error")
+            return
+        }
+        if (isInterrupted) {
             AppLogger.d(TAG, "Ignoring interrupted error for paragraph $index: $error")
             return
         }
@@ -194,18 +324,26 @@ internal class CoordinatorSpeechQueue(
             return
         }
 
-        val paras = paragraphsProvider()
-        val next = index + 1
-        if (next < paras.size && isPlayingProvider()) {
+        val following = index + 1
+        if (following < paragraphsProvider().size && isPlayingProvider()) {
             scope.launch(Dispatchers.Main) {
                 delay(120)
-                if (isPlayingProvider()) {
-                    onParagraphChanged(next, paras.getOrNull(next))
+                if (isPlayingProvider() && epoch == currentEpoch) {
+                    onParagraphChanged(following, paragraphsProvider().getOrNull(following))
                     speakCurrentParagraph()
                 }
             }
         } else {
             onPauseRequested()
         }
+    }
+
+    private companion object {
+        const val TAG = "CoordinatorSpeechQueue"
+        const val WATCHDOG_INTERVAL_MS = 3000L
+        const val STALL_LIMIT_MS = 4500L
+
+        /** A chapter change may load a file and start a new utterance, so it gets more time. */
+        const val CHAPTER_CHANGE_LIMIT_MS = 6000L
     }
 }

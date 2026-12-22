@@ -32,9 +32,16 @@ class TtsManager(
     private var languageOverride: Locale? = null
     private var activeCustomVoice: Voice? = null
 
-    var onParagraphStart: ((Int) -> Unit)? = null
-    var onParagraphDone: ((Int) -> Unit)? = null
-    var onError: ((Int, String) -> Unit)? = null
+    private val voiceCatalog = VoiceCatalog { tts }
+
+    /** Name last given to [setVoiceByName], while the engine still uses the voice it stands for. */
+    private var appliedVoiceName: String? = null
+    private var isVoiceApplied = false
+
+    /** Callbacks get the paragraph index and the epoch passed to [speak]. */
+    var onParagraphStart: ((index: Int, epoch: Int) -> Unit)? = null
+    var onParagraphDone: ((index: Int, epoch: Int) -> Unit)? = null
+    var onError: ((index: Int, epoch: Int, error: String) -> Unit)? = null
     var onPreviewDone: (() -> Unit)? = null
 
     init {
@@ -54,6 +61,8 @@ class TtsManager(
                 } catch (e: Exception) {
                     AppLogger.w(TAG, "Failed to set AudioAttributes: ${e.message}", e)
                 }
+                voiceCatalog.reset()
+                isVoiceApplied = false
                 configureLanguageSafely()
                 isInitialized = true
                 setupProgressListener()
@@ -124,6 +133,7 @@ class TtsManager(
 
     fun setLanguageOverride(locale: Locale?) {
         languageOverride = locale
+        isVoiceApplied = false
         if (locale != null && isInitialized) {
             try {
                 if ((tts?.isLanguageAvailable(locale) ?: -1) >= TextToSpeech.LANG_AVAILABLE) {
@@ -184,94 +194,58 @@ class TtsManager(
         }
     }
 
+    /** `para_{index}_{epoch}` or `chunk_{index}_{chunk}_{total}_{epoch}`; an epoch is one filling of the queue. */
+    private data class UtteranceId(val index: Int, val chunk: Int, val total: Int, val epoch: Int) {
+        override fun toString() =
+            if (total == 1) "para_${index}_$epoch" else "chunk_${index}_${chunk}_${total}_$epoch"
+
+        companion object {
+            fun parse(id: String?): UtteranceId? {
+                val parts = id?.split("_") ?: return null
+                val numbers = parts.drop(1).map { it.toIntOrNull() ?: return null }
+                return when {
+                    parts[0] == "para" && numbers.size == 2 -> UtteranceId(numbers[0], 0, 1, numbers[1])
+                    parts[0] == "chunk" && numbers.size == 4 -> UtteranceId(numbers[0], numbers[1], numbers[2], numbers[3])
+                    else -> null
+                }
+            }
+        }
+    }
+
     private fun setupProgressListener() {
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
-                if (utteranceId == null) return
-                if (utteranceId.startsWith("preview_")) {
-                    AppLogger.d(TAG, "Voice preview started: $utteranceId")
-                    return
-                }
-                if (utteranceId.startsWith("chunk_")) {
-                    val parts = utteranceId.split("_")
-                    if (parts.size >= 4) {
-                        val index = parts[1].toIntOrNull() ?: return
-                        val chunkIdx = parts[2].toIntOrNull() ?: return
-                        if (chunkIdx == 0) {
-                            onParagraphStart?.invoke(index)
-                        }
-                    }
-                } else if (utteranceId.startsWith("para_")) {
-                    val parts = utteranceId.split("_")
-                    val index = parts.getOrNull(1)?.toIntOrNull() ?: return
-                    onParagraphStart?.invoke(index)
-                } else {
-                    val index = utteranceId.toIntOrNull() ?: return
-                    onParagraphStart?.invoke(index)
-                }
+                val id = UtteranceId.parse(utteranceId) ?: return
+                if (id.chunk == 0) onParagraphStart?.invoke(id.index, id.epoch)
             }
 
             override fun onDone(utteranceId: String?) {
-                if (utteranceId == null) return
-                if (utteranceId.startsWith("preview_")) {
-                    AppLogger.d(TAG, "Voice preview done: $utteranceId")
-                    onPreviewDone?.invoke()
-                    return
-                }
-                if (utteranceId.startsWith("chunk_")) {
-                    val parts = utteranceId.split("_")
-                    if (parts.size >= 4) {
-                        val index = parts[1].toIntOrNull() ?: return
-                        val chunkIdx = parts[2].toIntOrNull() ?: return
-                        val total = parts[3].toIntOrNull() ?: return
-                        if (chunkIdx == total - 1) {
-                            onParagraphDone?.invoke(index)
-                        }
-                    }
-                } else if (utteranceId.startsWith("para_")) {
-                    val parts = utteranceId.split("_")
-                    val index = parts.getOrNull(1)?.toIntOrNull() ?: return
-                    onParagraphDone?.invoke(index)
-                } else {
-                    val index = utteranceId.toIntOrNull() ?: return
-                    onParagraphDone?.invoke(index)
-                }
+                if (finishPreview(utteranceId, "done")) return
+                val id = UtteranceId.parse(utteranceId) ?: return
+                if (id.chunk == id.total - 1) onParagraphDone?.invoke(id.index, id.epoch)
             }
 
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                if (utteranceId?.startsWith("preview_") == true) {
-                    AppLogger.w(TAG, "Voice preview error: $utteranceId")
-                    onPreviewDone?.invoke()
-                    return
-                }
-                val index = parseIndexFromUtteranceId(utteranceId)
-                onError?.invoke(index, "Playback error")
-            }
+            override fun onError(utteranceId: String?) = reportError(utteranceId, "Playback error")
+
+            override fun onError(utteranceId: String?, errorCode: Int) = reportError(utteranceId, "Error code $errorCode")
 
             override fun onStop(utteranceId: String?, interrupted: Boolean) {
                 AppLogger.d(TAG, "Utterance $utteranceId stopped (interrupted: $interrupted)")
             }
 
-            override fun onError(utteranceId: String?, errorCode: Int) {
-                if (utteranceId?.startsWith("preview_") == true) {
-                    AppLogger.w(TAG, "Voice preview error code $errorCode: $utteranceId")
-                    onPreviewDone?.invoke()
-                    return
-                }
-                val index = parseIndexFromUtteranceId(utteranceId)
-                onError?.invoke(index, "Error code $errorCode")
+            private fun reportError(utteranceId: String?, error: String) {
+                if (finishPreview(utteranceId, error)) return
+                val id = UtteranceId.parse(utteranceId)
+                if (id == null) AppLogger.w(TAG, "$error for unknown utterance $utteranceId")
+                else onError?.invoke(id.index, id.epoch, error)
             }
 
-            private fun parseIndexFromUtteranceId(utteranceId: String?): Int {
-                if (utteranceId == null) return -1
-                return if (utteranceId.startsWith("chunk_")) {
-                    utteranceId.split("_").getOrNull(1)?.toIntOrNull() ?: -1
-                } else if (utteranceId.startsWith("para_")) {
-                    utteranceId.split("_").getOrNull(1)?.toIntOrNull() ?: -1
-                } else {
-                    utteranceId.toIntOrNull() ?: -1
-                }
+            private fun finishPreview(utteranceId: String?, outcome: String): Boolean {
+                if (utteranceId?.startsWith("preview_") != true) return false
+                AppLogger.d(TAG, "Voice preview $utteranceId: $outcome")
+                onPreviewDone?.invoke()
+                return true
             }
         })
     }
@@ -314,17 +288,20 @@ class TtsManager(
         text: String,
         rate: Float = 1.0f,
         pitch: Float = 1.0f,
-        queueMode: Int = TextToSpeech.QUEUE_FLUSH
+        queueMode: Int = TextToSpeech.QUEUE_FLUSH,
+        epoch: Int = 0
     ) {
         if (!isInitialized) return
-        configureLanguageSafely(text)
-        activeCustomVoice?.let { voice ->
+        val customVoice = activeCustomVoice
+        if (customVoice == null) {
+            configureLanguageSafely(text)
+        } else if (!isVoiceApplied) {
+            // Set again only when something else changed the engine's voice: every engine call here delays speech.
             try {
-                if (tts?.voice != voice) {
-                    tts?.voice = voice
-                }
+                tts?.voice = customVoice
+                isVoiceApplied = true
             } catch (e: Exception) {
-                AppLogger.w(TAG, "Failed to re-assert custom voice ${voice.name}: ${e.message}", e)
+                AppLogger.w(TAG, "Failed to re-assert custom voice ${customVoice.name}: ${e.message}", e)
             }
         }
         tts?.setSpeechRate(rate)
@@ -340,7 +317,7 @@ class TtsManager(
         val chunks = chunkText(text, safeMaxLen)
         for (i in chunks.indices) {
             val chunk = chunks[i]
-            val utteranceId = if (chunks.size == 1) "para_${index}_0_1" else "chunk_${index}_${i}_${chunks.size}"
+            val utteranceId = UtteranceId(index, i, chunks.size, epoch).toString()
             val effectiveQueueMode = if (i == 0) queueMode else TextToSpeech.QUEUE_ADD
             val params = Bundle().apply {
                 putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
@@ -372,21 +349,21 @@ class TtsManager(
     }
 
     fun setVoiceByName(voiceName: String?) {
+        if (isVoiceApplied && voiceName == appliedVoiceName) return
+        isVoiceApplied = false
         if (voiceName == null) {
             activeCustomVoice = null
             try {
                 tts?.defaultVoice?.let { tts?.voice = it }
                 configureLanguageSafely()
+                markVoiceApplied(null)
                 AppLogger.d(TAG, "Reset voice to system default voice")
             } catch (e: Exception) {
                 AppLogger.w(TAG, "Failed to reset voice to default: ${e.message}", e)
             }
             return
         }
-        val availableVoices = getAvailableVoices()
-        val voice = availableVoices.firstOrNull { it.name == voiceName }
-            ?: availableVoices.firstOrNull { it.name.equals(voiceName, ignoreCase = true) }
-            ?: availableVoices.firstOrNull { it.name.contains(voiceName, ignoreCase = true) }
+        val voice = voiceCatalog.find(voiceName)
 
         if (voice != null) {
             activeCustomVoice = voice
@@ -402,6 +379,7 @@ class TtsManager(
             }
             try {
                 tts?.voice = voice
+                markVoiceApplied(voiceName)
                 AppLogger.d(TAG, "Applied active voice: ${voice.name}")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to apply voice ${voice.name}: ${e.message}", e)
@@ -415,12 +393,18 @@ class TtsManager(
         }
     }
 
+    private fun markVoiceApplied(voiceName: String?) {
+        appliedVoiceName = voiceName
+        isVoiceApplied = isInitialized
+    }
+
     fun speakPreview(voice: Voice, sampleText: String) {
         if (!isInitialized || tts == null) {
             AppLogger.w(TAG, "Cannot speak preview: TTS engine not initialized")
             onPreviewDone?.invoke()
             return
         }
+        isVoiceApplied = false
         try {
             // Stop current speech cleanly with QUEUE_FLUSH
             tts?.stop()
@@ -491,18 +475,13 @@ class TtsManager(
     fun getSampleTextForLocale(locale: Locale?): String = Companion.getSampleTextForLocale(locale)
 
     fun setLanguage(locale: Locale) {
+        isVoiceApplied = false
         if (isInitialized && (tts?.isLanguageAvailable(locale) ?: -1) >= TextToSpeech.LANG_AVAILABLE) {
             tts?.language = locale
         }
     }
 
-    fun getAvailableVoices(): List<Voice> {
-        return try {
-            tts?.voices?.toList() ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
+    fun getAvailableVoices(): List<Voice> = voiceCatalog.voices()
 
     fun shutdown() {
         stop()
@@ -515,29 +494,6 @@ class TtsManager(
         private const val TAG = "TtsManager"
         private val PUNCT_BREAK_REGEX = Regex("""[.!?。！？\n]\s*["'”’」』）］｝»\)\}\]]*\s*""")
 
-        /**
-         * Returns a localized sample phrase tailored to the voice's locale for audio preview.
-         */
-        fun getSampleTextForLocale(locale: Locale?): String {
-            if (locale == null) return "Testing Text to Speech voice preview."
-            val lang = locale.language.lowercase().trim()
-            return when {
-                lang == "en" || lang == "eng" -> "This is a voice sample for BookReader."
-                lang == "ar" || lang == "ara" -> "هذا نموذج صوتي لتطبيق قارئ الروايات."
-                lang == "ja" || lang == "jpn" -> "これは音声プレビューです。"
-                lang == "zh" || lang == "zho" || lang == "chi" -> "这是语音预览示例。"
-                lang == "es" || lang == "spa" -> "Esta es una muestra de voz."
-                lang == "fr" || lang == "fra" || lang == "fre" -> "Ceci est un échantillon vocal."
-                lang == "de" || lang == "deu" || lang == "ger" -> "Dies ist ein Sprachbeispiel."
-                locale.displayLanguage.equals("Arabic", ignoreCase = true) -> "هذا نموذج صوتي لتطبيق قارئ الروايات."
-                locale.displayLanguage.equals("English", ignoreCase = true) -> "This is a voice sample for BookReader."
-                locale.displayLanguage.equals("Japanese", ignoreCase = true) -> "これは音声プレビューです。"
-                locale.displayLanguage.equals("Chinese", ignoreCase = true) -> "这是语音预览示例。"
-                locale.displayLanguage.equals("Spanish", ignoreCase = true) -> "Esta es una muestra de voz."
-                locale.displayLanguage.equals("French", ignoreCase = true) -> "Ceci est un échantillon vocal."
-                locale.displayLanguage.equals("German", ignoreCase = true) -> "Dies ist ein Sprachbeispiel."
-                else -> "Testing Text to Speech voice preview."
-            }
-        }
+        fun getSampleTextForLocale(locale: Locale?): String = VoiceCatalog.sampleTextForLocale(locale)
     }
 }

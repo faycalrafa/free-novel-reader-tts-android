@@ -241,9 +241,9 @@ class Milestone2Challenger1Test {
         val errorCalls = mutableListOf<Pair<Int, String>>()
         var previewDoneInvoked = false
 
-        manager.onParagraphStart = { index -> paragraphStartCalls.add(index) }
-        manager.onParagraphDone = { index -> paragraphDoneCalls.add(index) }
-        manager.onError = { index, err -> errorCalls.add(index to err) }
+        manager.onParagraphStart = { index, _ -> paragraphStartCalls.add(index) }
+        manager.onParagraphDone = { index, _ -> paragraphDoneCalls.add(index) }
+        manager.onError = { index, _, err -> errorCalls.add(index to err) }
         manager.onPreviewDone = { previewDoneInvoked = true }
 
         // Use reflection to invoke setupProgressListener
@@ -296,16 +296,16 @@ class Milestone2Challenger1Test {
         // --- SUBTEST E: Reader utterance isolation ---
         previewDoneInvoked = false
         // Single paragraph reading
-        listener.onStart("5")
+        listener.onStart("para_5_1")
         assertEquals(listOf(5), paragraphStartCalls)
         assertFalse(previewDoneInvoked)
 
-        listener.onDone("5")
+        listener.onDone("para_5_1")
         assertEquals(listOf(5), paragraphDoneCalls)
         assertFalse(previewDoneInvoked)
 
         // Reader error
-        listener.onError("5", -2)
+        listener.onError("para_5_1", -2)
         assertEquals(listOf(5 to "Error code -2"), errorCalls)
         assertFalse(previewDoneInvoked)
 
@@ -316,23 +316,23 @@ class Milestone2Challenger1Test {
         previewDoneInvoked = false
 
         // Chunk 0 of 3 starts -> should trigger onParagraphStart(10)
-        listener.onStart("chunk_10_0_3")
+        listener.onStart("chunk_10_0_3_1")
         assertEquals(listOf(10), paragraphStartCalls)
 
         // Chunk 1 of 3 starts -> should NOT trigger onParagraphStart
-        listener.onStart("chunk_10_1_3")
+        listener.onStart("chunk_10_1_3_1")
         assertEquals(listOf(10), paragraphStartCalls)
 
         // Chunk 0 of 3 done -> should NOT trigger onParagraphDone
-        listener.onDone("chunk_10_0_3")
+        listener.onDone("chunk_10_0_3_1")
         assertTrue(paragraphDoneCalls.isEmpty())
 
         // Chunk 1 of 3 done -> should NOT trigger onParagraphDone
-        listener.onDone("chunk_10_1_3")
+        listener.onDone("chunk_10_1_3_1")
         assertTrue(paragraphDoneCalls.isEmpty())
 
         // Chunk 2 of 3 done -> final chunk, should trigger onParagraphDone(10)
-        listener.onDone("chunk_10_2_3")
+        listener.onDone("chunk_10_2_3_1")
         assertEquals(listOf(10), paragraphDoneCalls)
         assertFalse("Reader chunks must never invoke previewDone", previewDoneInvoked)
 

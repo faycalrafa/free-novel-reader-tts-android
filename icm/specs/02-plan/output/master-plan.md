@@ -29,7 +29,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 - [x] Slice 1 — Protect stored library and progress
 - [x] Slice 2 — Make player own its position
 - [x] Slice 2b — Keep chapters when titles match
-- [ ] Slice 3 — Preload and queue next chapter
+- [x] Slice 3 — Preload and queue next chapter
 - [ ] Slice 4 — Apply Linear dark theme
 - [ ] Slice 5 — Replace Monaco with native editor
 - [ ] Slice 6 — Build ambient scenes and card
@@ -229,6 +229,7 @@ Added 2026-12-22 after slice 2 found it; covers spec requirement 6.
 1. Move code by responsibility without changing behaviour or public signatures: export engine → WAV encoding, MP3 encoding, speech synthesis, orchestration; export service → notifications, job handling, service. Callers keep compiling without edits.
 2. Split tests by topic, moving test methods unchanged. The total number of tests must not drop.
 3. Found in slice 2b: in `P/data/repository/LibraryRefreshScanner.kt`, the per-novel path rebuilds chapters from one folder. Pass its result through `StoredChapterMerger.merge` with that folder as the scanned root, so chapters stored elsewhere keep their place and progress. Add a test to `T/data/repository/SharedTitleNovelTest.kt` that fails first.
+4. Found in slice 3: in `P/playback/CoordinatorSpeechQueue.kt` `speakCurrentParagraph`, a chapter with no paragraphs returns silently and stays "playing". With auto-next on, advance to the next chapter; after 5 empty chapters in a row, or with auto-next off, pause and show the toast "This chapter has no readable text". Add tests to `T/playback/ChapterPreloadAndQueueTest.kt` that fail first.
 
 **Do not touch**: `ui/`.
 

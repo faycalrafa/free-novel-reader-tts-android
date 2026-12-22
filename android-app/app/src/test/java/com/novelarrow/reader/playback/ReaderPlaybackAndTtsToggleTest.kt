@@ -91,7 +91,11 @@ class ReaderPlaybackAndTtsToggleTest {
             autoNextChapterProvider = { true },
             autoNextBrowserPageProvider = { false },
             currentNovelIdProvider = { "novel_1" },
+            currentChapterIdProvider = { "chapter_1" },
             currentChapterIndexProvider = { 0 },
+            isChangingChapterProvider = { false },
+            followingChapterProvider = { null },
+            onPreparedChapterStarted = { _, _ -> },
             onParagraphChanged = { idx, p ->
                 notifiedIndex = idx
                 notifiedParaText = p?.spokenText ?: ""
@@ -135,7 +139,11 @@ class ReaderPlaybackAndTtsToggleTest {
             autoNextChapterProvider = { true },
             autoNextBrowserPageProvider = { false },
             currentNovelIdProvider = { "novel_1" },
+            currentChapterIdProvider = { "chapter_1" },
             currentChapterIndexProvider = { 0 },
+            isChangingChapterProvider = { false },
+            followingChapterProvider = { null },
+            onPreparedChapterStarted = { _, _ -> },
             onParagraphChanged = { idx, _ -> currentParaIndex = idx },
             onChapterAdvanceNeeded = {},
             onBrowserNextPageNeeded = {},
@@ -145,15 +153,15 @@ class ReaderPlaybackAndTtsToggleTest {
         )
 
         // Simulate callback for an old paragraph (e.g. paragraph 2 finishing after user seeked to 10)
-        queue.handleParagraphDone(2)
+        queue.handleParagraphDone(2, epoch = 0)
         assertEquals("Stale paragraph done callback must not save progress for old paragraph", -1, savedProgressPara)
 
         // Simulate error callback for an old paragraph (e.g. paragraph 2 cancelled with -2)
-        queue.handleParagraphError(2, "Error code -2")
+        queue.handleParagraphError(2, epoch = 0, error = "Error code -2")
         assertFalse("Stale paragraph error callback must not pause playback", pauseRequested)
 
         // Simulate interrupted error for the current paragraph (user seeking again)
-        queue.handleParagraphError(10, "Error code -2")
+        queue.handleParagraphError(10, epoch = 0, error = "Error code -2")
         assertFalse("Interrupted synthesis (-2) must not trigger playback pause or consecutive errors", pauseRequested)
     }
 

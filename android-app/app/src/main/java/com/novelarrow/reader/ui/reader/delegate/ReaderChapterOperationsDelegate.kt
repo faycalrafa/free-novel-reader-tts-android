@@ -4,6 +4,7 @@ import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.repository.ChapterSortPreset
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
+import com.novelarrow.reader.playback.ChapterPreloader
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,7 @@ class ReaderChapterOperationsDelegate(
         scope.launch {
             val success = libraryRepository.saveChapterContent(chapter, newContent)
             if (success) {
+                ChapterPreloader.invalidate(chapter.id)
                 uiState.update {
                     it.copy(
                         toastMessage = "Saved chapter changes successfully",

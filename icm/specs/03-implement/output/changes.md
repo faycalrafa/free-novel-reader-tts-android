@@ -32,3 +32,20 @@
   - With several same-title novels, downloads and the web scan use the `web_novel_` one, else the one that already has files of that download folder. Before, the first in the list won, so the target could change after reading.
   - `commitBatch` lists the download folder recursively, as the web scan does; otherwise the merge would drop chapters in its subfolders.
 - Found, not fixed (outside the slice), by code reading: `LibraryRefreshScanner`'s per-novel path still rebuilds from one folder. It runs on the first refresh of an old library entry with a `content://` root, whose downloaded chapters then leave the list until the next web scan and may lose their progress.
+
+## Slice 3 — Preload and queue next chapter
+
+- Files changed (`playback/`): `CoordinatorSpeechQueue.kt`, `TtsManager.kt`, `CoordinatorPlaybackNavigator.kt`, `ChapterTransitionController.kt`, `CoordinatorSessionRestorer.kt`, `AudioPlaybackCoordinator.kt`, `CoordinatorVoiceEngine.kt`; created `ChapterPreloader.kt`, `VoiceCatalog.kt`.
+- Files changed (others): `data/repository/SettingsRepository.kt`, `BackgroundPersistenceQueue.kt`, `ChapterMutationHandler.kt`, `MainActivity.kt`, `ui/reader/delegate/ReaderContentLoader.kt`, `ReaderChapterOperationsDelegate.kt`.
+- Tests added: `ChapterPreloadAndQueueTest.kt` (13 tests: the nine in the plan, plus chapter loaded during the last paragraph, reordered chapters, watchdog, voice calls).
+- Tests updated:
+  - `Milestone2Challenger1Test.kt`: new utterance id format and callback parameters; the old bare-number ids are no longer accepted.
+  - `ReaderPlaybackAndTtsToggleTest.kt`: new `CoordinatorSpeechQueue` parameters.
+  - `PlaybackPositionTest.kt`: `setUp` now waits for the save that `stop()` starts. That late save could empty the library cache the test had just filled. The race exists without this slice (shown on a copy of the previous commit with a slowed database read), but the suite hit it twice after it.
+- Deviations (additions inside the listed files):
+  - Preloading starts whenever a reader chapter starts to speak, so also after a resume or a restored session.
+  - The preloader also compares file time and size, so a chapter that is downloaded again is not shown from the cache. Empty results are not kept.
+  - A speed or voice change made in settings while playing restarts the current paragraph; before, it applied from a later paragraph.
+  - Speech callbacks now run on Main, in order. Folder progress is written one at a time, so an older state cannot replace a newer one.
+- Found, not fixed (outside the slice), by code reading: a chapter with no text at all stays "playing" in silence on a normal advance, as before.
+- Not checked on a device: the real gap between chapters. Look for `Chapter gap:` in the app log.

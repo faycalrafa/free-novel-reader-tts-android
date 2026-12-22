@@ -55,6 +55,9 @@ class PlaybackPositionTest {
         repository = LibraryRepository(app)
         player.libraryRepository = repository
         player.stop()
+        // Stopping stores the previous test's position; that must not overwrite the library stored below.
+        settle()
+        runBlocking { repository.getNovels() }
 
         readerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         uiState = MutableStateFlow(ReaderUiState())

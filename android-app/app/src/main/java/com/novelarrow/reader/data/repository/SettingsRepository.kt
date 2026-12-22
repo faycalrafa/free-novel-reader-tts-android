@@ -284,13 +284,14 @@ class SettingsRepository(private val context: Context) {
         it.copy(toolbarButtonOrder = order)
     }
 
-    private suspend fun updateSharedTts(transform: (SharedTtsSettings) -> SharedTtsSettings) {
+    private suspend fun updateSharedTts(skipUnchanged: Boolean = false, transform: (SharedTtsSettings) -> SharedTtsSettings) {
         mutex.withLock {
             val currentShared = SharedTtsManager.buildCurrentSharedTts(_settingsFlow.value, _browserSettingsFlow.value)
             val newShared = transform(currentShared)
             val updatedReader = SharedTtsManager.mergeIntoReader(_settingsFlow.value, newShared)
             val updatedBrowser = SharedTtsManager.mergeIntoBrowser(_browserSettingsFlow.value, newShared)
 
+            if (skipUnchanged && updatedReader == _settingsFlow.value && updatedBrowser == _browserSettingsFlow.value) return
             _settingsFlow.value = updatedReader
             _browserSettingsFlow.value = updatedBrowser
 
@@ -301,6 +302,12 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    /** Stores what the player speaks with in one write, and only when something differs. */
+    suspend fun setTtsSettings(rate: Float, pitch: Float, voiceName: String?) = withContext(Dispatchers.IO) {
+        updateSharedTts(skipUnchanged = true) {
+            it.copy(speechRate = rate, speechPitch = pitch, voiceName = voiceName, favoriteVoiceEnglish = voiceName)
+        }
+    }
     suspend fun setSpeechRate(rate: Float) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(speechRate = rate) } }
     suspend fun setBrowserRate(rate: Float) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(speechRate = rate) } }
     suspend fun setSpeechPitch(pitch: Float) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(speechPitch = pitch) } }

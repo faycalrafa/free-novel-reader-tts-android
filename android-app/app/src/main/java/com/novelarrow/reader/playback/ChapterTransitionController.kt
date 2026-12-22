@@ -2,7 +2,9 @@ package com.novelarrow.reader.playback
 
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Paragraph
+import com.novelarrow.reader.data.model.ReaderSettings
 import com.novelarrow.reader.data.repository.LibraryRepository
+import com.novelarrow.reader.data.repository.LibraryStateManager
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CancellationException
@@ -40,6 +42,7 @@ internal class ChapterTransitionController(
     private val settingsRepositoryProvider: () -> SettingsRepository?,
     private val playingChapterProvider: () -> PlayingChapter?,
     private val onChapterReady: (LoadedChapter) -> Unit,
+    private val onFollowingLoaded: () -> Unit,
     private val onPlaybackEnded: () -> Unit
 ) {
 
@@ -135,20 +138,13 @@ internal class ChapterTransitionController(
 
         AudioCueManager.playChapterChange()
         val target = chapters[targetIndex]
-        val cached = preParsedChapter
-        val paragraphs = if (cached != null && cached.first == target.id) {
-            cached.second
-        } else {
-            CoordinatorSessionRestorer.loadParagraphs(repository, settingsRepositoryProvider(), target)
-        }
-        preParsedChapter = null
+        val paragraphs = ChapterPreloader.getOrLoad(repository, settings(), target).paragraphs
 
         withContext(Dispatchers.Main) {
             if (finish(id)) {
                 onChapterReady(
                     LoadedChapter(playing.novelId, playing.novelTitle, target, targetIndex, chapters.size, paragraphs)
                 )
-                chapters.getOrNull(targetIndex + 1)?.let { preFetchChapter(repository, it) }
             }
         }
     }
@@ -191,18 +187,57 @@ internal class ChapterTransitionController(
         true
     }
 
-    @Volatile
-    private var preParsedChapter: Pair<String, List<Paragraph>>? = null
+    private fun settings(): ReaderSettings = settingsRepositoryProvider()?.getSettings() ?: ReaderSettings()
 
-    private fun preFetchChapter(repository: LibraryRepository, chapter: Chapter) {
-        scope.launch(Dispatchers.IO) {
+    /** The loaded chapter after the playing one, and what its text depends on. */
+    private class Following(val chapter: Chapter, val paragraphs: List<Paragraph>, val parseKey: ParseKey, val editCount: Int)
+
+    // Used on Main only.
+    private var following: Following? = null
+    private var followingJob: Job? = null
+    private var followingBaseId: String? = null
+
+    /**
+     * The chapter after the playing one, if it is loaded, still follows it and the filters did not change.
+     * Otherwise returns null and starts loading it; [onFollowingLoaded] tells when it is there. Call on Main.
+     */
+    fun followingChapter(): LoadedChapter? {
+        val playing = playingChapterProvider() ?: return null
+        currentFollowing(playing)?.let { return it }
+        if (followingJob?.isActive != true || followingBaseId != playing.chapterId) loadFollowing(playing)
+        return null
+    }
+
+    private fun currentFollowing(playing: PlayingChapter): LoadedChapter? {
+        val loaded = following ?: return null
+        if (loaded.editCount != ChapterPreloader.editCount || loaded.parseKey != ParseKey(settings())) return null
+        // Only the cached list can be read on Main. Without it the chapter counts as unknown.
+        val chapters = LibraryStateManager.chaptersCache[playing.novelId] ?: return null
+        val index = chapters.indexOfFirst { it.id == playing.chapterId }
+        val chapter = if (index >= 0) chapters.getOrNull(index + 1) else null
+        if (chapter == null || chapter.id != loaded.chapter.id || chapter.fileUri != loaded.chapter.fileUri) return null
+        return LoadedChapter(playing.novelId, playing.novelTitle, chapter, index + 1, chapters.size, loaded.paragraphs)
+    }
+
+    private fun loadFollowing(playing: PlayingChapter) {
+        val repository = libraryRepositoryProvider() ?: return
+        followingJob?.cancel()
+        following = null
+        followingBaseId = playing.chapterId
+        followingJob = scope.launch(Dispatchers.Main) {
             try {
-                val paragraphs = CoordinatorSessionRestorer.loadParagraphs(repository, settingsRepositoryProvider(), chapter)
-                preParsedChapter = Pair(chapter.id, paragraphs)
+                val chapters = repository.getChapters(playing.novelId)
+                val index = chapters.indexOfFirst { it.id == playing.chapterId }
+                val chapter = (if (index >= 0) chapters.getOrNull(index + 1) else null) ?: return@launch
+                val settings = settings()
+                val editCount = ChapterPreloader.editCount
+                val parsed = ChapterPreloader.getOrLoad(repository, settings, chapter)
+                following = Following(chapter, parsed.paragraphs, ParseKey(settings), editCount)
+                onFollowingLoaded()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AppLogger.w(TAG, "Pre-fetching chapter ${chapter.title} failed: ${e.message}", e)
+                AppLogger.w(TAG, "Loading the chapter after ${playing.chapterId} failed: ${e.message}", e)
             }
         }
     }

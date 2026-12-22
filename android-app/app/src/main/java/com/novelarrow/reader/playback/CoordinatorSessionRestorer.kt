@@ -1,11 +1,7 @@
 package com.novelarrow.reader.playback
 
 import android.content.Context
-import com.novelarrow.reader.data.model.Chapter
-import com.novelarrow.reader.data.model.Novel
-import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.model.ReaderSettings
-import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.ScanCommitMerger
 import com.novelarrow.reader.data.repository.SettingsRepository
@@ -21,29 +17,6 @@ import kotlinx.coroutines.withContext
 internal object CoordinatorSessionRestorer {
 
     private const val TAG = "CoordinatorSessionRestorer"
-
-    /**
-     * Paragraphs of [chapter] as every player and reader path splits them. Stored paragraph indexes
-     * only point at the right text when all of them parse the same way.
-     */
-    suspend fun loadParagraphs(
-        repository: LibraryRepository,
-        settingsRepository: SettingsRepository?,
-        chapter: Chapter,
-        knownNovel: Novel? = null
-    ): List<Paragraph> {
-        val content = repository.readChapterContent(chapter)
-        if (content.isBlank()) return emptyList()
-        val novel = knownNovel ?: repository.getNovel(chapter.novelId)
-        val parsed = ChapterParser.parseWithSettings(
-            content = content,
-            fileName = chapter.title,
-            settings = settingsRepository?.getSettings() ?: ReaderSettings(),
-            folderPath = chapter.fileUri.ifBlank { novel?.rootTreeUri },
-            novelUrl = chapter.webSourceUrl ?: novel?.webUrl
-        )
-        return ChapterParser.mergeShortParagraphs(parsed, minWordThreshold = 10)
-    }
 
     fun restoreLastHearingSession(
         scope: CoroutineScope,
@@ -103,7 +76,9 @@ internal object CoordinatorSessionRestorer {
 
                 val chapterIndex = ScanCommitMerger.resolveChapterIndex(chapters, novel.currentChapterId, novel.currentChapterIndex)
                 val chapter = chapters[chapterIndex]
-                val paragraphs = loadParagraphs(repo, settingsRepositoryProvider(), chapter, novel)
+                val paragraphs = ChapterPreloader.getOrLoad(
+                    repo, settingsRepositoryProvider()?.getSettings() ?: ReaderSettings(), chapter, novel
+                ).paragraphs
                 if (paragraphs.isEmpty()) return@launch giveUp("chapter ${chapter.title} has no text")
 
                 commit { startNow ->
@@ -204,7 +179,9 @@ internal object CoordinatorSessionRestorer {
                     ScanCommitMerger.resolveChapterIndex(chapters, novel.currentChapterId, novel.currentChapterIndex)
                 }
                 val chapter = chapters[chapterIndex]
-                val paragraphs = loadParagraphs(repo, settingsRepositoryProvider(), chapter, novel)
+                val paragraphs = ChapterPreloader.getOrLoad(
+                    repo, settingsRepositoryProvider()?.getSettings() ?: ReaderSettings(), chapter, novel
+                ).paragraphs
                 if (paragraphs.isEmpty()) return@launch giveUp("chapter ${chapter.title} has no text")
                 val paragraphIndex = startParagraphIndex ?: chapter.lastReadParagraphIndex
                 if (!navigator.isCurrentSession(ticket)) return@launch giveUp("a newer session was started")

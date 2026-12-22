@@ -2,19 +2,17 @@ package com.novelarrow.reader.ui.reader.delegate
 
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
-import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
+import com.novelarrow.reader.playback.ChapterPreloader
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class ReaderContentLoader(
     private val scope: CoroutineScope,
@@ -257,33 +255,11 @@ class ReaderContentLoader(
         val loadId = ++latestLoad
         uiState.update { it.copy(isLoading = true, currentChapter = chapter) }
         try {
-            val content = libraryRepository.readChapterContent(chapter)
-            val settings = uiState.value.settings
-            val parseResult = withContext(Dispatchers.Default) {
-                ChapterParser.parseWithDiagnostics(
-                    content = content,
-                    fileName = chapter.title,
-                    contentSelector = settings.contentSelector,
-                    contentSelectorEnabled = settings.contentSelectorEnabled,
-                    pronunciationRules = settings.pronunciationRules,
-                    pronunciationRulesEnabled = settings.pronunciationRulesEnabled,
-                    skipWords = settings.skipWords,
-                    skipWordsEnabled = settings.skipWordsEnabled,
-                    skipWordsIgnoreSymbols = settings.skipWordsIgnoreSymbols,
-                    headerSkipString = settings.headerSkipString,
-                    headerSkipEnabled = settings.headerSkipEnabled,
-                    footerSkipString = settings.footerSkipString,
-                    footerSkipEnabled = settings.footerSkipEnabled,
-                    headerSkipRules = settings.headerSkipRules,
-                    footerSkipRules = settings.footerSkipRules,
-                    folderPath = chapter.fileUri.ifBlank { uiState.value.currentNovel?.rootTreeUri },
-                    novelUrl = chapter.webSourceUrl ?: uiState.value.currentNovel?.webUrl,
-                    contentSelectors = settings.contentSelectors,
-                    ignoredSelectors = settings.ignoredSelectors
-                )
-            }
-            val rawParagraphs = parseResult.paragraphs
-            val paragraphs = ChapterParser.mergeShortParagraphs(rawParagraphs, minWordThreshold = 10)
+            // The player uses the same parsed chapter, so following it to the next one costs nothing here.
+            val parsed = ChapterPreloader.getOrLoad(
+                libraryRepository, uiState.value.settings, chapter, uiState.value.currentNovel
+            )
+            val paragraphs = parsed.paragraphs
             if (loadId != latestLoad) return false
 
             val novel = uiState.value.currentNovel
@@ -316,7 +292,7 @@ class ReaderContentLoader(
                     currentParagraphIndex = targetIndex,
                     isLoading = false,
                     isPlaying = isPlayingThisNovel,
-                    activeRuleImpacts = parseResult.ruleImpacts,
+                    activeRuleImpacts = parsed.ruleImpacts,
                     isTtsDockVisible = true
                 )
             }

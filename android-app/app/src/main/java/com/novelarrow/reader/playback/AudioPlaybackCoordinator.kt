@@ -73,7 +73,7 @@ object AudioPlaybackCoordinator {
         ttsManagerProvider = { ttsManager },
         settingsRepositoryProvider = { settingsRepository },
         onSpeakRequested = {
-            if (_isPlayingState.value && navigator.currentParagraphs.isNotEmpty()) {
+            if (_isPlayingState.value && navigator.currentSource != PlaybackSource.AUDIO_FILE && navigator.currentParagraphs.isNotEmpty()) {
                 speechQueue.speakCurrentParagraph()
             }
         },
@@ -95,6 +95,7 @@ object AudioPlaybackCoordinator {
         playbackProgressFlow = _playbackProgressState,
         currentInfoFlow = _currentInfo,
         onSpeakParagraph = { speechQueue.speakCurrentParagraph() },
+        onFollowingChapterLoaded = { speechQueue.prepareNextChapter() },
         onPause = { pause() },
         updateServiceState = { updateServiceState() },
         ensureServiceRunning = { ensureServiceRunning(it) },
@@ -117,7 +118,11 @@ object AudioPlaybackCoordinator {
         autoNextChapterProvider = { navigator.autoNextChapterEnabled },
         autoNextBrowserPageProvider = { navigator.autoNextOnFinishedPage },
         currentNovelIdProvider = { navigator.currentNovelId },
+        currentChapterIdProvider = { navigator.currentChapterId },
         currentChapterIndexProvider = { navigator.currentChapterIndex },
+        isChangingChapterProvider = { navigator.isChangingChapter },
+        followingChapterProvider = { navigator.followingChapter() },
+        onPreparedChapterStarted = { chapter, paragraphIndex -> navigator.onPreparedChapterStarted(chapter, paragraphIndex) },
         onParagraphChanged = { idx, para -> navigator.onParagraphChanged(idx, para) },
         onChapterAdvanceNeeded = { navigator.advancePastChapterEdge(1) },
         onBrowserNextPageNeeded = { navigator.triggerSiteNextChapter() },
@@ -202,9 +207,9 @@ object AudioPlaybackCoordinator {
                 voiceEngine.applyTtsSettings()
             }
         }.apply {
-            onParagraphStart = { index -> speechQueue.handleParagraphStart(index) }
-            onParagraphDone = { index -> speechQueue.handleParagraphDone(index) }
-            onError = { index, error -> speechQueue.handleParagraphError(index, error) }
+            onParagraphStart = { index, epoch -> speechQueue.handleParagraphStart(index, epoch) }
+            onParagraphDone = { index, epoch -> speechQueue.handleParagraphDone(index, epoch) }
+            onError = { index, epoch, error -> speechQueue.handleParagraphError(index, epoch, error) }
             onPreviewDone = { voiceEngine.stopVoicePreview() }
         }
 
@@ -363,8 +368,7 @@ object AudioPlaybackCoordinator {
             interruptionCoordinator?.onUserManuallyPausedOrStopped()
         }
         navigator.interruptTransition()
-        speechQueue.stopWatchdog()
-        speechQueue.lastEnqueuedParagraphIndex = -1
+        speechQueue.reset()
         ttsManager?.stop()
         sleepTimer.cancel()
         audioFileDelegate.stopTicker()
@@ -386,8 +390,6 @@ object AudioPlaybackCoordinator {
         navigator.beginSession()
         interruptionCoordinator?.onUserManuallyPausedOrStopped()
         interruptionCoordinator?.abandonAudioFocus()
-        speechQueue.stopWatchdog()
-        speechQueue.lastEnqueuedParagraphIndex = -1
         sleepTimer.cancel(resetRemaining = true)
         audioFileDelegate.stopTicker()
         if (navigator.currentSource == PlaybackSource.AUDIO_FILE) {

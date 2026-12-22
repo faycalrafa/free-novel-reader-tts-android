@@ -38,6 +38,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.novelarrow.reader.data.export.FileFusionManager
+import com.novelarrow.reader.data.repository.BackgroundPersistenceQueue
 import com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager
 import com.novelarrow.reader.playback.AudioExportService
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
@@ -154,6 +155,8 @@ class MainActivity : ComponentActivity() {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
                         viewModel.onAppResumed()
+                    } else if (event == Lifecycle.Event.ON_STOP) {
+                        BackgroundPersistenceQueue.requestFlush()
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)

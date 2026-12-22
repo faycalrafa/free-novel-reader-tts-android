@@ -378,9 +378,16 @@ internal class ChapterMutationHandler(
                 isCompleted = newIsCompleted
             )
 
-            val completedCount = chapters.count { it.isCompleted }
             val targetChapterId = target.id
             val now = System.currentTimeMillis()
+
+            // Counting a long novel after every paragraph is wasteful; the count only moves with this flag.
+            val storedNovel = currentNovels.firstOrNull { it.id == novelId } ?: return@withLock null
+            val completedCount = if (newIsCompleted != target.isCompleted) {
+                chapters.count { it.isCompleted }
+            } else {
+                storedNovel.completedCount
+            }
 
             val updatedNovels = currentNovels.map { novel ->
                 if (novel.id == novelId) {
@@ -426,8 +433,7 @@ internal class ChapterMutationHandler(
         BackgroundPersistenceQueue.enqueueFolderProgress(
             context = context,
             novel = result.novel,
-            chapters = result.chapters,
-            progress = buildFolderProgress(result.novel, result.chapters)
+            chapters = result.chapters
         )
         LibraryStateManager.notifyUpdate(
             LibraryUpdateEvent.ProgressUpdated(

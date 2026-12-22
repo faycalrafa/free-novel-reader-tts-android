@@ -11,6 +11,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -18,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 internal object BackgroundPersistenceQueue {
 
     private const val TAG = "BgPersistenceQueue"
-    private const val PROGRESS_DEBOUNCE_MS = 1500L
+    private const val PROGRESS_DEBOUNCE_MS = 15_000L
     private const val BACKUP_DEBOUNCE_MS = 3000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -43,6 +45,9 @@ internal object BackgroundPersistenceQueue {
     private val pendingProgress = ConcurrentHashMap<String, ProgressWriteTask>()
     private val progressJobs = ConcurrentHashMap<String, Job>()
 
+    /** One write at a time, so an older state never replaces a newer one. */
+    private val writeMutex = Mutex()
+
     private val backupLock = Any()
     @Volatile
     private var pendingBackup: BackupWriteTask? = null
@@ -63,9 +68,11 @@ internal object BackgroundPersistenceQueue {
             } else {
                 scope.launch {
                     delay(PROGRESS_DEBOUNCE_MS)
-                    progressJobs.remove(key)
-                    val task = pendingProgress.remove(key) ?: return@launch
-                    writeProgressTask(task)
+                    // The task leaves the queue only inside the lock, so a flush neither loses nor overtakes it.
+                    writeMutex.withLock {
+                        progressJobs.remove(key)
+                        pendingProgress.remove(key)?.let { writeProgressTask(it) }
+                    }
                 }
             }
         }
@@ -96,6 +103,11 @@ internal object BackgroundPersistenceQueue {
         }
     }
 
+    /** Writes everything pending now instead of at the end of the write interval. Returns at once. */
+    fun requestFlush() {
+        scope.launch { flushNow() }
+    }
+
     internal suspend fun flushNow() {
         val activeProgressJobs = progressJobs.values.toList()
         progressJobs.clear()
@@ -103,8 +115,9 @@ internal object BackgroundPersistenceQueue {
 
         val progressKeys = pendingProgress.keys.toList()
         for (key in progressKeys) {
-            val task = pendingProgress.remove(key) ?: continue
-            writeProgressTask(task)
+            writeMutex.withLock {
+                pendingProgress.remove(key)?.let { writeProgressTask(it) }
+            }
         }
 
         val taskToBackup = synchronized(backupLock) {

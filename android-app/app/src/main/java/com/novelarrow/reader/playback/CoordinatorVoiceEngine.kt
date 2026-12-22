@@ -52,6 +52,7 @@ internal class CoordinatorVoiceEngine(
 
     fun initSettings(rate: Float, pitch: Float, voiceName: String?) {
         val rateChanged = rate != currentSpeechRate
+        val voiceChanged = voiceName != currentVoiceName
         currentSpeechRate = rate
         currentSpeechPitch = pitch
         currentVoiceName = voiceName
@@ -59,6 +60,8 @@ internal class CoordinatorVoiceEngine(
         if (rateChanged) {
             onSpeechRateChanged(rate)
         }
+        // Paragraphs already queued have the old speed and voice.
+        if (rateChanged || voiceChanged) onSpeakRequested()
     }
 
     fun setLanguageOverride(locale: Locale?) {
@@ -97,8 +100,10 @@ internal class CoordinatorVoiceEngine(
     }
 
     fun updateVoice(voiceName: String?) {
+        val voiceChanged = voiceName != currentVoiceName
         currentVoiceName = voiceName
         applyTtsSettings()
+        if (voiceChanged) onSpeakRequested()
         scope.launch(Dispatchers.IO) {
             settingsRepositoryProvider()?.setVoice(voiceName)
             settingsRepositoryProvider()?.setFavoriteVoice("en", voiceName)
@@ -113,10 +118,7 @@ internal class CoordinatorVoiceEngine(
         applyTtsSettings()
         onSpeechRateChanged(rate)
         scope.launch(Dispatchers.IO) {
-            settingsRepositoryProvider()?.setSpeechRate(rate)
-            settingsRepositoryProvider()?.setSpeechPitch(pitch)
-            settingsRepositoryProvider()?.setVoice(voiceName)
-            settingsRepositoryProvider()?.setFavoriteVoice("en", voiceName)
+            settingsRepositoryProvider()?.setTtsSettings(rate, pitch, voiceName)
         }
     }
 
