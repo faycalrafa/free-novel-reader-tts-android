@@ -135,6 +135,10 @@ dependencies {
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.common)
 
+  // Car App Library: the reader and browser pages for car hosts such as AutoDroid
+  implementation(libs.androidx.car.app)
+  implementation(libs.androidx.car.app.projected)
+
   // Icons, File Management, Storage & HTML Parsing
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.documentfile)

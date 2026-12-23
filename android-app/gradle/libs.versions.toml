@@ -21,6 +21,7 @@ kotlinxSerializationJson = "1.8.0"
 markwon = "4.6.2"
 jump3r = "1.0.5"
 room = "2.8.5"
+carApp = "1.7.0"
 ksp = "2.3.12"
 
 [libraries]
@@ -58,6 +59,8 @@ androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecy
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
+androidx-car-app-projected = { module = "androidx.car.app:app-projected", version.ref = "carApp" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }

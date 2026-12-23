@@ -16,6 +16,11 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Car pages: draw on the car's surface with the navigation template (no NAVIGATION category). -->
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
+    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
+
     <application
         android:name=".ReaderApplication"
         android:allowBackup="true"
@@ -30,6 +35,9 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
 
         <activity
             android:name=".MainActivity"
@@ -101,6 +109,16 @@
             android:name=".playback.AudioExportService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
+
+        <!-- Exported so car hosts can bind it; createHostValidator() refuses unknown hosts. -->
+        <service
+            android:name=".car.BookReaderCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>
