@@ -2,7 +2,7 @@
 
 - Run slug: `android-auto-reader-and-browser`
 - Spec: `icm/specs/01-spec/output/spec.md`
-- Status: draft (awaiting user approval)
+- Status: auto-approved 2026-12-23 (auto-proceed, requested by the user)
 - Branch: `android-auto-reader`. Slices never commit, push or switch branch; the orchestrator commits.
 
 ## Goal
@@ -51,7 +51,7 @@ tabs in AutoDroid, and keep the media card still while a car is connected.
 **Edit instructions**
 
 1. Manifest: exported service `.car.BookReaderCarAppService` with action `androidx.car.app.CarAppService` and category `androidx.car.app.category.POI`; permissions `androidx.car.app.ACCESS_SURFACE`, `androidx.car.app.MAP_TEMPLATES`, `androidx.car.app.NAVIGATION_TEMPLATES`; application meta-data `androidx.car.app.minCarApiLevel` = 1. Never declare the `NAVIGATION` category: AutoDroid would give the app the map slot. Leave `automotive_app_desc.xml` as it is, so the media entry is unchanged.
-2. `BookReaderCarAppService.createHostValidator()`: allow `com.google.android.projection.gearhead` with the library's known signatures, and the host packages `com.starfirger.BaiDroidAuto` and `com.starForger.AutoDroid`, by the certificate the installed app has at build time of this slice, read with `apksigner` and written as constants. No `ALLOW_ALL_HOSTS_VALIDATOR` in release builds.
+2. `BookReaderCarAppService.createHostValidator()`: allow `com.google.android.projection.gearhead` with the library's known signatures, and the host packages `com.starfirger.BaiDroidAuto` and `com.starForger.AutoDroid`, by certificate. `com.starfirger.BaiDroidAuto` 4.5.2 as installed on the Pixel 5 has SHA-256 `a24600a612dc44fbaba6cd583cf91199effe7460f6306846d76da912225a0a1a`; accept that same certificate for `com.starForger.AutoDroid`, which is not installed there, so a differently signed standalone AutoDroid stays refused until its certificate is known (log the refused package and digest). No `ALLOW_ALL_HOSTS_VALIDATOR` in release builds.
 3. `CarSurfaceScreen.onGetTemplate()`: a `NavigationTemplate` with an action strip (play or pause) and a map action strip holding `Action.PAN`, and no routing card, so the host forwards drags and leaves the surface free.
 4. `CarDisplay`: on `onSurfaceAvailable` create a virtual display (`OWN_CONTENT_ONLY or PRESENTATION`) of the surface's size and dpi and show a `Presentation` with its own lifecycle, saved-state and view-model owners; on `onSurfaceDestroyed` dismiss and release. A new surface or size replaces the old one. Pass `visibleArea` and `stableArea` to the content as padding.
 5. `CarInput`: `onClick(x, y)` sends DOWN and UP motion events to the presentation's decor view; `onScroll` and `onFling` go to a `CarScrollTarget` interface of the current page; fling decays with `exponentialDecay`.
