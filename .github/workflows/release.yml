@@ -9,10 +9,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build Release APK
     runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.tag_version.outputs.RELEASE_TAG }}
 
     steps:
       - name: Checkout Code
@@ -35,15 +41,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v5.1.0"
+          DATE_TAG="v5.2.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "5.1.0"
-        run: ./gradlew assembleRelease -PappVersionName=5.1.0 --no-daemon
+          APP_VERSION_NAME: "5.2.0"
+        run: ./gradlew :app:assembleRelease -PappVersionName=5.2.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +59,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v5.1.0 (Stable)
+          name: BookReader v5.2.0 (Stable)
           prerelease: false
           body: |
+            ### BookReader v5.2.0 (Stable)
+
+            - **Phonon Voices**, a new companion app: natural voices that run on your phone, also offline. Get it in Voice Engine & Voices. English and French are included, Arabic is a download.
+            - **The option "Use the phone's default voice" is removed**: choose the engine directly with Switch Engine.
+            - **Audio Studio uses the speech engine you chose**, and your own voice for each language.
+
             ### BookReader v5.1.0 (Stable)
 
             - **Car screen for AutoDroid** (BaiDroid Auto): the text follows the voice with the lines before and after it, scrolls freely, and a tap reads from there.
@@ -520,9 +532,103 @@ jobs:
             - **Boot Flow Improvement**:
               - App boots into the Home screen (`EmptyState`) with the "CONTINUE READING" quick-play card instead of forcing the last chapter directly into the reader.
 
-            **Download and install `app-release.apk` or `update-latest.apk` below:**
+            **Download and install `app-release.apk` or `update-latest.apk` below.** `phonon-engine.apk` is the optional voice app; it is added a few minutes after the release appears.
           files: |
             android-app/app/build/outputs/apk/release/app-release.apk
             android-app/app/build/outputs/apk/release/update-latest.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The engine APK is uploaded last, and on BookReader's own release. Installed versions up to 5.1.0
+  # take the first APK of the newest release, so BookReader's APKs have to be there first. The app
+  # finds the engine through releases/latest, so every release carries it, built or copied.
+  phonon:
+    name: Phonon Voices APK
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build or Reuse
+        id: plan
+        run: python3 -I android-app/phonon/tools/release_plan.py --repo "$REPO"
+
+      - name: Copy the Unchanged Engine
+        if: steps.plan.outputs.action == 'reuse'
+        env:
+          FROM_TAG: ${{ steps.plan.outputs.tag }}
+        run: gh release download "$FROM_TAG" --repo "$REPO" -p 'phonon-engine.*' -D out
+
+      - name: Set up JDK 17
+        if: steps.plan.outputs.action == 'build'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle Cache
+        if: steps.plan.outputs.action == 'build'
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Set up the NDK
+        if: steps.plan.outputs.action == 'build'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null || true
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Cargo Cache
+        if: steps.plan.outputs.action == 'build'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            android-app/phonon/build/prepare
+          key: phonon-cargo-${{ runner.os }}-${{ hashFiles('android-app/phonon/tools/prepare.sh') }}
+
+      - name: Prepare Models and Libraries
+        if: steps.plan.outputs.action == 'build'
+        run: android-app/phonon/tools/prepare.sh
+
+      - name: Build the Engine APK
+        if: steps.plan.outputs.action == 'build'
+        working-directory: android-app
+        run: |
+          chmod +x gradlew
+          ./gradlew :phonon:testDebugUnitTest :phonon:assembleRelease --no-daemon
+
+      - name: Describe the Engine APK
+        if: steps.plan.outputs.action == 'build'
+        env:
+          VERSION_NAME: ${{ steps.plan.outputs.version_name }}
+          VERSION_CODE: ${{ steps.plan.outputs.version_code }}
+          FINGERPRINT: ${{ steps.plan.outputs.fingerprint }}
+        run: |
+          mkdir -p out
+          cp android-app/phonon/build/outputs/apk/release/phonon-release.apk out/phonon-engine.apk
+          python3 - <<'PY'
+          import hashlib, json, os
+          data = open("out/phonon-engine.apk", "rb").read()
+          with open("out/phonon-engine.json", "w") as out:
+              json.dump({
+                  "versionName": os.environ["VERSION_NAME"],
+                  "versionCode": int(os.environ["VERSION_CODE"]),
+                  "fingerprint": os.environ["FINGERPRINT"],
+                  "apk": "phonon-engine.apk",
+                  "size": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+              }, out)
+          PY
+
+      - name: Upload to the BookReader Release
+        env:
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" out/phonon-engine.json out/phonon-engine.apk --repo "$REPO" --clobber

@@ -12,7 +12,8 @@
 functions and watch `exportProgressState`.
 
 1. `AudioExportJobs` loads novel and chapters and reports progress to the state and the notification.
-2. `AudioExportEngine` creates its own `TextToSpeech`, so an export does not disturb playback state.
+2. `AudioExportEngine` creates its own `TextToSpeech` with the engine chosen in Voice Engine & Voices, so an
+   export does not disturb playback state.
 3. `SpeechFileSynthesizer` parses each chapter with the user's filters and speaks it into WAV pieces of at most
    3,500 characters.
 4. `WavFiles` joins the pieces and corrects the header.
@@ -57,7 +58,8 @@ deleted at the end. Joined files under 1 MB stay in `cacheDir/exports`, larger o
 
 Current limits, by reading the code:
 
-- An export uses the system default engine, voice and pitch. Only the speed is passed on.
+- A chapter export uses the chosen engine and, for each paragraph, the voice of its language as in the reader
+  (`playback/VoiceChoice.kt`). A text export uses the chosen voice for all of it. The chosen pitch is not applied.
 - It does not apply the content selector list or the ignored elements, only the older single selector,
   the skips and the word rules.
 - The library lists MP3 only, so WAV exports do not appear there.
@@ -71,8 +73,7 @@ speech engine or the MP3 encoder: try one export on a phone after a change there
 
 ## How to extend
 
-- **Use the chosen voice:** `ExportRequest` already has `voiceName` and `speechPitch`. Fill them in
-  `AudioExportJobs.exportNovel`. The engine package would have to be passed to `TextToSpeech` as well.
+- **Use the chosen pitch:** `ExportRequest` already has `speechPitch`. Fill it in `AudioExportJobs.exportNovel`.
 - **New format:** a value in `AudioExportFormat`, an encoder beside `Mp3Encoder`, a branch per split mode, the
   MIME type in `AudioExportJobs` and the extension in `AudioLibraryScanner`.
 - **New job:** an action and `start…` function in the service and a function in `AudioExportJobs`, which must

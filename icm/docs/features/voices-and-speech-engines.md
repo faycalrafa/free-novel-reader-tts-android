@@ -25,18 +25,14 @@ and speed and pitch. The language of each paragraph is detected, so mixed text g
    only the last part reports the end.
 6. A new speed or voice speaks the current paragraph again, since the queued one has the old values.
 
+**Phonon Voices** is the companion engine; its card and install steps are in
+[`phonon-voices.md`](phonon-voices.md).
+
 **Detection** is simple on purpose: Arabic letters, then a count of common English and French words and
 accents. It costs almost nothing per paragraph.
 
 **Preview** pauses playback, speaks a sample in the language of the voice, and restores the real voice when
 it ends. Its utterance id starts with `preview_`, so the reading queue ignores it.
-
-**System voice.** "Use the phone's default voice" (`ReaderSettings.followSystemVoice`) reads with the engine
-and voice set in Android's text-to-speech settings. `TtsManager` then ignores voice names and uses
-`TextToSpeech.defaultVoice`. `SystemVoice` watches Android's settings; the voice is also asked for again at
-every start of playback, because some engines keep that choice to themselves. Only text in another script
-(Arabic or not) is read with another voice. The chosen engine and voices stay stored, and picking a voice or
-an engine in the app turns the option off.
 
 ## Key files
 
@@ -44,12 +40,12 @@ an engine in the app turns the option off.
 |---|---|
 | `playback/TtsManager.kt` | Engine life, voice, language, speaking |
 | `playback/CoordinatorVoiceEngine.kt` | Current values, saving, preview, engine switch |
+| `playback/VoiceChoice.kt` | The voice for a paragraph's language, for reader and export |
 | `playback/VoiceCatalog.kt` | Voice list and sample sentences |
 | `playback/VoiceGroupingHelper.kt` | Filter and labels for the voice list |
 | `playback/LanguageDetectionEngine.kt` | `SupportedLanguage` and detection |
 | `ui/settings/VoiceEngineScreen.kt`, `ui/settings/VoiceSelectionContent.kt`, `ui/settings/VoiceItemRow.kt` | Settings screen |
 | `ui/common/UnifiedAudioSettingsDialog.kt` | Quick speed, pitch and voice dialog |
-| `playback/SystemVoice.kt`, `ui/settings/SystemVoiceCard.kt` | Following Android's default voice, its switch |
 
 ## Settings and stored data
 
@@ -67,13 +63,12 @@ favourite. `selectedEngineType` is left from older versions and has no effect.
   the wrong one.
 - Reset the voice catalogue when the engine changes.
 - A missing voice falls back to the engine's default and is logged. Playback goes on.
-- The audio export uses the system default engine and voice, not these settings, see
-  [`audio-studio-export.md`](audio-studio-export.md).
+- The audio export uses the chosen engine, see [`audio-studio-export.md`](audio-studio-export.md).
 
 ## Tests
 
 `playback/VoiceGroupingTest.kt`, `playback/LanguageDetectionEngineTest.kt`,
-`playback/TtsEngineSwitchingTest.kt`, `playback/Milestone2Challenger1Test.kt` (utterance ids, voice lists),
+`playback/TtsEngineSwitchingTest.kt`, `playback/SpeechEngineStartTest.kt`, `playback/Milestone2Challenger1Test.kt` (utterance ids, voice lists),
 `playback/Milestone2Challenger2Test.kt` (previews).
 
 ## How to extend

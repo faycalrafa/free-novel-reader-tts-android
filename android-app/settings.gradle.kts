@@ -31,3 +31,4 @@ plugins {
 
 rootProject.name = "BookReader"
 include(":app")
+include(":phonon")

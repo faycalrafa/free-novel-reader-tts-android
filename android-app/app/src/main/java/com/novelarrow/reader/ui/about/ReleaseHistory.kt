@@ -9,6 +9,16 @@ data class ReleaseItem(
 
 val FullReleaseHistory = listOf(
     ReleaseItem(
+        version = "v5.2.0", date = "2026-12-23",
+        title = "Phonon Voices",
+        changes = listOf(
+            "New companion app Phonon Voices: natural voices that run on your phone, also offline, with English and French included and Arabic as a download",
+            "Get it, update it and use it from Voice Engine & Voices",
+            "The option to use the phone's default voice is removed; choose the engine directly",
+            "Audio Studio uses the speech engine you chose, and your own voice for each language"
+        )
+    ),
+    ReleaseItem(
         version = "v5.1.0", date = "2026-12-23",
         title = "Car Screen for AutoDroid",
         changes = listOf(

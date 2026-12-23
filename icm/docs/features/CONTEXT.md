@@ -18,6 +18,7 @@ with `res/` are under `android-app/app/src/main/`. Every page has the same seven
 | [`playback-engine.md`](playback-engine.md) | Coordinator, sessions, speech queue, interruptions |
 | [`gapless-chapters.md`](gapless-chapters.md) | Preloading and queueing the next chapter, chapter changes |
 | [`voices-and-speech-engines.md`](voices-and-speech-engines.md) | Engine choice, voices per language, speed and pitch |
+| [`phonon-voices.md`](phonon-voices.md) | Companion speech engine app: voices, packs, install, guarded release |
 | [`sleep-timer-and-sound-cues.md`](sleep-timer-and-sound-cues.md) | Countdown and the three short sounds |
 
 ## Controls outside the app

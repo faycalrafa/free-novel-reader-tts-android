@@ -23,6 +23,7 @@ Offline-first Android novel reader with native Text-to-Speech, Room library pers
 | `icm/setup/` | One-time questionnaire; answers fill `icm/_rules/11-stack-adapters.md` |
 | `icm/_archive/` | Finished runs (tracked and committed) and superseded material; never loaded by default |
 | `android-app/` | Android Jetpack Compose + Media3 + Room application (`android-app/CONTEXT.md`) |
+| `android-app/phonon/` | Phonon Voices speech engine app (`android-app/phonon/CONTEXT.md`) |
 
 ## Non-negotiables
 

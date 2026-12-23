@@ -40,17 +40,6 @@ class TtsManager(
     private var appliedVoiceName: String? = null
     private var isVoiceApplied = false
 
-    /** The engine this object is connected to when the system default is used. */
-    private var startedDefaultEngine: String? = null
-
-    /** Speaks with the voice set in Android's text-to-speech settings; voice names given here are ignored. */
-    var followSystemVoice = false
-        set(value) {
-            if (field == value) return
-            field = value
-            isVoiceApplied = false
-        }
-
     /** Callbacks get the paragraph index and the epoch passed to [speak]. */
     var onParagraphStart: ((index: Int, epoch: Int) -> Unit)? = null
     var onParagraphDone: ((index: Int, epoch: Int) -> Unit)? = null
@@ -78,7 +67,6 @@ class TtsManager(
                 isVoiceApplied = false
                 configureLanguageSafely()
                 isInitialized = true
-                startedDefaultEngine = tts?.defaultEngine
                 setupProgressListener()
                 tts?.setSpeechRate(currentRate)
                 tts?.setPitch(currentPitch)
@@ -265,9 +253,6 @@ class TtsManager(
         val customVoice = activeCustomVoice
         if (customVoice == null) {
             configureLanguageSafely(text)
-        } else if (followSystemVoice && !SystemVoice.canRead(customVoice.locale, text)) {
-            isVoiceApplied = false
-            configureLanguageSafely(text)
         } else if (!isVoiceApplied) {
             // Set again only when something else changed the engine's voice: every engine call here delays speech.
             try {
@@ -322,7 +307,6 @@ class TtsManager(
     }
 
     fun setVoiceByName(voiceName: String?) {
-        if (followSystemVoice) return applySystemVoice()
         if (isVoiceApplied && voiceName == appliedVoiceName) return
         isVoiceApplied = false
         if (voiceName == null) {
@@ -365,36 +349,6 @@ class TtsManager(
             activeCustomVoice = null
             AppLogger.d(TAG, "Voice \"$voiceName\" not found in available voices; maintaining default engine voice.")
         }
-    }
-
-    private fun applySystemVoice() {
-        if (isVoiceApplied && appliedVoiceName == SystemVoice.APPLIED_NAME) return
-        try {
-            val voice = tts?.defaultVoice
-            activeCustomVoice = voice
-            if (voice != null) tts?.voice = voice
-            markVoiceApplied(SystemVoice.APPLIED_NAME)
-            AppLogger.i(TAG, "Using the system voice: ${voice?.name ?: "engine default"}")
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "Failed to use the system voice: ${e.message}", e)
-        }
-    }
-
-    /** Asks Android again which voice is the default. Starts the new engine if that changed too. */
-    fun refreshSystemVoice(onEngineChanged: (Boolean) -> Unit) {
-        if (!followSystemVoice || !isInitialized) return
-        isVoiceApplied = false
-        if (currentEnginePackage == null && tts?.defaultEngine != startedDefaultEngine) {
-            isInitialized = false
-            setEngine(null, onEngineChanged)
-        }
-    }
-
-    fun systemVoice(): Voice? = try {
-        tts?.defaultVoice
-    } catch (e: Exception) {
-        AppLogger.w(TAG, "Failed to read the system voice: ${e.message}", e)
-        null
     }
 
     private fun markVoiceApplied(voiceName: String?) {

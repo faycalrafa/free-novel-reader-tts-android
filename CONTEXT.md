@@ -25,6 +25,7 @@ artifact. Empty `icm/specs/*/output/` folders mean there is no active run.
 | Root | Contract | One job |
 |---|---|---|
 | `android-app/` | [`android-app/CONTEXT.md`](android-app/CONTEXT.md) | Android app (Compose UI, Room DB, Media3 TTS/audio playback, WebView userscript engine) |
+| `android-app/phonon/` | [`android-app/phonon/CONTEXT.md`](android-app/phonon/CONTEXT.md) | Phonon Voices, an Android text-to-speech engine app with on-device voices |
 | `source/` | *(legacy web prototype assets — read-only, skipped by `check_caps.py`)* | Historical web prototype files |
 
 Add a `CONTEXT.md` to any new source root from `icm/_templates/module-CONTEXT.md`, and add one row

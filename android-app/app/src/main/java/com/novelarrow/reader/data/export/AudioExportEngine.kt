@@ -69,7 +69,9 @@ object AudioExportEngine {
         val speechPitch: Float = 1.0f,
         val voiceName: String? = null,
         val customTitle: String? = null,
-        val audioFormat: AudioExportFormat = AudioExportFormat.MP3
+        val audioFormat: AudioExportFormat = AudioExportFormat.MP3,
+        /** The voice for a paragraph, so that mixed languages sound as in the reader. */
+        val voiceNameFor: (String) -> String? = { voiceName }
     )
 
     data class ExportResult(
@@ -97,9 +99,9 @@ object AudioExportEngine {
         val initDeferred = CompletableDeferred<Boolean>()
 
         withContext(Dispatchers.Main) {
-            ttsEngine = TextToSpeech(context.applicationContext) { status ->
+            ttsEngine = TextToSpeech(context.applicationContext, { status ->
                 initDeferred.complete(status == TextToSpeech.SUCCESS)
-            }
+            }, settings.selectedTtsEnginePackage)
         }
 
         val initialized = initDeferred.await()
@@ -143,6 +145,7 @@ object AudioExportEngine {
                             tts = tts,
                             chapter = chapter,
                             libraryRepository = libraryRepository,
+                            voiceNameFor = request.voiceNameFor,
                             settings = settings,
                             tempDir = tempDir,
                             isCancelled = isCancelled,
@@ -197,6 +200,7 @@ object AudioExportEngine {
                             tts = tts,
                             chapter = chapter,
                             libraryRepository = libraryRepository,
+                            voiceNameFor = request.voiceNameFor,
                             settings = settings,
                             tempDir = tempDir,
                             isCancelled = isCancelled,
@@ -259,6 +263,7 @@ object AudioExportEngine {
                             tts = tts,
                             chapter = chapter,
                             libraryRepository = libraryRepository,
+                            voiceNameFor = request.voiceNameFor,
                             settings = settings,
                             tempDir = tempDir,
                             isCancelled = isCancelled,
@@ -354,6 +359,7 @@ object AudioExportEngine {
         speechRate: Float = 1.0f,
         speechPitch: Float = 1.0f,
         voiceName: String? = null,
+        enginePackage: String? = null,
         audioFormat: AudioExportFormat = AudioExportFormat.WAV,
         onProgress: ((percent: Int, statusText: String) -> Unit)? = null
     ): File? = withContext(Dispatchers.IO) {
@@ -362,9 +368,9 @@ object AudioExportEngine {
         var ttsInstance: TextToSpeech? = null
 
         withContext(Dispatchers.Main) {
-            ttsInstance = TextToSpeech(context.applicationContext) { status ->
+            ttsInstance = TextToSpeech(context.applicationContext, { status ->
                 initDeferred.complete(status == TextToSpeech.SUCCESS)
-            }
+            }, enginePackage)
         }
 
         val initialized = initDeferred.await()

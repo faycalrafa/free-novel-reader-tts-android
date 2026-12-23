@@ -130,11 +130,7 @@ internal class CoordinatorSpeechQueue(
     private fun speak(paragraph: Paragraph, index: Int, epoch: Int, queueMode: Int) {
         val spoken = paragraph.spokenText.trim()
         val settings = settingsRepositoryProvider()?.getSettings()
-        val voiceForLang = when (LanguageDetectionEngine.detectLanguage(spoken)) {
-            SupportedLanguage.ARABIC -> settings?.favoriteVoiceArabic ?: voiceEngine.currentVoiceName
-            SupportedLanguage.FRENCH -> settings?.favoriteVoiceFrench ?: voiceEngine.currentVoiceName
-            SupportedLanguage.ENGLISH -> voiceEngine.currentVoiceName ?: settings?.favoriteVoiceEnglish
-        }
+        val voiceForLang = chooseVoiceName(spoken, voiceEngine.currentVoiceName, settings)
         val tts = ttsManagerProvider() ?: return
         tts.setVoiceByName(voiceForLang ?: voiceEngine.currentVoiceName)
         tts.speak(

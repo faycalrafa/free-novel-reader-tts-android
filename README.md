@@ -64,6 +64,8 @@ Most mobile web-novel readers suffer from three critical flaws: fragile backgrou
   * Smart DOM extraction engine that strips ads, navigation clutter, and malformed inline scripts while preserving clean semantic paragraphs for offline reading.
 * 🎨 **Custom Claymorphic & Material 3 UI (`Jetpack Compose`):**
   * Smooth 60/120fps reactive reader interface featuring customizable typography, a quiet near-black dark theme and a light theme, real-time sentence highlighting synchronized with TTS playback, and tactile claymorphic iconography.
+* **Phonon Voices (optional companion app):**
+  * Natural voices that run on the phone, also offline: English, French, German, Spanish and Portuguese built in, Arabic and other languages as downloads. Get it from **Voice Engine & Voices** in the app, or install `phonon-engine.apk` from the release. Its models are for non-commercial use (CC BY-NC 4.0).
 
 ---
 

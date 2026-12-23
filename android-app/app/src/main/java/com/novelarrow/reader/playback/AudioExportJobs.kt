@@ -8,8 +8,10 @@ import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioExportService.Companion.DirectShareRequest
 import com.novelarrow.reader.playback.AudioExportService.ExportState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 /** The work of [AudioExportService]. Each job reports its progress, shows the result and stops the service. */
 internal class AudioExportJobs(
@@ -55,13 +57,16 @@ internal class AudioExportJobs(
             totalParagraphs = 0
         )
 
+        val settings = withContext(Dispatchers.IO) { settingsRepo.getSettings() }
         val request = AudioExportEngine.ExportRequest(
             novel = novel,
             chapters = subChapters,
             splitMode = splitMode,
             maxMinutesPerFile = maxMinutes,
             speechRate = speed,
-            audioFormat = audioFormat
+            voiceName = settings.selectedVoiceName,
+            audioFormat = audioFormat,
+            voiceNameFor = { text -> chooseVoiceName(text, settings.selectedVoiceName, settings) }
         )
 
         val result = AudioExportEngine.exportToMp3(
@@ -126,11 +131,15 @@ internal class AudioExportJobs(
             statusText = "Synthesizing text to ${audioFormat.name}..."
         )
 
+        val settings = withContext(Dispatchers.IO) { SettingsRepository(context).getSettings() }
+
         val file = AudioExportEngine.synthesizeTextToMp3(
             context = context,
             title = title,
             text = text,
             speechRate = speed,
+            voiceName = settings.selectedVoiceName,
+            enginePackage = settings.selectedTtsEnginePackage,
             audioFormat = audioFormat,
             onProgress = { pct, statusText ->
                 progressState.value = ExportState.Running(

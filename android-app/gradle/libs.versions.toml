@@ -20,11 +20,13 @@ datastore = "1.1.2"
 kotlinxSerializationJson = "1.8.0"
 markwon = "4.6.2"
 jump3r = "1.0.5"
+jna = "5.17.0"
 room = "2.8.5"
 carApp = "1.7.0"
 ksp = "2.3.12"
 
 [libraries]
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jump3r = { module = "de.sciss:jump3r", version.ref = "jump3r" }
 markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }

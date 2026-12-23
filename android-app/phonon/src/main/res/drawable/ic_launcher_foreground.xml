@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sound wave: five rounded bars inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M34,48v12M44,39v30M54,31v46M64,39v30M74,48v12"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="round"
+        android:strokeWidth="6" />
+</vector>

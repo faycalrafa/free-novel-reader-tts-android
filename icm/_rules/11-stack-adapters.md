@@ -22,9 +22,10 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 
 | Item | Value |
 |---|---|
-| Source roots | `android-app/` (legacy `source/` web prototype is read-only and skipped by cap checks) |
+| Source roots | `android-app/` (app module `app/`), `android-app/phonon/` (engine module) (legacy `source/` web prototype is read-only and skipped by cap checks) |
 | Languages / runtimes (exact versions) | AGP `9.0.1`, Kotlin `2.3.20`, KSP `2.3.12`, JDK `17`, `compileSdk 36`, `targetSdk 36`, `minSdk 26`, ABIs `arm64-v8a`, `x86_64` |
-| Key dependencies (exact versions) | Compose BOM `2026.03.01`, Media3 `1.5.1`, Room `2.8.5`, Coroutines `1.10.2`, Kotlinx Serialization `1.8.0`, Jsoup `1.18.3`, Markwon `4.6.2`, Jump3r `1.0.5`, DataStore `1.1.2`, DocumentFile `1.0.1`, Navigation3 `1.0.1`, Lifecycle `2.10.0`, Activity `1.13.0`, Core KTX `1.18.0`, JUnit `4.13.2`, Robolectric `4.14.1` |
+| Key dependencies (exact versions) | Compose BOM `2026.03.01`, Media3 `1.5.1`, Room `2.8.5`, Coroutines `1.10.2`, Kotlinx Serialization `1.8.0`, Jsoup `1.18.3`, Markwon `4.6.2`, Jump3r `1.0.5`, DataStore `1.1.2`, DocumentFile `1.0.1`, Navigation3 `1.0.1`, Lifecycle `2.10.0`, Activity `1.13.0`, Core KTX `1.18.0`, JUnit `4.13.2`, Robolectric `4.14.1`, JNA `5.17.0` (`:phonon`) |
+| Speech runtime and models (`:phonon`) | `gradium-ai/xn-ptts` commit `111e57a8d63a8a2a58b00f5731e824ecca0e766b`; built-in model from the release APK of `OnjLouis/phononAndroid` `v2.0.9`, pinned by SHA-256 in `android-app/phonon/tools/prepare.sh`; NDK `28.2.13676358` |
 | Package manager and lockfile | Gradle Wrapper (`android-app/gradlew`) + version catalog (`android-app/gradle/libs.versions.toml`) |
 | Layers (inner → outer) | `data.model` → `ambient` (drawing only) / `data.db` / `data.parser` / `data.repository` → `playback` / `browser.engine` → `ui.*` (ViewModel + delegates + Compose screens); `theme` and `util` serve all layers |
 | Forbidden dependencies | UI/ViewModels must not instantiate `TtsManager` directly or embed multi-line JS strings; ViewModels must not hold `Context`/`Activity`/`View`/`WebView` references; Main thread must not execute disk/DB/JSON I/O |
@@ -33,9 +34,11 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 
 | Check | Exact command |
 |---|---|
-| Test | `cd android-app && ./gradlew testDebugUnitTest` |
-| Build (debug) | `cd android-app && ./gradlew assembleDebug` |
-| Build (release) | `cd android-app && ./gradlew assembleRelease` |
+| Prepare engine files (once, and after `prepare.sh` changes) | `android-app/phonon/tools/prepare.sh` (needs Rust and `ANDROID_NDK_HOME`) |
+| Test | `cd android-app && ./gradlew :app:testDebugUnitTest :phonon:testDebugUnitTest` |
+| Build (debug) | `cd android-app && ./gradlew :app:assembleDebug :phonon:assembleDebug` |
+| Build (release) | `cd android-app && ./gradlew :app:assembleRelease :phonon:assembleRelease` |
+| Engine release decision | `python3 -I android-app/phonon/tools/release_plan.py --self-test` |
 | Link / doc check | `python3 -I icm/_tools/links.py` |
 | Size caps | `python3 -I icm/_tools/check_caps.py --skip assets --skip source` |
 | ICM integrity check | `python3 -I icm/_tools/check_icm.py` (add `--require-clean-specs` when no run is active) |
@@ -48,7 +51,7 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 | Max source lines | `500` |
 | Extra folders `check_caps.py` skips | `assets` (none at present), `source` (legacy web prototype) |
 | Files allowed over 500 lines | `DefaultUserscriptTemplates.kt` and `WebScriptInjector.kt`, each with a `cap-exception` line for embedded JavaScript |
-| Generated files (never hand-edit) | `android-app/app/build/`, Room generated DAO impls |
+| Generated files (never hand-edit) | `android-app/app/build/`, `android-app/phonon/build/`, `android-app/phonon/prebuilt/`, Room generated DAO impls |
 
 ## Data and contracts
 
@@ -82,7 +85,8 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 |---|---|
 | Default branch | `main` |
 | CI/CD release workflow | `.github/workflows/release.yml` (builds & publishes GitHub release on push to `main`) |
-| Version sources (update ALL 3 synchronously; `versionCode` +1) | 1. `android-app/app/build.gradle.kts` (`versionCode = 66`, fallback `"5.1.0"`) · 2. `.github/workflows/release.yml` (`DATE_TAG`, `APP_VERSION_NAME`, `-PappVersionName`, release `name`, `prerelease` & `body`) · 3. `android-app/app/src/main/java/com/novelarrow/reader/data/updater/AppUpdateManager.kt` (`getInstalledVersionName()` fallback `"5.1.0"`) |
+| Version sources (update ALL 3 synchronously; `versionCode` +1) | 1. `android-app/app/build.gradle.kts` (`versionCode = 67`, fallback `"5.2.0"`) · 2. `.github/workflows/release.yml` (`DATE_TAG`, `APP_VERSION_NAME`, `-PappVersionName`, release `name`, `prerelease` & `body`) · 3. `android-app/app/src/main/java/com/novelarrow/reader/data/updater/AppUpdateManager.kt` (`getInstalledVersionName()` fallback `"5.2.0"`) |
+| Engine version source | `android-app/phonon/build.gradle.kts` (`versionCode`, `versionName`, each a literal on its own line). Raise its `versionCode` with every change of the module; the release fails otherwise |
 | Push policy | Always run `git pull origin main` before starting; push to `origin main` only after explicit approval, tests passing, and version bump |
 | Browser automation allowed by default | `no` |
 | Human-in-the-loop channel | `icm/tools/tg_config.json` (git-ignored, `chmod 600`) or `TG_BOT_TOKEN` / `TG_CHAT_ID` |

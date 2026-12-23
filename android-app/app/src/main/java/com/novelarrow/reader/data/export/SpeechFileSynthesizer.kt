@@ -24,6 +24,7 @@ internal object SpeechFileSynthesizer {
         tts: TextToSpeech,
         chapter: Chapter,
         libraryRepository: LibraryRepository,
+        voiceNameFor: (String) -> String?,
         settings: ReaderSettings,
         tempDir: File,
         isCancelled: () -> Boolean,
@@ -60,6 +61,9 @@ internal object SpeechFileSynthesizer {
 
         val chunkWavs = mutableListOf<File>()
         var chunkIndex = 0
+        val voices = tts.voices.orEmpty().associateBy { it.name }
+        val mainVoice = tts.voice
+        var appliedVoice = mainVoice
         val totalParas = parsed.size
 
         for ((pIdx, p) in parsed.withIndex()) {
@@ -67,6 +71,12 @@ internal object SpeechFileSynthesizer {
             onParagraphProgress?.invoke(pIdx + 1, totalParas)
             val textToSpeak = p.spokenText.ifBlank { p.rawText }
             if (textToSpeak.isBlank()) continue
+
+            val voice = voices[voiceNameFor(textToSpeak)] ?: mainVoice
+            if (voice != null && voice != appliedVoice) {
+                if (tts.setVoice(voice) != TextToSpeech.SUCCESS) AppLogger.w(TAG, "Voice ${voice.name} was refused")
+                appliedVoice = voice
+            }
 
             val chunks = splitTextIntoSafeChunks(textToSpeak)
             for (chunk in chunks) {

@@ -157,7 +157,7 @@ object AppUpdateManager {
                 for (i in 0 until assets.length()) {
                     val asset = assets.optJSONObject(i) ?: continue
                     val assetName = asset.optString("name", "")
-                    if (assetName.endsWith(".apk", ignoreCase = true)) {
+                    if (assetName.endsWith(".apk", true) && !assetName.startsWith("phonon", true)) {
                         apkName = assetName
                         downloadUrl = asset.optString("browser_download_url", "")
                         apkSize = asset.optLong("size", 0L)
@@ -229,12 +229,13 @@ object AppUpdateManager {
         downloadUrl: String,
         expectedSize: Long,
         context: Context,
+        fileName: String = "update-latest.apk",
         onProgress: (bytesRead: Long, totalBytes: Long) -> Unit
     ): File = withContext(Dispatchers.IO) {
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
         updatesDir.listFiles()?.forEach { it.delete() }
 
-        val targetFile = File(updatesDir, "update-latest.apk")
+        val targetFile = File(updatesDir, fileName)
 
         var currentUrl = downloadUrl
         var redirectCount = 0
@@ -371,10 +372,10 @@ object AppUpdateManager {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            pInfo.versionName ?: "5.1.0"
+            pInfo.versionName ?: "5.2.0"
         } catch (e: Exception) {
             Log.w(TAG, "Failed retrieving package info for version: ${e.message}", e)
-            "5.1.0"
+            "5.2.0"
         }
     }
 

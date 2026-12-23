@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.SupportedLanguage
 import com.novelarrow.reader.playback.VoiceGroupingHelper
@@ -49,7 +51,9 @@ internal fun VoiceSelectionContent(
     onSelectEnginePackage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val installedEngines = remember { AudioPlaybackCoordinator.getInstalledTtsEngines() }
+    var resumeCount by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeCount++ }
+    val installedEngines = remember(resumeCount) { AudioPlaybackCoordinator.getInstalledTtsEngines() }
     val activeEnginePkg = AudioPlaybackCoordinator.getActiveTtsEngine() ?: AudioPlaybackCoordinator.getDefaultTtsEngine()
     val activeEngineLabel = installedEngines.firstOrNull { it.name == activeEnginePkg }?.label ?: activeEnginePkg ?: "Built-in System TTS"
     var showEngineDialog by remember { mutableStateOf(false) }
@@ -202,6 +206,11 @@ internal fun VoiceSelectionContent(
                     }
                 }
             }
+
+            PhononEngineCard(
+                activeEnginePackage = activeEnginePkg,
+                onUseEngine = onSelectEnginePackage
+            )
         }
 
         // Supported Languages 3-Tab Row

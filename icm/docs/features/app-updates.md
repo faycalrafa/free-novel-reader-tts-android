@@ -21,7 +21,8 @@ same key, and opens Android's installer. The changelog screen lists what changed
    | `5.0.0-beta.1` | `v5.0.0` | Yes |
    | `5.0.0` | `v5.0.0-beta.2` | No |
 
-4. `downloadApk` saves to `cacheDir/updates/update-latest.apk` and reports progress.
+4. `downloadApk` saves to `cacheDir/updates/update-latest.apk` and reports progress. The Phonon Voices download
+   uses it with another file name, see [`phonon-voices.md`](phonon-voices.md).
 5. `checkSignatureCompatibility` compares certificate fingerprints. If they differ, a dialog explains that Android
    will refuse the update unless the app is removed first.
 6. If installs from this app are not allowed yet, the matching system screen opens. Otherwise the installer does.
@@ -49,13 +50,15 @@ start. The request sends no user data, only a fixed app name as user agent.
 - Version and `versionCode` are changed in all places listed in
   [`icm/_rules/11-stack-adapters.md`](../../_rules/11-stack-adapters.md), and the code goes up by one each time.
 - Debug and release builds are signed with the same permanent key. A new key would lock out every user.
-- The first asset that ends in `.apk` is used. Release assets must keep that.
+- The first asset that ends in `.apk` and does not start with `phonon` is used. Versions up to 5.1.0 take the
+  first APK of any name, so the engine APK is uploaded after BookReader's.
 - Android does not install a lower `versionCode` over a higher one. Going back from a beta means uninstalling.
 - If a fingerprint cannot be read, the update goes on and Android's own check decides.
 
 ## Tests
 
-`data/updater/AppUpdateManagerTest.kt`: version order, reading a release, fingerprint format.
+`data/updater/AppUpdateManagerTest.kt`: version order, reading a release, the engine APK being skipped,
+fingerprint format.
 
 ## How to extend
 

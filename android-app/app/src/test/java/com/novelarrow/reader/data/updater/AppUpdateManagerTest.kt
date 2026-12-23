@@ -75,6 +75,21 @@ class AppUpdateManagerTest {
     }
 
     @Test
+    fun engineApkIsNotTakenForTheAppUpdate() {
+        fun releaseWith(vararg names: String): UpdateInfo? {
+            val assets = names.joinToString(",") {
+                """{"name":"$it","size":1,"browser_download_url":"https://example.test/$it"}"""
+            }
+            return AppUpdateManager.parseReleaseJson("""{"tag_name":"v5.2.0","assets":[$assets]}""")
+        }
+
+        val both = releaseWith("phonon-engine.apk", "app-release.apk")
+        assertEquals("app-release.apk", both?.apkName)
+        assertEquals("https://example.test/app-release.apk", both?.downloadUrl)
+        assertEquals("", releaseWith("Phonon-engine.apk")?.downloadUrl)
+    }
+
+    @Test
     fun testCertToSha256() {
         val sampleBytes = "test certificate data".toByteArray(Charsets.UTF_8)
         val fingerprint = AppUpdateManager.certToSha256(sampleBytes)

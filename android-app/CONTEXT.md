@@ -2,6 +2,8 @@
 
 One job: BookReader TTS Android application (Kotlin, Jetpack Compose M3, Room SQLite, Media3, Native Android TTS, Userscript WebView).
 
+The speech engine app is a separate module with its own contract, [`phonon/CONTEXT.md`](phonon/CONTEXT.md).
+
 ## Public interfaces
 
 - `MainActivity` — `AppScreen` navigation host, `ON_RESUME` lifecycle hook, share intents (`ACTION_SEND`), hardware volume key dispatch.
