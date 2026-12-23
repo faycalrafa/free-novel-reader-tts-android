@@ -1,7 +1,7 @@
 # Specification — car reader and browser for AutoDroid
 
 - Run slug: `android-auto-reader-and-browser`
-- Status: draft (awaiting user approval)
+- Status: approved 2026-12-23 by the user (chat: "Approve the spec")
 
 ## Goal
 
