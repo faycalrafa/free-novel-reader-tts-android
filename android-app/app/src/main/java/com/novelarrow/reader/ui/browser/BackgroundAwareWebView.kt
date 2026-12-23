@@ -24,6 +24,20 @@ private const val TAG = "BackgroundAwareWebView"
 class BackgroundAwareWebView(context: Context) : WebView(context) {
     var keepAliveInBackground: Boolean = false
 
+    private var pendingScroll = 0f
+
+    /** Scrolls by whole pixels inside the page; the fraction waits for the next step. Returns what really moved. */
+    fun scrollWithin(dy: Float): Float {
+        pendingScroll += dy
+        val whole = pendingScroll.toInt()
+        pendingScroll -= whole
+        val end = (computeVerticalScrollRange() - computeVerticalScrollExtent()).coerceAtLeast(0)
+        val to = (scrollY + whole).coerceIn(0, end)
+        val moved = to - scrollY
+        scrollTo(scrollX, to)
+        return if (moved == whole) dy else moved.toFloat()
+    }
+
     override fun onWindowVisibilityChanged(visibility: Int) {
         if (keepAliveInBackground && (visibility == View.GONE || visibility == View.INVISIBLE)) {
             // Keep Chromium rendering pipeline and JS timers running while backgrounded

@@ -149,6 +149,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setTheme(theme: ThemeMode) = updateSettings { it.copy(theme = theme) }
     suspend fun setMediaCardAnimationTheme(theme: MediaCardAnimationTheme) = updateSettings { it.copy(mediaCardAnimationTheme = theme) }
     suspend fun setReaderAmbientEnabled(enabled: Boolean) = updateSettings { it.copy(readerAmbientEnabled = enabled) }
+    suspend fun setCarTextSize(size: Float) = updateSettings { it.copy(carTextSizeSp = size) }
     suspend fun setFontSize(size: Float) = updateSettings { it.copy(fontSizeSp = size) }
     suspend fun setAutoScroll(enabled: Boolean) = updateSettings { it.copy(autoScroll = enabled) }
     suspend fun setAutoNext(enabled: Boolean) = updateSettings { it.copy(autoNextChapter = enabled) }

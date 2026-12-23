@@ -58,14 +58,12 @@ class CarDisplay(
     private val context: Context,
     private val scope: CoroutineScope,
     private val input: CarInput,
-    private val meter: FrameRateMeter
+    private val meter: FrameRateMeter,
+    private val content: @Composable (CarAreas) -> Unit
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val displayManager = context.getSystemService(DisplayManager::class.java)
     private val areas = CarAreas()
-
-    // Outlives the window, so a new surface keeps the page and its place.
-    private val prototype = CarPrototypeState()
 
     private var surface: Surface? = null
     private var width = 0
@@ -113,7 +111,7 @@ class CarDisplay(
         }
         virtualDisplay = created
         displayManager.registerDisplayListener(displayListener, handler)
-        val carWindow = CarWindow(context, created.display) { CarPrototype(prototype, areas, input) }
+        val carWindow = CarWindow(context, created.display) { content(areas) }
         window = carWindow
         carWindow.show()
         carWindow.window?.let {
@@ -177,7 +175,7 @@ class CarDisplay(
             while (true) {
                 delay(HEARTBEAT_MS)
                 meter.flush(SystemClock.uptimeMillis())
-                AppLogger.i(TAG, "Alive: $framesDrawn frames in ${HEARTBEAT_MS / 1000} s, car display ${stateName(display)}, phone display ${phoneState()}")
+                AppLogger.d(TAG, "Alive: $framesDrawn frames in ${HEARTBEAT_MS / 1000} s, car display ${stateName(display)}, phone display ${phoneState()}")
                 framesDrawn = 0
             }
         }

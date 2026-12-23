@@ -49,6 +49,9 @@ object AudioPlaybackCoordinator {
     private val _playbackProgressState = MutableStateFlow(PlaybackProgress())
     val playbackProgressState: StateFlow<PlaybackProgress> = _playbackProgressState.asStateFlow()
 
+    /** The text the player holds; `currentParagraphIndex` of the progress counts in this list. */
+    val currentParagraphsState: StateFlow<List<Paragraph>> get() = navigator.paragraphsFlow
+
     // Sub-delegates with explicit types to prevent recursive type checking
     private val sleepTimer: CoordinatorSleepTimer = CoordinatorSleepTimer(
         scope = coordinatorScope,

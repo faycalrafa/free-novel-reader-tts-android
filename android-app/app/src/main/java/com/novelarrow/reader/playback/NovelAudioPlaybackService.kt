@@ -326,6 +326,7 @@ class NovelAudioPlaybackService : MediaLibraryService() {
             .setCustomLayout(autoCustomLayout)
             .setSessionExtras(MediaSessionPlayerDelegate.buildSessionExtras())
             .build()
+        CarConnectionMonitor.startWatching(this) { mediaSession }
 
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BookReader::PlaybackWakeLock")
@@ -348,10 +349,23 @@ class NovelAudioPlaybackService : MediaLibraryService() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = try {
+        CarConnectionMonitor.onServiceBound(intent)
         super.onBind(intent)
     } catch (e: Exception) {
         AppLogger.e("NovelAudioPlaybackService", "Error in onBind: ${e.message}", e)
         null
+    }
+
+    override fun onRebind(intent: Intent?) {
+        CarConnectionMonitor.onServiceBound(intent)
+        super.onRebind(intent)
+    }
+
+    /** Returns true so that [onRebind], and this function, are called for later clients as well. */
+    override fun onUnbind(intent: Intent?): Boolean {
+        CarConnectionMonitor.onServiceUnbound(intent)
+        super.onUnbind(intent)
+        return true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -432,6 +446,7 @@ class NovelAudioPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        CarConnectionMonitor.stopWatching()
         AudioPlaybackCoordinator.detachService(this)
         AudioPlaybackCoordinator.interruptionCoordinator?.abandonAudioFocus()
         if (noisyReceiverRegistered) {

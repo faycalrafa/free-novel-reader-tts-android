@@ -1,6 +1,6 @@
 package com.novelarrow.reader.ui.browser
 
-import android.webkit.WebView
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -11,16 +11,18 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,7 +64,6 @@ fun BrowserScreen(
     val isReaderActive = playbackProgress.source == PlaybackSource.READER && (playbackProgress.isPlaying || playbackProgress.novelId != null)
     val isMediaDockVisible = uiState.isLiveReading || isReaderActive || uiState.flashHandleRed
     val context = LocalContext.current
-    var webViewInstance by remember { mutableStateOf<WebView?>(null) }
     var showAudioSettingsDialog by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -80,35 +81,10 @@ fun BrowserScreen(
             viewModel.exitReadingMode()
         } else if (uiState.isLiveReading) {
             viewModel.stopLiveReading()
-        } else if (webViewInstance?.canGoBack() == true) {
-            webViewInstance?.goBack()
+        } else if (BrowserSession.currentWebView()?.canGoBack() == true) {
+            BrowserSession.currentWebView()?.goBack()
         } else {
             onNavigateBack()
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            webViewInstance?.let { wv ->
-                wv.stopLoading()
-                wv.loadUrl("about:blank")
-                wv.destroy()
-            }
-            webViewInstance = null
-        }
-    }
-
-    LaunchedEffect(webViewInstance) {
-        val wv = webViewInstance ?: return@LaunchedEffect
-        viewModel.browserActions.collect { action ->
-            when (action) {
-                is BrowserAction.LoadUrl -> wv.loadUrl(action.url)
-                is BrowserAction.LoadDataWithBaseUrl -> wv.loadDataWithBaseURL(action.baseUrl, action.data, action.mimeType, action.encoding, action.historyUrl)
-                is BrowserAction.GoBack -> if (wv.canGoBack()) wv.goBack()
-                is BrowserAction.GoForward -> if (wv.canGoForward()) wv.goForward()
-                is BrowserAction.Reload -> wv.reload()
-                is BrowserAction.EvaluateJavascript -> wv.evaluateJavascript(action.script, action.callback)
-            }
         }
     }
 
@@ -187,19 +163,26 @@ fun BrowserScreen(
             ) {
                 AndroidView(
                     factory = { ctx ->
-                        createConfiguredWebView(ctx, viewModel).also { wv ->
-                            webViewInstance = wv
-                            wv.loadUrl(uiState.currentUrl)
+                        FrameLayout(ctx).also { BrowserSession.attach(BrowserScreenKind.PHONE, it, ctx, viewModel) }
+                    },
+                    update = { container ->
+                        // Read here, so the page is set up again when it comes back from the car.
+                        if (BrowserSession.shownOn == BrowserScreenKind.PHONE) {
+                            BrowserSession.currentWebView()?.let { wv ->
+                                wv.keepAliveInBackground = uiState.isLiveReading || uiState.isDownloading
+                                wv.isEnabled = isActive
+                                wv.visibility = if (isActive) android.view.View.VISIBLE else android.view.View.INVISIBLE
+                            }
                         }
+                        container.isEnabled = isActive
                     },
-                    update = { wv ->
-                        webViewInstance = wv
-                        wv.keepAliveInBackground = uiState.isLiveReading || uiState.isDownloading
-                        wv.isEnabled = isActive
-                        wv.visibility = if (isActive) android.view.View.VISIBLE else android.view.View.INVISIBLE
-                    },
+                    onRelease = { BrowserSession.detach(BrowserScreenKind.PHONE, it, viewModel) },
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (BrowserSession.shownOn == BrowserScreenKind.CAR) {
+                    ShownInCar(onShowHere = { BrowserSession.showOn(BrowserScreenKind.PHONE, viewModel) })
+                }
 
                 if (uiState.isReaderMode) {
                     BrowserReaderView(
@@ -342,5 +325,17 @@ fun BrowserScreen(
             onNavigateToIgnoredSelectors = onNavigateToIgnoredSelectors,
             onNavigateToReorderButtons = onNavigateToReorderButtons
         )
+    }
+}
+
+@Composable
+private fun ShownInCar(onShowHere: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("This page is open on the car screen", style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = onShowHere, shape = MaterialTheme.shapes.small) { Text("Show here") }
     }
 }

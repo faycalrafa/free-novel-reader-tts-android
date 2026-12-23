@@ -47,7 +47,7 @@ import com.novelarrow.reader.playback.NovelAudioPlaybackService
 import com.novelarrow.reader.playback.QuickToolbarNotificationManager
 import com.novelarrow.reader.theme.BookReaderTheme
 import com.novelarrow.reader.theme.applyThemedSystemBars
-import com.novelarrow.reader.ui.browser.BrowserViewModel
+import com.novelarrow.reader.ui.browser.BrowserSession
 import com.novelarrow.reader.ui.onboarding.OnboardingSlideshow
 import com.novelarrow.reader.ui.reader.ReaderViewModel
 import com.novelarrow.reader.ui.reader.components.LibraryDrawerContent
@@ -90,8 +90,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        BrowserSession.release(this, isRecreated = isChangingConfigurations)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BrowserSession.retain(this)
         enableEdgeToEdge()
 
         val prefs = getSharedPreferences("novel_reader_prefs", Context.MODE_PRIVATE)
@@ -108,7 +114,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val viewModel: ReaderViewModel = viewModel()
-            val browserViewModel: BrowserViewModel = viewModel()
+            val browserViewModel = remember { BrowserSession.viewModel(application) }
             val uiState by viewModel.uiState.collectAsState()
             val browserUiState by browserViewModel.uiState.collectAsState()
             LaunchedEffect(uiState.settings.theme) { applyThemedSystemBars(uiState.settings.theme) }

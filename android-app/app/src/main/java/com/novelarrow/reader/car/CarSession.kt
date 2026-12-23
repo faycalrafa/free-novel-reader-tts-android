@@ -1,5 +1,6 @@
 package com.novelarrow.reader.car
 
+import android.app.Application
 import android.content.Intent
 import android.graphics.Rect
 import androidx.car.app.AppManager
@@ -10,6 +11,8 @@ import androidx.car.app.SurfaceContainer
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.novelarrow.reader.car.ui.CarApp
+import com.novelarrow.reader.playback.CarConnectionMonitor
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -24,14 +27,24 @@ class CarSession : Session() {
     private val input = CarInput(scope, meter)
     private var display: CarDisplay? = null
 
+    // Outlives the car window, so a new surface shows the page the user was on.
+    private val navigator = CarNavigator()
+    private var services: CarServices? = null
+
     init {
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             AppLogger.i(TAG, "Session $event")
             when (event) {
-                Lifecycle.Event.ON_CREATE -> connectSurface()
+                Lifecycle.Event.ON_CREATE -> {
+                    CarConnectionMonitor.carSessionStarted()
+                    connectSurface()
+                }
                 Lifecycle.Event.ON_DESTROY -> {
+                    CarConnectionMonitor.carSessionEnded()
                     display?.release()
                     display = null
+                    services?.stop()
+                    services = null
                     scope.cancel()
                 }
                 else -> Unit
@@ -39,10 +52,13 @@ class CarSession : Session() {
         })
     }
 
-    override fun onCreateScreen(intent: Intent): Screen = CarSurfaceScreen(carContext)
+    override fun onCreateScreen(intent: Intent): Screen = CarSurfaceScreen(carContext, navigator)
 
     private fun connectSurface() {
-        val carDisplay = CarDisplay(carContext.applicationContext, scope, input, meter)
+        val application = carContext.applicationContext as Application
+        val carServices = CarServices(application, scope).also { it.start() }
+        services = carServices
+        val carDisplay = CarDisplay(application, scope, input, meter) { areas -> CarApp(carServices, navigator, areas, input) }
         display = carDisplay
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(surfaceCallback(carDisplay))
     }

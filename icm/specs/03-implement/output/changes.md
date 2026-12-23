@@ -10,3 +10,12 @@
   - `CarDisplay` logs a line every 5 seconds with the frames drawn and both display states.
   - The prototype pads its pages with the stable area, so they do not jump when panning hides the host's buttons. Both areas are passed to the content.
 - Device check: not done yet; the orchestrator records it here.
+
+## Slices 2 to 7 — built together by the orchestrator
+
+- Why: subagents were stopped by a weekly usage limit until 2026-12-26, and the user, who had opened the slice 1 prototype, asked for the real reader at once.
+- Slice 1 on the Pixel 5: AutoDroid draws the Compose pages and the web page; taps and drags arrive; 34 to 45 frames per second while scrolling. Not known: drawing with the phone screen off, because the preview itself stops with the screen.
+- Found: AutoDroid shows an app once, so the car screen hides the media entry. Spec requirements 2 and 3 were corrected.
+- Built: still card in the car (`CarConnectionMonitor`), car shell, player bar, reader, library, chapter jumps, Audio Studio (`car/`, `car/ui/`), one browser shared by phone and car (`BrowserSession`, `BrowserPageReader`), browser tabs and web page.
+- Tests: `CarLogicTest`, `CarPagesTest` (also writes pictures to `build/car-preview/`), `CarStillCardTest`. Suite: 457 tests, 0 failures. APK 4.6 MB.
+- Not checked yet: the shared browser on the phone (tabs, downloads, userscripts, rotation), the car web page, lifecycle on a real host. No unit test covers `BrowserSession` or `BrowserPageReader`.

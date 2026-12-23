@@ -42,7 +42,8 @@ internal class CoordinatorPlaybackNavigator(
     var currentChapterTitle: String = "No chapter loaded"
     var currentChapterIndex: Int = 0
     var totalChaptersCount: Int = 0
-    var currentParagraphs: List<Paragraph> = emptyList()
+    val paragraphsFlow = MutableStateFlow<List<Paragraph>>(emptyList())
+    var currentParagraphs: List<Paragraph> by paragraphsFlow::value
     var currentParagraphIndex: Int = 0
     var totalParagraphsCount: Int = 0
     var currentProgressText: String = "Ready"

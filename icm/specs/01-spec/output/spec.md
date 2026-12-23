@@ -28,10 +28,11 @@ underneath. The player view in the car no longer animates.
 
 ### B. Car app
 
-2. BookReader appears once more in AutoDroid's app list as an app with its own screen. The existing media
-   entry, voice search and browsing keep working.
-3. The home screen has three choices: Continue reading, Library, Browser tabs. Continue is first and opens
-   the last novel, or the last web page if that was read last.
+2. Corrected 2026-12-23: AutoDroid lists an app once, so the car screen replaces the old media entry there.
+   It must offer everything that entry had: continue, library, chapters, Audio Studio, speed and paragraph
+   buttons. Voice search through AutoDroid is still to be checked. Google's Android Auto keeps the media entry.
+3. The app opens on the reader with the current novel. A menu leads to Continue, Library, Browser tabs and
+   Audio Studio. The player controls are under every page.
 4. The screen is the same whether driving or parked.
 
 ### C. Reader page

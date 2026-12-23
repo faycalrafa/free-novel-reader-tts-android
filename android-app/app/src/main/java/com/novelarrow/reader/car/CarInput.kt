@@ -7,7 +7,6 @@ import android.view.View
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.runtime.withFrameNanos
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -42,7 +41,6 @@ class CarInput(
     var touchView: View? = null
 
     private var motion: Job? = null
-    private var autoScrolling = false
     private var lastScrollAt = Long.MIN_VALUE / 2
 
     fun onScroll(distanceX: Float, distanceY: Float) {
@@ -87,23 +85,7 @@ class CarInput(
         }
     }
 
-    /** Scrolls the page without a finger, to measure the frame rate while the phone screen is off. */
-    fun toggleAutoScroll() {
-        val start = !autoScrolling
-        stopMotion()
-        log("auto scroll: $start")
-        if (!start) return
-        autoScrolling = true
-        motion = scope.launch {
-            while (true) {
-                withFrameNanos { }
-                scroll(0f, AUTO_SCROLL_PX)
-            }
-        }
-    }
-
     fun stopMotion() {
-        autoScrolling = false
         motion?.cancel()
         motion = null
     }
@@ -128,7 +110,6 @@ class CarInput(
         const val TAP_MS = 50L
         const val MIN_FLING_PX_PER_S = 20f
         const val END_TOLERANCE_PX = 1f
-        const val AUTO_SCROLL_PX = 4f
     }
 }
 

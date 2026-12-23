@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -27,7 +28,8 @@ internal class ServicePlaybackStateCoordinator(
     private val acquireWakeLock: () -> Unit,
     private val releaseWakeLock: () -> Unit,
     private val onMetadataUpdated: (MediaMetadata) -> Unit,
-    private val forwardingPlayerProvider: () -> AutoForwardingPlayer? = { null }
+    private val forwardingPlayerProvider: () -> AutoForwardingPlayer? = { null },
+    private val carConnected: StateFlow<Boolean> = CarConnectionMonitor.isConnected
 ) {
 
     companion object {
@@ -54,8 +56,13 @@ internal class ServicePlaybackStateCoordinator(
         context = service,
         scope = artworkScope,
         shownBitmap = { shownCard?.bitmap },
+        isCarConnected = { carConnected.value },
         onFrame = { input, frame -> postCard(input, frame, isPlaying = true, hideTitles = true) }
     )
+
+    init {
+        artworkScope.launch(Dispatchers.Main) { carConnected.collect { cardAnimation.applyConditions() } }
+    }
 
     private var lastAppliedSpeedLabel: String? = null
     private var lastBuiltNotification: Notification? = null

@@ -1,3 +1,3 @@
-fail: slice 1 — device check and WebView gate still open
+fail: device check of slices 1 to 7 still open
 
-- Slice 1 — build part pass: `./gradlew testDebugUnitTest` 444 tests, 0 failures; `./gradlew assembleRelease` successful, 4.5 MB. Device part not run.
+Suite: 457 tests, 0 failures; assembleRelease exit 0; caps 0 violations.

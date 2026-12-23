@@ -242,11 +242,11 @@ fun ReaderContentView(
     }
 }
 
-private const val HIGHLIGHT_MS = 350
+internal const val HIGHLIGHT_MS = 350
 private val GutterWidth = 14.dp
 
 /** The highlight, and a marker bar that grows from its middle to the height of the paragraph. */
-private fun Modifier.paragraphHighlight(highlight: State<Color>, marker: State<Float>, bar: Color): Modifier = drawBehind {
+internal fun Modifier.paragraphHighlight(highlight: State<Color>, marker: State<Float>, bar: Color): Modifier = drawBehind {
     drawRect(highlight.value)
     val shown = marker.value
     if (shown > 0f) {

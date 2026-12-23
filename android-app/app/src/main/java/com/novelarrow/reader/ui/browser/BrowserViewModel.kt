@@ -51,6 +51,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     private var preExtractedNextChapterUrl: String? = null
 
+    /** While true, a new paragraph is highlighted without scrolling the page to it. */
+    var holdPageScroll: Boolean
+        get() = playbackDelegate.holdScroll
+        set(value) { playbackDelegate.holdScroll = value }
+
+    fun highlightSpokenParagraph() = playbackDelegate.highlightWebParagraph(_uiState.value.liveCurrentParagraphIndex)
+    fun onWebViewCreated() = pageReader.onWebViewCreated()
+    fun openForReading(tabId: String) = pageReader.openForReading(tabId)
+
     companion object {
         private const val TAG = "BrowserViewModel"
         private const val DEFAULT_URL = "https://www.google.com"
@@ -127,6 +136,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     )
 
+    private val pageReader: BrowserPageReader = BrowserPageReader(
+        application = application,
+        scope = viewModelScope,
+        uiState = _uiState,
+        savedReadingPositions = savedReadingPositions,
+        playback = playbackDelegate,
+        selectTab = { navigationDelegate.selectTab(it) }
+    )
+
     private val navigationDelegate: BrowserNavigationDelegate = BrowserNavigationDelegate(
         scope = viewModelScope,
         uiState = _uiState,
@@ -139,46 +157,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         injectFileUserscripts = { url, target -> injectFileUserscripts(url, target) },
         clearWebHighlight = { playbackDelegate.clearWebHighlight() },
         onPageFinishedDownloadHook = { downloadDelegate.onPageFinishedHook(it) },
-        onPageFinishedReadingHook = { url ->
-            playbackDelegate.pageAutoReadJob?.cancel()
-            playbackDelegate.pageAutoReadJob = viewModelScope.launch {
-                kotlinx.coroutines.delay(500)
-                if (!isActive) return@launch
-                val currentTabUrl = _uiState.value.currentUrl
-                if (url != currentTabUrl) {
-                    AppLogger.d(TAG, "Page finished on background/different tab ($url vs $currentTabUrl), skipping reading switch")
-                    return@launch
-                }
-                val currentAudio = AudioPlaybackCoordinator.playbackProgressState.value
-                if (currentAudio.isPlaying && currentAudio.source == PlaybackSource.READER) {
-                    AppLogger.d(TAG, "Audio is actively playing from Reader (Library), skipping browser auto-read on page finish for $url")
-                    return@launch
-                }
-                val isTtsSessionActive = _uiState.value.isLiveReading ||
-                        (currentAudio.source == PlaybackSource.BROWSER && (currentAudio.isPlaying || currentAudio.totalParagraphs > 0))
-
-                val isSameUrl = (playbackDelegate.lastAutoReadUrl == url)
-                if (isSameUrl && !_uiState.value.isLivePlaying && _uiState.value.isLiveReading) {
-                    AppLogger.d(TAG, "Browser live reading is currently paused on $url, preserving paused position")
-                    return@launch
-                }
-                if (isTtsSessionActive) {
-                    val shouldAutoRead = _uiState.value.isLiveReading ||
-                            _uiState.value.settings.autoReadNextChapter ||
-                            _uiState.value.settings.ttsAutoStart
-                    if (shouldAutoRead) {
-                        if (isSameUrl && _uiState.value.isLivePlaying) {
-                            AppLogger.d(TAG, "Page $url is already actively playing, skipping duplicate auto-read")
-                            return@launch
-                        }
-                        playbackDelegate.lastAutoReadUrl = url
-                        playbackDelegate.startLiveReadingInternal(forceStartAtBeginning = !isSameUrl)
-                    }
-                } else if (_uiState.value.isReaderMode) {
-                    playbackDelegate.enterReadingMode()
-                }
-            }
-        },
+        onPageFinishedReadingHook = { pageReader.onPageFinished(it) },
         cancelPageAutoReadJob = {
             playbackDelegate.pageAutoReadJob?.cancel()
             playbackDelegate.lastAutoReadUrl = null

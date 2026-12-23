@@ -19,18 +19,21 @@ import kotlinx.coroutines.withContext
 
 /**
  * Drives the animated media card. It draws only while a card is playing, the theme is not `NONE`,
- * the screen is on and battery saver is off. The scene clock stops with it and continues where it
- * stopped, so motion never restarts or jumps between paragraphs.
+ * the screen is on, battery saver is off and no car is connected. The scene clock stops with it and
+ * continues where it stopped, so motion never restarts or jumps between paragraphs. While it is
+ * stopped the last card stays as a still picture.
  *
  * Call every function on the main thread; [sceneSeconds] may be read from any thread.
  *
  * @param shownBitmap the bitmap the current notification refers to, which must not be drawn on
+ * @param isCarConnected call [applyConditions] whenever its value changes
  * @param onFrame receives each finished frame on the main thread
  */
 internal class CardAnimationController(
     private val context: Context,
     private val scope: CoroutineScope,
     private val shownBitmap: () -> Bitmap?,
+    private val isCarConnected: () -> Boolean = { false },
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
     private val render: (AutoParagraphCardInput, Float, Bitmap?) -> RenderedArtwork =
         AutoParagraphArtworkRenderer::renderAnimatedFrame,
@@ -83,9 +86,11 @@ internal class CardAnimationController(
         }
     }
 
-    private fun applyConditions() {
+    /** Starts or stops the motion to match the screen, battery saver and car. */
+    fun applyConditions() {
         val input = wanted
-        val allowed = input != null && powerManager.isInteractive && !powerManager.isPowerSaveMode
+        val allowed = input != null && powerManager.isInteractive && !powerManager.isPowerSaveMode &&
+            !isCarConnected()
         if (!allowed) halt() else if (!isRunning) run(input!!)
     }
 

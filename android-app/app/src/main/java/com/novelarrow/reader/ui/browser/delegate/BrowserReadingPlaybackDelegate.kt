@@ -36,8 +36,11 @@ class BrowserReadingPlaybackDelegate(
     var pageAutoReadJob: Job? = null
     var lastAutoReadUrl: String? = null
 
+    /** The car's user scrolls by hand: highlight without moving the page. */
+    var holdScroll = false
+
     fun highlightWebParagraph(index: Int) {
-        val autoScroll = uiState.value.settings.ttsAutoScroll
+        val autoScroll = uiState.value.settings.ttsAutoScroll && !holdScroll
         val paras = uiState.value.liveParagraphs
         val currentPara = paras.getOrNull(index)
         val sourceIndices = currentPara?.sourceIndices ?: listOf(index)

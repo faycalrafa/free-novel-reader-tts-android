@@ -247,7 +247,9 @@ data class ReaderSettings(
     val ignoredSelectors: List<String> = emptyList(),
     val soundCuesEnabled: Boolean = true,
     val mediaCardAnimationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER,
-    val readerAmbientEnabled: Boolean = true
+    val readerAmbientEnabled: Boolean = true,
+    /** Reading size on a car screen, on a page that is always 520 units high. */
+    val carTextSizeSp: Float = 24f
 )
 
 @Serializable
