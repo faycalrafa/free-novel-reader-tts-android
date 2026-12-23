@@ -100,17 +100,14 @@ class SystemVoiceTest {
         assertTrue(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE in queries)
     }
 
+    /** The player compares what was asked for; comparing with the resolved engine started a second one at launch. */
     @Test
-    fun startingThePlayerStartsTheEngineOnce() {
-        val before = ShadowTextToSpeech.getLastTextToSpeechInstance()
-        AudioPlaybackCoordinator.initialize(app)
-        val started = ShadowTextToSpeech.getLastTextToSpeechInstance()
-        assertFalse(before === started)
-        repeat(20) {
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-            Thread.sleep(5)
-        }
-        assertTrue("a second engine was started", started === ShadowTextToSpeech.getLastTextToSpeechInstance())
+    fun theDefaultEngineCountsAsAlreadyStarted() {
+        SystemDefaultEngine.systemEngine = "engine.one"
+        val manager = TtsManager(app) {}
+        start()
+        assertEquals("engine.one", manager.getActiveEnginePackage())
+        assertEquals(ReaderSettings().enginePackageToUse, manager.currentEnginePackage)
     }
 
     @Test

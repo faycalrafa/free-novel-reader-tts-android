@@ -26,3 +26,9 @@ Checked on the Pixel 5 in AutoDroid's preview, 2026-12-23: opens on the current 
 
 - `followSystemVoice` setting, `SystemVoice.kt`, `SystemVoiceCard.kt`, changes in `TtsManager`, `CoordinatorVoiceEngine`, `AudioPlaybackCoordinator`, `SettingsRepository`, `VoiceEngineScreen`. `SpeechTextChunker` moved out of `TtsManager` for the line cap; two unused methods removed.
 - Tests: `SystemVoiceTest` (4). Audio export does not use this option; it already ignores the chosen voice.
+- Found by the user: speech engines other than Google's were never visible to the app, because the manifest had no `<queries>` for them. Fixed, with a test on the manifest. The player also started the engine twice at launch.
+
+## Fix — highlight one paragraph behind the voice (reported by the user, 2026-12-23)
+
+- Cause: the progress of a finished paragraph is stored after the voice has started the next one, and `ReaderViewModel` then took the stored paragraph as the current one. Also in the published 5.0.0.
+- Fix: `ReaderContentLoader.onProgressStored` ignores the stored place of the novel being played and only ticks finished chapters. Test `lateProgressSaveDoesNotMoveTheHighlightBack` fails without it.

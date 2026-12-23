@@ -226,13 +226,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 lastEventTime = now
 
                 if (event is LibraryUpdateEvent.ProgressUpdated) {
-                    contentLoader.syncActiveProgress(
-                        novelId = event.novelId,
-                        chapterIndex = event.chapterIndex,
-                        chapterId = event.chapterId,
-                        paragraphIndex = event.paragraphIndex,
-                        isCompleted = event.isCompleted
-                    )
+                    contentLoader.onProgressStored(event)
                     return@collect
                 }
 
