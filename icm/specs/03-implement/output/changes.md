@@ -123,3 +123,10 @@ Orchestrator fix after slice 7: `AmbientStyle.lightning` separates lightning str
 - Found, not fixed (outside the slice): pressing play on an empty chapter, for example after such a pause, or starting one directly, ends in `CoordinatorSessionRestorer` `giveUp`. From the code, `AudioPlaybackCoordinator.play()` has already set "playing" by then and nothing resets it, so the player would show "playing" in silence. Not reproduced in a test.
 
 Orchestrator fix after slice 8: pressing play when the last session has nothing to read now returns to paused (`CoordinatorPlaybackNavigator.abandonAutoPlay`). Test `playWithNothingToReadDoesNotStayPlaying` failed first.
+
+## Slice 9 — Split oversized screens
+
+- Pure move under `ui/`, no behaviour, text or layout change. New files beside each original: `AboutCards.kt`, `ArchivedChaptersDialog.kt`, `ClickableActionDialogs.kt`, `OnboardingSlides.kt`, `UpdateDialogs.kt`, `NextSelectorRuleDialog.kt`, `ContentSelectorItemCard.kt`, `ContentSelectorEditDialog.kt`, `SkipRuleItemCard.kt`, `SkipRuleEditDialog.kt`, `SkipWordCard.kt`, `SkipWordDialog.kt`.
+- Moved `private` composables are now `internal`. Inline sections of `AboutScreen` and `BrowserClickablesScreen` became composables; their state stays in the screen or moved with the section that alone used it.
+- Unused imports removed. Every other line matches the original (compared with `git show HEAD:`).
+- Tests added: none. Deviations: none.

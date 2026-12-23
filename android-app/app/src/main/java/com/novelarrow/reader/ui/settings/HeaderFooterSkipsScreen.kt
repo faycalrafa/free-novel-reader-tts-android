@@ -6,16 +6,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme
@@ -28,13 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.novelarrow.reader.data.model.SkipRule
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.flatFabElevation
-import com.novelarrow.reader.theme.hairlineBorder
-import java.util.UUID
 
 enum class SkipTargetSection {
     HEADER,
@@ -383,182 +376,5 @@ fun HeaderFooterSkipsScreen(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun SkipRuleItemCard(
-    rule: SkipRule,
-    onToggle: (Boolean) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = if (rule.enabled) {
-                MaterialTheme.colorScheme.surfaceContainer
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ),
-        border = hairlineBorder(),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = rule.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = if (rule.exactMatch) "Exact Word Boundary" else "Contains Phrase",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
-
-            IconButton(onClick = onEdit) {
-                Icon(
-                    Icons.Default.Edit,
-                    contentDescription = "Edit",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Switch(
-                colors = appSwitchColors(),
-                checked = rule.enabled,
-                onCheckedChange = onToggle,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SkipRuleEditDialog(
-    initialRule: SkipRule?,
-    section: SkipTargetSection,
-    onDismiss: () -> Unit,
-    onSave: (SkipRule) -> Unit
-) {
-    var textValue by remember { mutableStateOf(initialRule?.text ?: "") }
-    var exactMatch by remember { mutableStateOf(initialRule?.exactMatch ?: false) }
-
-    val isEditing = initialRule != null
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            border = hairlineBorder(),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(20.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = if (isEditing) {
-                        "Edit ${if (section == SkipTargetSection.HEADER) "Header" else "Footer"} Skip Rule"
-                    } else {
-                        "New ${if (section == SkipTargetSection.HEADER) "Header" else "Footer"} Skip Rule"
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-
-                OutlinedTextField(
-                    value = textValue,
-                    onValueChange = { textValue = it },
-                    label = { Text("Skip Phrase / Marker") },
-                    placeholder = {
-                        Text(
-                            if (section == SkipTargetSection.HEADER) "e.g. Chapter Start, Translator Note:"
-                            else "e.g. Author's Thought, End of Chapter, Patreon"
-                        )
-                    },
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Checkbox(
-                        checked = exactMatch,
-                        onCheckedChange = { exactMatch = it }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text("Exact Word Boundary", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text(
-                            "Match whole word boundaries (\\b) instead of substring anywhere",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                        Text("Cancel")
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = {
-                            if (textValue.isNotBlank()) {
-                                onSave(
-                                    SkipRule(
-                                        id = initialRule?.id ?: UUID.randomUUID().toString(),
-                                        text = textValue.trim(),
-                                        exactMatch = exactMatch,
-                                        enabled = initialRule?.enabled ?: true
-                                    )
-                                )
-                            }
-                        },
-                        enabled = textValue.isNotBlank(),
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Text("Save")
-                    }
-                }
-            }
-        }
     }
 }
