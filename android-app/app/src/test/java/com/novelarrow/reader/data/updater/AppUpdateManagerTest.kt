@@ -30,6 +30,22 @@ class AppUpdateManagerTest {
     }
 
     @Test
+    fun betaIsOfferedOnlyLaterBetasAndStableReleases() {
+        val installed = "5.0.0-beta.1"
+        assertFalse(AppUpdateManager.isNewerVersion(installed, "v4.9.0"))
+        assertFalse(AppUpdateManager.isNewerVersion(installed, "v5.0.0-beta.1"))
+        assertTrue(AppUpdateManager.isNewerVersion(installed, "v5.0.0"))
+        assertTrue(AppUpdateManager.isNewerVersion(installed, "v5.0.0-beta.2"))
+        assertTrue(AppUpdateManager.isNewerVersion(installed, "v5.0.0-rc.1"))
+        assertTrue(AppUpdateManager.isNewerVersion(installed, "v5.0.1"))
+
+        // Number parts compare as numbers, and a stable release never goes back to its own beta
+        assertTrue(AppUpdateManager.isNewerVersion("5.0.0-beta.9", "v5.0.0-beta.10"))
+        assertFalse(AppUpdateManager.isNewerVersion("5.0.0", "v5.0.0-beta.2"))
+        assertTrue(AppUpdateManager.isNewerVersion("4.9.0", "v5.0.0-beta.1"))
+    }
+
+    @Test
     fun testGitHubReleaseJsonParsing() {
         val sampleJson = """
         {

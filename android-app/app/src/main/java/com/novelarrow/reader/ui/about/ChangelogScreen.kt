@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material3.HorizontalDivider
@@ -49,8 +48,20 @@ data class ReleaseItem(
 
 val FullReleaseHistory = listOf(
     ReleaseItem(
-        version = "v3.10.1",
-        date = "Latest Release",
+        version = "v5.0.0-beta.1", date = "2026-12-23",
+        title = "Reliable Playback, New Dark Theme & Living Backgrounds",
+        changes = listOf(
+            "Listening resumes at the right chapter and paragraph, and library scans no longer lose your progress",
+            "The next chapter is prepared in advance, so the pause between chapters is shorter",
+            "New dark theme with quiet colours; it replaces Dark and Sepia, and Light stays",
+            "Five redrawn animations for the media card, now also behind the text in the reader",
+            "A new screen to choose and preview animations; they stand still in battery saver mode",
+            "A new built-in editor for chapters and scripts, with undo, search and formatting",
+            "The app download is much smaller"
+        )
+    ),
+    ReleaseItem(
+        version = "v3.10.1", date = "2026-10-18",
         title = "Voice Engine Screen Composable Compilation Hotfix",
         changes = listOf(
             "Fixed @Composable invocation context error in VoiceEngineScreen by importing full Material 3 components (AlertDialog & TextButton)",
@@ -59,8 +70,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.10.0",
-        date = "2026-10-18",
+        version = "v3.10.0", date = "2026-10-18",
         title = "Massive App Streamlining, Native TTS Focus & Navigation Polish",
         changes = listOf(
             "Eliminated embedded Sherpa-ONNX binaries and offline voice models, slashing APK size by over 65MB",
@@ -72,8 +82,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.5.4",
-        date = "2026-10-17",
+        version = "v3.5.4", date = "2026-10-17",
         title = "BookReader Rebranding & Adaptive Launcher Icon Fix",
         changes = listOf(
             "Unified app-wide branding under BookReader across UI headers, settings, notifications, toasts, and logs",
@@ -84,8 +93,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.3.0",
-        date = "2026-10-17",
+        version = "v3.3.0", date = "2026-10-17",
         title = "Loading Animation Overhaul & Squircle Launcher App Icon",
         changes = listOf(
             "Integrated high-definition animated WebP loading indicator (turning pages & pulsating sound wave) replacing circular progress indicators app-wide",
@@ -95,8 +103,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.2.2",
-        date = "2026-10-16",
+        version = "v3.2.2", date = "2026-10-16",
         title = "Starting Home Screen & Onboarding 3D Icon Suite",
         changes = listOf(
             "Integrated circular 3D app icon (ic_app_icon_round.webp) on starting home screen empty state",
@@ -105,8 +112,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.2.1",
-        date = "2026-10-16",
+        version = "v3.2.1", date = "2026-10-16",
         title = "About Screen Icon Crash Fix & Terracotta 3D Squircle Update",
         changes = listOf(
             "Fixed Compose painterResource crash in AboutScreen caused by adaptive-icon XML",
@@ -116,8 +122,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.0.1",
-        date = "2026-10-16",
+        version = "v3.0.1", date = "2026-10-16",
         title = "3D Claymorphic Launcher & Adaptive Icon Asset Suite",
         changes = listOf(
             "Upgraded application launcher and adaptive icons with high-fidelity 3D claymorphic artwork",
@@ -127,8 +132,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v3.0.0",
-        date = "2026-10-16",
+        version = "v3.0.0", date = "2026-10-16",
         title = "BookReader Evolution, Text-to-MP3 Studio & Quick Settings Tile",
         changes = listOf(
             "Renamed application to BookReader and introduced the Sepia 'Resonant Codex' adaptive icon",
@@ -144,8 +148,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.9.0",
-        date = "2026-10-16",
+        version = "v2.9.0", date = "2026-10-16",
         title = "Screen-Off & System-Wide Hardware Volume Shortcuts",
         changes = listOf(
             "Added system-wide and screen-off hardware volume button mapping via BookReaderAccessibilityService",
@@ -154,8 +157,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.8.0",
-        date = "2026-10-16",
+        version = "v2.8.0", date = "2026-10-16",
         title = "Library Archive Screen & Action Reveals",
         changes = listOf(
             "Added long-press action reveal buttons for novels in the Library drawer",
@@ -164,8 +166,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.7.0",
-        date = "2026-10-16",
+        version = "v2.7.0", date = "2026-10-16",
         title = "Hardware Volume Key Mapping Hub",
         changes = listOf(
             "Configurable hardware volume button mapping for playback, chapter skip, and speech speed",
@@ -173,8 +174,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.6.0",
-        date = "2026-10-16",
+        version = "v2.6.0", date = "2026-10-16",
         title = "Monaco Editor & Navigation Harmonization",
         changes = listOf(
             "Bundled fully offline Monaco Editor for Userscript creation and editing",
@@ -183,8 +183,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.5.0",
-        date = "2026-10-15",
+        version = "v2.5.0", date = "2026-10-15",
         title = "Notification Quick Toolbar Redesign & Live Sleep Timer",
         changes = listOf(
             "Redesigned notification toolbar UI with dark slate pills and Material 3 vector icons",
@@ -194,8 +193,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.4.4",
-        date = "2026-10-15",
+        version = "v2.4.4", date = "2026-10-15",
         title = "Notification Channel Hardening & Layout Optimization",
         changes = listOf(
             "Migrated to novel_quick_toolbar_channel_v4 with IMPORTANCE_DEFAULT and no sound/vibration",
@@ -204,8 +202,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.4.3",
-        date = "2026-10-15",
+        version = "v2.4.3", date = "2026-10-15",
         title = "RemoteViews Crash Hardening & Layout Validation",
         changes = listOf(
             "Replaced unsupported View tags with @RemoteView-annotated FrameLayout",
@@ -214,8 +211,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.4.2",
-        date = "2026-10-14",
+        version = "v2.4.2", date = "2026-10-14",
         title = "Foreground Service Toolbar & Dev Diagnostics",
         changes = listOf(
             "Migrated quick toolbar to QuickToolbarForegroundService (specialUse) with dismiss rebound",
@@ -225,8 +221,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.4.1",
-        date = "2026-10-14",
+        version = "v2.4.1", date = "2026-10-14",
         title = "Toolbar Visibility, Sleep Timer & Dialog Polish",
         changes = listOf(
             "Resolved quick toolbar visibility bugs across OEM Android skins",
@@ -235,8 +230,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.4.0",
-        date = "2026-10-14",
+        version = "v2.4.0", date = "2026-10-14",
         title = "Global Settings Hub & In-Browser Reading Mode",
         changes = listOf(
             "Introduced unified GlobalSettingsScreen for TTS voice, speech rate, and pitch",
@@ -245,8 +239,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.3.0",
-        date = "2026-10-14",
+        version = "v2.3.0", date = "2026-10-14",
         title = "Userscript Manager & Documentation Center",
         changes = listOf(
             "Comprehensive Userscript manager supporting Tampermonkey and Violentmonkey headers",
@@ -255,8 +248,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.2.0",
-        date = "2026-10-14",
+        version = "v2.2.0", date = "2026-10-14",
         title = "Reinstall Backup Restore & Setup Guide",
         changes = listOf(
             "Added automated backup and restore for library state and novel progress",
@@ -265,8 +257,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.1.0",
-        date = "2026-10-14",
+        version = "v2.1.0", date = "2026-10-14",
         title = "Drag-and-Drop Reordering & Reactive Notifications",
         changes = listOf(
             "Drag-and-drop chapter reordering with animated feedback",
@@ -275,8 +266,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.0.1",
-        date = "2026-10-13",
+        version = "v2.0.1", date = "2026-10-13",
         title = "Library Indexing & Chapter Management",
         changes = listOf(
             "Chapter deletion and reordering safeguards",
@@ -285,8 +275,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v2.0.0",
-        date = "2026-10-13",
+        version = "v2.0.0", date = "2026-10-13",
         title = "Embedded Web Browser & Full Page Captures",
         changes = listOf(
             "Built-in multi-tab web browser accessible from the library drawer",
@@ -296,8 +285,7 @@ val FullReleaseHistory = listOf(
         )
     ),
     ReleaseItem(
-        version = "v1.0.0",
-        date = "2026-10-13",
+        version = "v1.0.0", date = "2026-10-13",
         title = "Initial Release",
         changes = listOf(
             "Native Android Text-To-Speech playback with sentence chunking",
@@ -408,13 +396,13 @@ fun ChangelogScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (release.version == "v3.5.4") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
+                                    color = if (release == FullReleaseHistory.first()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
                                         text = release.version,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (release.version == "v3.5.4") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                                            color = if (release == FullReleaseHistory.first()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
                                         ),
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                                     )
@@ -426,7 +414,7 @@ fun ChangelogScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (release.version == "v3.5.4") {
+                            if (release == FullReleaseHistory.first()) {
                                 Surface(
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)

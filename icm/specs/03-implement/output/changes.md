@@ -130,3 +130,21 @@ Orchestrator fix after slice 8: pressing play when the last session has nothing 
 - Moved `private` composables are now `internal`. Inline sections of `AboutScreen` and `BrowserClickablesScreen` became composables; their state stays in the screen or moved with the section that alone used it.
 - Unused imports removed. Every other line matches the original (compared with `git show HEAD:`).
 - Tests added: none. Deviations: none.
+
+## Slice 10 — Shrink release, version, document features
+
+- Release build: R8 and resource shrinking on in `build.gradle.kts`; created `app/proguard-rules.pro`. Room, Media3 and serialization bring their own rules, so only the two `-dontwarn` lines, the page bridge methods and the line numbers are listed. No `res/raw/keep.xml`: no resource is looked up by name.
+- Checked in the APK, `mapping.txt`, `seeds.txt` and `usage.txt`: Room classes, serializers, all 13 bridge methods with their annotation, manifest classes, both ViewModel constructors, stored enum names, toolbar layouts, `api_docs`, car and file-path XML. Of Jump3r, the unused desktop classes are gone.
+- Version `5.0.0-beta.1`, code 63, in the three sources. `isNewerVersion` now follows semantic versioning: before, `v5.0.0` was not offered to a beta.
+- `release.yml`: release named "(Beta)" and `prerelease: true`. `ChangelogScreen.kt`: new entry; the "Latest" mark follows the first entry instead of a fixed `v3.5.4`.
+- Docs: created `icm/docs/features/` (index and 21 pages); updated the listed docs. Paths in the pages were checked by script.
+- Tests added: `betaIsOfferedOnlyLaterBetasAndStableReleases` in `AppUpdateManagerTest.kt`, seen failing first.
+- Deviations (inside the listed files): version and date of each changelog entry share a line, to stay under 500 lines.
+- Not checked on a device: any feature on the shrunk build. Try MP3 export, userscripts and page downloads first.
+- Crash logs from the release show short class names. `mapping.txt` is not kept by the release workflow; rebuilding the same commit gives it again.
+- Found, not fixed (outside the slice), by code reading:
+  - `SharedTtsManager.mergeIntoBrowser` does not copy footer skips, so live reading ignores them. `mergeIntoReader` keeps the old list when the new one is empty, so the last header skip, footer skip or content selector cannot be deleted.
+  - Audio export uses the system default engine, voice and pitch, and ignores the content selector list and ignored elements.
+  - "Clear All" says it deletes files, but only empties the database; the next scan finds downloads again.
+  - The update check takes the newest release including betas, so a published beta is also offered to 4.9.0 users.
+  - `README.md` still mentions Sepia themes.

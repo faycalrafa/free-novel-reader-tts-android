@@ -36,7 +36,7 @@ reader, and a separate picker screen; bring every source file to 500 lines or fe
 - [x] Slice 7 — Reader ambience and picker screen
 - [x] Slice 8 — Split oversized logic and tests
 - [x] Slice 9 — Split oversized screens
-- [ ] Slice 10 — Shrink release, version, document features
+- [x] Slice 10 — Shrink release, version, document features
 
 ## Slice 1 — Protect stored library and progress
 

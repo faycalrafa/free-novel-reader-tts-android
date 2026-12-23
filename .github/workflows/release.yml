@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v4.9.0"
+          DATE_TAG="v5.0.0-beta.1"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "4.9.0"
-        run: ./gradlew assembleRelease -PappVersionName=4.9.0 --no-daemon
+          APP_VERSION_NAME: "5.0.0-beta.1"
+        run: ./gradlew assembleRelease -PappVersionName=5.0.0-beta.1 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +53,27 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v4.9.0 (Stable)
-          prerelease: false
+          name: BookReader v5.0.0-beta.1 (Beta)
+          prerelease: true
           body: |
+            ### BookReader v5.0.0-beta.1 (Beta)
+
+            This is a test version. To go back to v4.9.0 you must uninstall the app first, which removes its data.
+
+            #### Reading and listening
+            - **Resume works**: listening continues at the right chapter and paragraph, and the reader and the player no longer pull each other to different places.
+            - **Your progress is safe**: a library scan or a download no longer resets progress or removes chapters.
+            - **Shorter pauses**: the next chapter is prepared while the current one is still being read. Chapters without text are skipped.
+
+            #### Look and feel
+            - **New dark theme**: quiet, near-black colours. It replaces Dark and Sepia; if you used Sepia, the app switches to Dark. Light stays.
+            - **Living backgrounds**: rain, snow, fireflies, stars and embers are redrawn for the media card and can now move behind the text in the reader.
+            - **Animation screen**: choose and preview an animation in Settings, or turn it off. Animations stand still in battery saver mode.
+
+            #### Tools
+            - **New built-in editor** for chapters, page source and scripts, with undo, search and formatting.
+            - **Smaller app**: the download is less than a third of the size of v4.9.0.
+
             ### BookReader v4.9.0 (Crash Fix, Scan/TTS Fixes, Animated Cards & 48h Logs) 🛡️✨
 
             #### 🛡️ Media3 Crash, Scan, Toolbar & TTS Fixes

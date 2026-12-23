@@ -182,46 +182,43 @@ object AppUpdateManager {
     }
 
     /**
-     * Compares installed version string with the remote release tag name.
-     * Returns true if remote tag is newer than current installed version.
+     * True if the remote release tag is newer than the installed version.
+     * A pre-release (`5.0.0-beta.1`) is older than the stable release with the same numbers (`5.0.0`).
      */
     fun isNewerVersion(currentVersion: String, latestTag: String): Boolean {
-        val cleanCurrent = currentVersion.trim().removePrefix("v").removePrefix("V")
-        val cleanLatest = latestTag.trim().removePrefix("v").removePrefix("V")
+        val (currentCore, currentPre) = splitVersion(currentVersion)
+        val (latestCore, latestPre) = splitVersion(latestTag)
 
-        if (cleanCurrent.equals(cleanLatest, ignoreCase = true)) return false
-
-        val currentTokens = cleanCurrent.split(".", "-", "_").filter { it.isNotEmpty() }
-        val latestTokens = cleanLatest.split(".", "-", "_").filter { it.isNotEmpty() }
-
-        val maxTokens = maxOf(currentTokens.size, latestTokens.size)
-        for (i in 0 until maxTokens) {
-            val currStr = currentTokens.getOrNull(i)
-            val lateStr = latestTokens.getOrNull(i)
-
-            if (currStr == null && lateStr != null) {
-                val num = lateStr.toLongOrNull()
-                if (num != null && num > 0) return true
-                if (num == null) return true
-            } else if (currStr != null && lateStr == null) {
-                val num = currStr.toLongOrNull()
-                if (num != null && num > 0) return false
-                if (num == null) return false
-            } else if (currStr != null && lateStr != null) {
-                val currNum = currStr.toLongOrNull()
-                val lateNum = lateStr.toLongOrNull()
-
-                if (currNum != null && lateNum != null) {
-                    if (lateNum > currNum) return true
-                    if (lateNum < currNum) return false
-                } else {
-                    val cmp = lateStr.compareTo(currStr, ignoreCase = true)
-                    if (cmp > 0) return true
-                    if (cmp < 0) return false
-                }
-            }
+        for (i in 0 until maxOf(currentCore.size, latestCore.size)) {
+            val cmp = compareTokens(latestCore.getOrElse(i) { "0" }, currentCore.getOrElse(i) { "0" })
+            if (cmp != 0) return cmp > 0
         }
-        return false
+
+        if (latestPre.isEmpty() || currentPre.isEmpty()) return latestPre.isEmpty() && currentPre.isNotEmpty()
+        for (i in 0 until minOf(currentPre.size, latestPre.size)) {
+            val cmp = compareTokens(latestPre[i], currentPre[i])
+            if (cmp != 0) return cmp > 0
+        }
+        return latestPre.size > currentPre.size
+    }
+
+    /** Splits `v5.0.0-beta.1` into its release parts and its pre-release parts. */
+    private fun splitVersion(version: String): Pair<List<String>, List<String>> {
+        val clean = version.trim().removePrefix("v").removePrefix("V").substringBefore('+')
+        fun parts(text: String) = text.split('.', '-', '_').filter { it.isNotEmpty() }
+        return parts(clean.substringBefore('-')) to parts(clean.substringAfter('-', ""))
+    }
+
+    /** Numbers compare as numbers and come before words, as in semantic versioning. */
+    private fun compareTokens(a: String, b: String): Int {
+        val numA = a.toLongOrNull()
+        val numB = b.toLongOrNull()
+        return when {
+            numA != null && numB != null -> numA.compareTo(numB)
+            numA != null -> -1
+            numB != null -> 1
+            else -> a.compareTo(b, ignoreCase = true)
+        }
     }
 
     /**
@@ -374,10 +371,10 @@ object AppUpdateManager {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            pInfo.versionName ?: "4.9.0"
+            pInfo.versionName ?: "5.0.0-beta.1"
         } catch (e: Exception) {
             Log.w(TAG, "Failed retrieving package info for version: ${e.message}", e)
-            "4.9.0"
+            "5.0.0-beta.1"
         }
     }
 

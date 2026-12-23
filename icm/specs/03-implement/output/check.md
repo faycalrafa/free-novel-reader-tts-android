@@ -10,3 +10,4 @@ pass
 - Slice 7 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 429 tests, 0 failures; `./gradlew assembleDebug` → exit 0
 - Slice 8 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 434 tests, 0 failures; `check_caps.py --skip assets --skip source` lists only `ui/` files (9)
 - Slice 9 — pass: `cd android-app && ./gradlew testDebugUnitTest` → exit 0, 435 tests, 0 failures; `./gradlew assembleDebug` → exit 0; `check_caps.py --skip assets --skip source` 0 violations
+- Slice 10 — pass: `cd android-app && ./gradlew testDebugUnitTest assembleRelease` → exit 0, 436 tests, 0 failures; `app-release.apk` 4,427,184 bytes (4.2 MiB); `links.py`, `check_caps.py --skip assets --skip source`, `check_icm.py` → exit 0
