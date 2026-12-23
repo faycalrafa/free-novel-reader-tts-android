@@ -247,8 +247,12 @@ data class ReaderSettings(
     val ignoredSelectors: List<String> = emptyList(),
     val soundCuesEnabled: Boolean = true,
     val mediaCardAnimationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER,
-    val readerAmbientEnabled: Boolean = true
-)
+    val readerAmbientEnabled: Boolean = true,
+    /** Read with Android's default engine and voice; the chosen ones stay stored for when this is off. */
+    val followSystemVoice: Boolean = false
+) {
+    val enginePackageToUse: String? get() = selectedTtsEnginePackage.takeUnless { followSystemVoice }
+}
 
 @Serializable
 enum class RuleType(val label: String) {

@@ -31,6 +31,13 @@ accents. It costs almost nothing per paragraph.
 **Preview** pauses playback, speaks a sample in the language of the voice, and restores the real voice when
 it ends. Its utterance id starts with `preview_`, so the reading queue ignores it.
 
+**System voice.** "Use the phone's default voice" (`ReaderSettings.followSystemVoice`) reads with the engine
+and voice set in Android's text-to-speech settings. `TtsManager` then ignores voice names and uses
+`TextToSpeech.defaultVoice`. `SystemVoice` watches Android's settings; the voice is also asked for again at
+every start of playback, because some engines keep that choice to themselves. Only text in another script
+(Arabic or not) is read with another voice. The chosen engine and voices stay stored, and picking a voice or
+an engine in the app turns the option off.
+
 ## Key files
 
 | File | Job |
@@ -42,6 +49,7 @@ it ends. Its utterance id starts with `preview_`, so the reading queue ignores i
 | `playback/LanguageDetectionEngine.kt` | `SupportedLanguage` and detection |
 | `ui/settings/VoiceEngineScreen.kt`, `ui/settings/VoiceSelectionContent.kt`, `ui/settings/VoiceItemRow.kt` | Settings screen |
 | `ui/common/UnifiedAudioSettingsDialog.kt` | Quick speed, pitch and voice dialog |
+| `playback/SystemVoice.kt`, `ui/settings/SystemVoiceCard.kt` | Following Android's default voice, its switch |
 
 ## Settings and stored data
 
@@ -52,6 +60,8 @@ favourite. `selectedEngineType` is left from older versions and has no effect.
 
 ## Invariants
 
+- The manifest's `<queries>` must list `android.intent.action.TTS_SERVICE`. Without it Android 11 and later hide other
+  engines, and `TextToSpeech` silently uses Google's although another one is the default.
 - Set the language before the voice. `setLanguage` resets the voice in many engines.
 - After anything that touches the engine's voice, set `isVoiceApplied = false`, or the next paragraph may keep
   the wrong one.

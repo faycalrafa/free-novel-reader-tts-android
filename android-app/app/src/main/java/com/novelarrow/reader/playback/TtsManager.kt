@@ -26,7 +26,9 @@ class TtsManager(
     var isInitialized: Boolean = false
         private set
 
-    private var currentEnginePackage: String? = initialEnginePackage
+    /** The engine asked for; null is Android's default one. */
+    var currentEnginePackage: String? = initialEnginePackage
+        private set
     private var currentRate: Float = 1.0f
     private var currentPitch: Float = 1.0f
     private var languageOverride: Locale? = null
@@ -37,6 +39,17 @@ class TtsManager(
     /** Name last given to [setVoiceByName], while the engine still uses the voice it stands for. */
     private var appliedVoiceName: String? = null
     private var isVoiceApplied = false
+
+    /** The engine this object is connected to when the system default is used. */
+    private var startedDefaultEngine: String? = null
+
+    /** Speaks with the voice set in Android's text-to-speech settings; voice names given here are ignored. */
+    var followSystemVoice = false
+        set(value) {
+            if (field == value) return
+            field = value
+            isVoiceApplied = false
+        }
 
     /** Callbacks get the paragraph index and the epoch passed to [speak]. */
     var onParagraphStart: ((index: Int, epoch: Int) -> Unit)? = null
@@ -65,6 +78,7 @@ class TtsManager(
                 isVoiceApplied = false
                 configureLanguageSafely()
                 isInitialized = true
+                startedDefaultEngine = tts?.defaultEngine
                 setupProgressListener()
                 tts?.setSpeechRate(currentRate)
                 tts?.setPitch(currentPitch)
@@ -118,18 +132,7 @@ class TtsManager(
         initializeEngine(enginePackage, onComplete)
     }
 
-    fun getActiveEnginePackage(): String? {
-        return currentEnginePackage ?: tts?.defaultEngine
-    }
-
-    fun setSpeechRate(rate: Float) {
-        currentRate = rate
-        try {
-            tts?.setSpeechRate(rate)
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to set speech rate: ${e.message}")
-        }
-    }
+    fun getActiveEnginePackage(): String? = currentEnginePackage ?: tts?.defaultEngine
 
     fun setLanguageOverride(locale: Locale?) {
         languageOverride = locale
@@ -250,39 +253,6 @@ class TtsManager(
         })
     }
 
-    /**
-     * Splits long text into chunks that do not exceed the TTS engine max input length.
-     */
-    private fun chunkText(text: String, maxChunkSize: Int): List<String> {
-        if (text.length <= maxChunkSize) return listOf(text)
-        val chunks = mutableListOf<String>()
-        var remaining = text
-        while (remaining.isNotEmpty()) {
-            if (remaining.length <= maxChunkSize) {
-                chunks.add(remaining)
-                break
-            }
-            var breakIdx = -1
-            val candidate = remaining.substring(0, maxChunkSize)
-            val punctMatch = PUNCT_BREAK_REGEX.findAll(candidate).lastOrNull()
-            if (punctMatch != null && punctMatch.range.last > maxChunkSize / 3) {
-                breakIdx = punctMatch.range.last + 1
-            } else {
-                val lastSpace = candidate.lastIndexOf(' ')
-                if (lastSpace > maxChunkSize / 3) {
-                    breakIdx = lastSpace + 1
-                }
-            }
-            if (breakIdx <= 0) {
-                breakIdx = maxChunkSize
-            }
-            val chunk = remaining.substring(0, breakIdx).trim()
-            if (chunk.isNotEmpty()) chunks.add(chunk)
-            remaining = remaining.substring(breakIdx).trim()
-        }
-        return chunks.ifEmpty { listOf(text) }
-    }
-
     fun speak(
         index: Int,
         text: String,
@@ -294,6 +264,9 @@ class TtsManager(
         if (!isInitialized) return
         val customVoice = activeCustomVoice
         if (customVoice == null) {
+            configureLanguageSafely(text)
+        } else if (followSystemVoice && !SystemVoice.canRead(customVoice.locale, text)) {
+            isVoiceApplied = false
             configureLanguageSafely(text)
         } else if (!isVoiceApplied) {
             // Set again only when something else changed the engine's voice: every engine call here delays speech.
@@ -314,7 +287,7 @@ class TtsManager(
         }
         val safeMaxLen = minOf(maxInputLength, 3500)
 
-        val chunks = chunkText(text, safeMaxLen)
+        val chunks = SpeechTextChunker.split(text, safeMaxLen)
         for (i in chunks.indices) {
             val chunk = chunks[i]
             val utteranceId = UtteranceId(index, i, chunks.size, epoch).toString()
@@ -349,6 +322,7 @@ class TtsManager(
     }
 
     fun setVoiceByName(voiceName: String?) {
+        if (followSystemVoice) return applySystemVoice()
         if (isVoiceApplied && voiceName == appliedVoiceName) return
         isVoiceApplied = false
         if (voiceName == null) {
@@ -391,6 +365,36 @@ class TtsManager(
             activeCustomVoice = null
             AppLogger.d(TAG, "Voice \"$voiceName\" not found in available voices; maintaining default engine voice.")
         }
+    }
+
+    private fun applySystemVoice() {
+        if (isVoiceApplied && appliedVoiceName == SystemVoice.APPLIED_NAME) return
+        try {
+            val voice = tts?.defaultVoice
+            activeCustomVoice = voice
+            if (voice != null) tts?.voice = voice
+            markVoiceApplied(SystemVoice.APPLIED_NAME)
+            AppLogger.i(TAG, "Using the system voice: ${voice?.name ?: "engine default"}")
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Failed to use the system voice: ${e.message}", e)
+        }
+    }
+
+    /** Asks Android again which voice is the default. Starts the new engine if that changed too. */
+    fun refreshSystemVoice(onEngineChanged: (Boolean) -> Unit) {
+        if (!followSystemVoice || !isInitialized) return
+        isVoiceApplied = false
+        if (currentEnginePackage == null && tts?.defaultEngine != startedDefaultEngine) {
+            isInitialized = false
+            setEngine(null, onEngineChanged)
+        }
+    }
+
+    fun systemVoice(): Voice? = try {
+        tts?.defaultVoice
+    } catch (e: Exception) {
+        AppLogger.w(TAG, "Failed to read the system voice: ${e.message}", e)
+        null
     }
 
     private fun markVoiceApplied(voiceName: String?) {
@@ -472,8 +476,6 @@ class TtsManager(
         }
     }
 
-    fun getSampleTextForLocale(locale: Locale?): String = Companion.getSampleTextForLocale(locale)
-
     fun setLanguage(locale: Locale) {
         isVoiceApplied = false
         if (isInitialized && (tts?.isLanguageAvailable(locale) ?: -1) >= TextToSpeech.LANG_AVAILABLE) {
@@ -492,7 +494,6 @@ class TtsManager(
 
     companion object {
         private const val TAG = "TtsManager"
-        private val PUNCT_BREAK_REGEX = Regex("""[.!?。！？\n]\s*["'”’」』）］｝»\)\}\]]*\s*""")
 
         fun getSampleTextForLocale(locale: Locale?): String = VoiceCatalog.sampleTextForLocale(locale)
     }

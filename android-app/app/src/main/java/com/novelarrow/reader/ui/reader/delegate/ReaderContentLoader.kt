@@ -3,6 +3,7 @@ package com.novelarrow.reader.ui.reader.delegate
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.repository.LibraryRepository
+import com.novelarrow.reader.data.repository.LibraryUpdateEvent
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.ChapterPreloader
 import com.novelarrow.reader.playback.PlaybackSource
@@ -130,6 +131,29 @@ class ReaderContentLoader(
                 currentParagraphIndex = paragraphIndex
             )
         }
+    }
+
+    /**
+     * Progress was written to the library. That happens after the voice has gone on, so for the novel being
+     * played it is already old: taking its paragraph would move the highlight back by one.
+     */
+    fun onProgressStored(event: LibraryUpdateEvent.ProgressUpdated) {
+        val player = AudioPlaybackCoordinator.playbackProgressState.value
+        if (player.isPlaying && player.source == PlaybackSource.READER && player.novelId == event.novelId) {
+            if (event.isCompleted) markCompleted(event.novelId, event.chapterId)
+            return
+        }
+        syncActiveProgress(event.novelId, event.chapterIndex, event.chapterId, event.paragraphIndex, event.isCompleted)
+    }
+
+    private fun markCompleted(novelId: String, chapterId: String?) = uiState.update { state ->
+        val index = state.chapters.indexOfFirst { it.id == chapterId }
+        if (state.currentNovel?.id != novelId || index < 0 || state.chapters[index].isCompleted) return@update state
+        val done = state.chapters[index].copy(isCompleted = true)
+        state.copy(
+            chapters = state.chapters.toMutableList().apply { this[index] = done },
+            currentChapter = state.currentChapter?.let { if (it.id == chapterId) it.copy(isCompleted = true) else it }
+        )
     }
 
     suspend fun refreshCurrentNovelState(updatedNovel: Novel) {

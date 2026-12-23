@@ -7,6 +7,7 @@ import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.LibraryStateManager
+import com.novelarrow.reader.data.repository.LibraryUpdateEvent
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.ui.reader.delegate.ReaderContentLoader
@@ -137,6 +138,27 @@ class PlaybackPositionTest {
             state.currentNovel?.id == novel.id && !state.isLoading && state.paragraphs.isNotEmpty()
         }
         settle()
+    }
+
+    /** The save of a finished paragraph reaches the reader after the voice has started the next one. */
+    @Test
+    fun lateProgressSaveDoesNotMoveTheHighlightBack() {
+        val a = store("A", listOf(1, 2), lastRead = 3)
+        openInReader(a)
+        play("A", 1, paragraph = 4)
+        loader.syncActiveProgress("A", 0, "A-1", 4, false)
+
+        loader.onProgressStored(LibraryUpdateEvent.ProgressUpdated("A", 0, "A-1", paragraphIndex = 3, isCompleted = false))
+        assertEquals("highlight", 4, uiState.value.currentParagraphIndex)
+
+        loader.onProgressStored(LibraryUpdateEvent.ProgressUpdated("A", 0, "A-1", paragraphIndex = 9, isCompleted = true))
+        assertEquals(4, uiState.value.currentParagraphIndex)
+        assertTrue("a finished chapter is still ticked off", uiState.value.chapters[0].isCompleted)
+
+        player.pause()
+        settle()
+        loader.onProgressStored(LibraryUpdateEvent.ProgressUpdated("A", 0, "A-1", paragraphIndex = 6, isCompleted = false))
+        assertEquals("without playback the stored place counts", 6, uiState.value.currentParagraphIndex)
     }
 
     @Test

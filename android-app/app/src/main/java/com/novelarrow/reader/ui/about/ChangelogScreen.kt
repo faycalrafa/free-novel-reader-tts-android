@@ -48,6 +48,15 @@ data class ReleaseItem(
 
 val FullReleaseHistory = listOf(
     ReleaseItem(
+        version = "v5.0.1", date = "2026-12-23",
+        title = "Highlight Fix & All Speech Engines",
+        changes = listOf(
+            "The highlighted paragraph follows the voice again instead of staying one behind",
+            "Speech engines other than Google's can be used, and the phone's default engine is respected",
+            "New option to read with the phone's default voice"
+        )
+    ),
+    ReleaseItem(
         version = "v5.0.0", date = "2026-12-23",
         title = "Reliable Playback, New Dark Theme & Living Backgrounds",
         changes = listOf(

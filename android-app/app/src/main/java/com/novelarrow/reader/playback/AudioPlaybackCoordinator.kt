@@ -197,21 +197,18 @@ object AudioPlaybackCoordinator {
             onResumeRequested = { play() }
         ).also { it.start() }
 
-        val initialEngine = settingsRepository?.getSettings()?.selectedTtsEnginePackage
+        val initialEngine = settingsRepository?.getSettings()?.enginePackageToUse
         AudioCueManager.initialize(application, settingsRepository)
 
         ttsManager = TtsManager(application, initialEngine) { success ->
-            if (success) {
-                val voices = ttsManager?.getAvailableVoices().orEmpty()
-                voiceEngine.updateAvailableVoices(voices)
-                voiceEngine.applyTtsSettings()
-            }
+            if (success) voiceEngine.onEngineReady()
         }.apply {
             onParagraphStart = { index, epoch -> speechQueue.handleParagraphStart(index, epoch) }
             onParagraphDone = { index, epoch -> speechQueue.handleParagraphDone(index, epoch) }
             onError = { index, epoch, error -> speechQueue.handleParagraphError(index, epoch, error) }
             onPreviewDone = { voiceEngine.stopVoicePreview() }
         }
+        SystemVoice.observe(application) { voiceEngine.refreshSystemVoice(restartSpeech = true) }
 
         coordinatorScope.launch {
             settingsRepository?.settingsFlow?.collect { settings ->
@@ -223,15 +220,11 @@ object AudioPlaybackCoordinator {
                 if (sleepTimer.sleepTimerMinutesState.value != settings.sleepTimerMinutes) {
                     sleepTimer.setSleepTimer(settings.sleepTimerMinutes)
                 }
-                if (settings.selectedTtsEnginePackage != ttsManager?.getActiveEnginePackage()) {
-                    ttsManager?.setEngine(settings.selectedTtsEnginePackage) { success ->
-                        if (success) {
-                            val voices = ttsManager?.getAvailableVoices().orEmpty()
-                            voiceEngine.updateAvailableVoices(voices)
-                            voiceEngine.applyTtsSettings()
-                        }
-                    }
+                val engine = settings.enginePackageToUse
+                if (engine != ttsManager?.currentEnginePackage) {
+                    ttsManager?.setEngine(engine) { success -> if (success) voiceEngine.onEngineReady() }
                 }
+                voiceEngine.setFollowSystemVoice(settings.followSystemVoice)
             }
         }
     }
@@ -353,6 +346,8 @@ object AudioPlaybackCoordinator {
                 return
             }
 
+            // Some engines keep the chosen voice to themselves, so Android is asked again at every start.
+            voiceEngine.refreshSystemVoice(restartSpeech = false)
             if (navigator.resumeTransition()) return
 
             if (navigator.currentParagraphs.isEmpty() || navigator.currentSource == PlaybackSource.NONE) {
@@ -467,6 +462,7 @@ object AudioPlaybackCoordinator {
     fun getInstalledTtsEngines(): List<TextToSpeech.EngineInfo> = voiceEngine.getInstalledTtsEngines()
     fun switchTtsEngine(enginePackage: String?, onComplete: ((Boolean) -> Unit)? = null) = voiceEngine.switchTtsEngine(enginePackage, onComplete)
     fun getAvailableVoices(): List<Voice> = voiceEngine.getAvailableVoices()
+    fun getSystemVoice(): Voice? = voiceEngine.systemVoice()
 
     private fun updateServiceState() {
         if (Looper.myLooper() != Looper.getMainLooper()) {

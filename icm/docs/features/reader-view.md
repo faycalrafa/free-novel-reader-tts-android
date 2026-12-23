@@ -47,6 +47,7 @@ Position is stored per chapter, see [`library-and-progress.md`](library-and-prog
 
 ## Invariants
 
+- While a novel plays, only the player moves the highlight. Stored progress arrives late and is one paragraph old.
 - While the open novel plays, only the player stores its position.
 - `isPlaying` in the UI state is true only when the *open* novel plays.
 - Buttons act on the player if it plays the open novel, else on the opened chapter.
