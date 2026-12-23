@@ -40,7 +40,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="BookReader"
-                android:textColor="#FFFFFF"
+                android:textColor="#E4E4E7"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -52,7 +52,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Ready to Read"
-                android:textColor="#94A3B8"
+                android:textColor="#8E8E93"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -74,7 +74,7 @@
         android:layout_height="1dp"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="6dp"
-        android:background="#263345" />
+        android:background="#14FFFFFF" />
 
     <!-- Bottom Row: Action Controls with Roomy Spacing -->
     <LinearLayout
@@ -94,7 +94,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="1.0x"
-            android:textColor="#F1F5F9"
+            android:textColor="#E4E4E7"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -108,7 +108,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="💤 Off"
-            android:textColor="#F1F5F9"
+            android:textColor="#E4E4E7"
             android:textSize="12sp"
             android:textStyle="bold" />
 

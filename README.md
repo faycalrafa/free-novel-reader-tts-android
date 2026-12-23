@@ -63,7 +63,7 @@ Most mobile web-novel readers suffer from three critical flaws: fragile backgrou
 * 🌐 **Resilient Web Novel Scraper (`Jsoup`):**
   * Smart DOM extraction engine that strips ads, navigation clutter, and malformed inline scripts while preserving clean semantic paragraphs for offline reading.
 * 🎨 **Custom Claymorphic & Material 3 UI (`Jetpack Compose`):**
-  * Smooth 60/120fps reactive reader interface featuring customizable typography, eye-care sepia/AMOLED dark themes, real-time sentence highlighting synchronized with TTS playback, and tactile claymorphic iconography.
+  * Smooth 60/120fps reactive reader interface featuring customizable typography, a quiet near-black dark theme and a light theme, real-time sentence highlighting synchronized with TTS playback, and tactile claymorphic iconography.
 
 ---
 

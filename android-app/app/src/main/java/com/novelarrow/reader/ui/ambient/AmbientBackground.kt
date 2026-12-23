@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -49,7 +50,8 @@ internal fun readerAmbientStyle(theme: MediaCardAnimationTheme, isDark: Boolean)
 /**
  * Draws [theme] while [active], fading in and out. Time and opacity are read only while drawing, so
  * a frame causes no recomposition, and the frame loop ends once the scene has faded out, when the
- * screen is not resumed, or when the view is composed but not placed.
+ * screen is not resumed, or when the view is composed but not placed. Under the notification shade or
+ * a dialog the window has no focus, and the scene holds its last frame instead of drawing unseen.
  *
  * @param style look of the scene; its `isDark` and `unit` are set here
  * @param widthInUnits scales the scene so that this many of its units span the width; 0 keeps real dp
@@ -73,9 +75,11 @@ fun AmbientBackground(
     var isPlaced by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val isReady = scene != null && isPlaced
+    // A still frame costs nothing, so only motion waits for focus.
+    val isSeen = LocalWindowInfo.current.isWindowFocused || !motionAllowed
 
-    LaunchedEffect(lifecycle, isReady, active, motionAllowed) {
-        if (isReady) {
+    LaunchedEffect(lifecycle, isReady, isSeen, active, motionAllowed) {
+        if (isReady && isSeen) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { clock.run(active, motionAllowed) }
         }
     }

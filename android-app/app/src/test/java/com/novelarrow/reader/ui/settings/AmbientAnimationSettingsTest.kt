@@ -170,6 +170,13 @@ class AmbientAnimationSettingsTest {
         controller!!.resume()
         assertTrue("did not resume", isMoving(activity))
 
+        activity.window.decorView.dispatchWindowFocusChanged(false)
+        advance(100)
+        assertFalse("still running under the notification shade", isMoving(activity))
+        activity.window.decorView.dispatchWindowFocusChanged(true)
+        advance(100)
+        assertTrue("did not go on after the shade closed", isMoving(activity))
+
         active.value = false
         advance(200)
         assertTrue("no fade out", pixels(shot(activity)).toHashSet().size > 1)
@@ -264,6 +271,8 @@ class AmbientAnimationSettingsTest {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
             }
         }
+        advance(32) // Compose hears about focus only once its view is attached.
+        next.get().window.decorView.dispatchWindowFocusChanged(true)
         return next.get()
     }
 

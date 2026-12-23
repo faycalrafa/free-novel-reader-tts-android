@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v5.0.0-beta.1"
+          DATE_TAG="v5.0.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "5.0.0-beta.1"
-        run: ./gradlew assembleRelease -PappVersionName=5.0.0-beta.1 --no-daemon
+          APP_VERSION_NAME: "5.0.0"
+        run: ./gradlew assembleRelease -PappVersionName=5.0.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,12 +53,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v5.0.0-beta.1 (Beta)
-          prerelease: true
+          name: BookReader v5.0.0 (Stable)
+          prerelease: false
           body: |
-            ### BookReader v5.0.0-beta.1 (Beta)
+            ### BookReader v5.0.0 (Stable)
 
-            This is a test version. To go back to v4.9.0 you must uninstall the app first, which removes its data.
+            Installs over v4.9.0 and keeps your library and settings.
 
             #### Reading and listening
             - **Resume works**: listening continues at the right chapter and paragraph, and the reader and the player no longer pull each other to different places.

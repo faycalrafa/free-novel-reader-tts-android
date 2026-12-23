@@ -37,7 +37,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="BookReader"
-            android:textColor="#FFFFFF"
+            android:textColor="#E4E4E7"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Resume Reading"
-            android:textColor="#94A3B8"
+            android:textColor="#8E8E93"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -71,7 +71,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:text="1.0x"
-            android:textColor="#F1F5F9"
+            android:textColor="#E4E4E7"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:text="💤 Off"
-            android:textColor="#F1F5F9"
+            android:textColor="#E4E4E7"
             android:textSize="11sp"
             android:textStyle="bold" />
 

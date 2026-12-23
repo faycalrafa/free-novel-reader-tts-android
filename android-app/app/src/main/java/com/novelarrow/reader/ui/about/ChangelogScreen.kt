@@ -48,7 +48,7 @@ data class ReleaseItem(
 
 val FullReleaseHistory = listOf(
     ReleaseItem(
-        version = "v5.0.0-beta.1", date = "2026-12-23",
+        version = "v5.0.0", date = "2026-12-23",
         title = "Reliable Playback, New Dark Theme & Living Backgrounds",
         changes = listOf(
             "Listening resumes at the right chapter and paragraph, and library scans no longer lose your progress",
