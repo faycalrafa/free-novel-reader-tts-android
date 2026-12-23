@@ -87,6 +87,11 @@ internal class CoordinatorPlaybackNavigator(
     /** True once, when the load of [ticket] must start playing and no pause came in between. */
     fun takeAutoPlay(ticket: Int): Boolean = autoPlayTicket.compareAndSet(ticket, 0)
 
+    /** The session of [ticket] has nothing to read: a play that waited for it must not look like it is playing. */
+    fun abandonAutoPlay(ticket: Int) {
+        if (takeAutoPlay(ticket) && isCurrentSession(ticket) && isPlayingFlow.value) onPause()
+    }
+
     /** A pause stops a running chapter change but keeps its target for [resumeTransition]. */
     fun interruptTransition() {
         autoPlayTicket.set(0)

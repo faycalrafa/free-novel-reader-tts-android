@@ -54,7 +54,7 @@ internal object CoordinatorSessionRestorer {
         suspend fun giveUp(reason: String) {
             AppLogger.w(TAG, "Cannot restore hearing session: $reason")
             withContext(Dispatchers.Main) {
-                navigator.takeAutoPlay(ticket)
+                navigator.abandonAutoPlay(ticket)
                 callback?.invoke()
             }
         }

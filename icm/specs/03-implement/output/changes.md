@@ -121,3 +121,5 @@ Orchestrator fix after slice 7: `AmbientStyle.lightning` separates lightning str
   - `ReaderUiState.kt` was edited: instruction 5 names its new field but not the file.
   - Log lines of the moved code carry the new file's name as tag, and a failed WAV duration read is now logged instead of silent.
 - Found, not fixed (outside the slice): pressing play on an empty chapter, for example after such a pause, or starting one directly, ends in `CoordinatorSessionRestorer` `giveUp`. From the code, `AudioPlaybackCoordinator.play()` has already set "playing" by then and nothing resets it, so the player would show "playing" in silence. Not reproduced in a test.
+
+Orchestrator fix after slice 8: pressing play when the last session has nothing to read now returns to paused (`CoordinatorPlaybackNavigator.abandonAutoPlay`). Test `playWithNothingToReadDoesNotStayPlaying` failed first.

@@ -309,4 +309,20 @@ class PlaybackPositionTest {
         assertEquals(PlaybackSource.BROWSER, progress.source)
         assertEquals("Web page", progress.chapterTitle)
     }
+
+    @Test
+    fun playWithNothingToReadDoesNotStayPlaying() = runBlocking {
+        val empty = chapter("Empty", 1, 0)
+        File(empty.fileUri).writeText("")
+        val novel = Novel(id = "Empty", title = "Empty", rootTreeUri = tempDir.absolutePath, chapterCount = 1, currentChapterId = empty.id)
+        LibraryStateManager.novelsCache = listOf(novel)
+        LibraryStateManager.chaptersCache[novel.id] = listOf(empty)
+        LibraryStateManager.lastActiveNovelIdCache = novel.id
+        LibraryStateManager.lastActiveLoaded = true
+
+        player.play()
+        waitUntil("the player to give up") { !player.isPlaying }
+        settle()
+        assertFalse(progress.isPlaying)
+    }
 }
