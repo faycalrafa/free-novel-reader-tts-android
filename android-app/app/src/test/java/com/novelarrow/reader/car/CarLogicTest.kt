@@ -1,5 +1,6 @@
 package com.novelarrow.reader.car
 
+import com.novelarrow.reader.car.ui.shortChapterTitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,6 +45,13 @@ class CarLogicTest {
                 assertTrue("$count chapters, chapter $chapter: $taps taps", taps <= 4)
             }
         }
+    }
+
+    @Test
+    fun chapterTitleLosesTheNovelNameButNeverAllOfIt() {
+        assertEquals("Chapter 0468", shortChapterTitle("SUPER GENE", "Super Gene - Chapter 0468"))
+        assertEquals("Chapter 3", shortChapterTitle("Other", "Chapter 3"))
+        assertEquals("Super Gene", shortChapterTitle("Super Gene", "Super Gene"))
     }
 
     @Test

@@ -108,7 +108,7 @@ internal fun CarChaptersPage(
         CarList(input, list) {
             itemsIndexed(shown, key = { _, chapter -> chapter.id }) { index, chapter ->
                 CarRow(
-                    title = chapter.title,
+                    title = shortChapterTitle(page.title, chapter.title),
                     subtitle = null,
                     number = index + 1,
                     isCurrent = index == current,

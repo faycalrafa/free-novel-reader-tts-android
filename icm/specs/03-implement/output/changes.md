@@ -19,3 +19,5 @@
 - Built: still card in the car (`CarConnectionMonitor`), car shell, player bar, reader, library, chapter jumps, Audio Studio (`car/`, `car/ui/`), one browser shared by phone and car (`BrowserSession`, `BrowserPageReader`), browser tabs and web page.
 - Tests: `CarLogicTest`, `CarPagesTest` (also writes pictures to `build/car-preview/`), `CarStillCardTest`. Suite: 457 tests, 0 failures. APK 4.6 MB.
 - Not checked yet: the shared browser on the phone (tabs, downloads, userscripts, rotation), the car web page, lifecycle on a real host. No unit test covers `BrowserSession` or `BrowserPageReader`.
+
+Checked on the Pixel 5 in AutoDroid's preview, 2026-12-23: opens on the current novel; player bar, library, chapter list and text size work; the three open tabs are listed and one opened at its saved paragraph, read aloud with highlight; going back to the novel kept chapter 468, paragraph 6; phone and car show the same place. No crash in the log. Still open: browser on the phone after the car used it, web next chapter, Audio Studio, voice search, a real car, screen off.

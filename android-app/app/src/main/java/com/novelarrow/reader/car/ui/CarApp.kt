@@ -143,9 +143,15 @@ private fun barTitle(page: CarPage, progress: PlaybackProgress): String = when (
     CarPage.Web -> progress.chapterTitle.takeIf { progress.source == PlaybackSource.BROWSER } ?: "Browser"
     CarPage.Reader -> when (progress.source) {
         PlaybackSource.NONE -> "BookReader"
-        PlaybackSource.READER -> "${progress.novelTitle} · ${progress.chapterTitle}"
+        PlaybackSource.READER -> "${shortChapterTitle(progress.novelTitle, progress.chapterTitle)} · ${progress.novelTitle}"
         else -> progress.chapterTitle
     }
+}
+
+/** Chapter files are often named after the novel; without it the chapter number fits on the screen. */
+internal fun shortChapterTitle(novel: String, chapter: String): String {
+    if (novel.isBlank() || !chapter.startsWith(novel, ignoreCase = true)) return chapter
+    return chapter.drop(novel.length).trimStart(' ', '-', '–', '_', ':', '·').ifBlank { chapter }
 }
 
 @Composable
