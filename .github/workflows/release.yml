@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v5.0.0"
+          DATE_TAG="v5.0.1"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "5.0.0"
-        run: ./gradlew assembleRelease -PappVersionName=5.0.0 --no-daemon
+          APP_VERSION_NAME: "5.0.1"
+        run: ./gradlew assembleRelease -PappVersionName=5.0.1 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +53,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v5.0.0 (Stable)
+          name: BookReader v5.0.1 (Stable)
           prerelease: false
           body: |
+            ### BookReader v5.0.1 (Stable)
+
+            - **The highlight follows the voice again**: it could stay one paragraph behind.
+            - **Every speech engine works**: engines other than Google's were hidden from the app, even when set as the phone's default.
+            - **New option "Use the phone's default voice"** in Voice Engine & Voices: follows the engine and voice set in Android.
+            - **Faster start**: the speech engine is started once instead of twice.
+
             ### BookReader v5.0.0 (Stable)
 
             Installs over v4.9.0 and keeps your library and settings.
