@@ -32,3 +32,8 @@ Checked on the Pixel 5 in AutoDroid's preview, 2026-12-23: opens on the current 
 
 - Cause: the progress of a finished paragraph is stored after the voice has started the next one, and `ReaderViewModel` then took the stored paragraph as the current one. Also in the published 5.0.0.
 - Fix: `ReaderContentLoader.onProgressStored` ignores the stored place of the novel being played and only ticks finished chapters. Test `lateProgressSaveDoesNotMoveTheHighlightBack` fails without it.
+
+## Slice 8 — Harden, document, set version
+
+- Review before release found: the web page was thrown away when the car showed another app, so reading stopped at the end of the page; and closed screens were kept in memory. Both fixed in `BrowserSession`, with `BrowserSessionTest` (4 tests).
+- Version 5.1.0 (66). Release notes moved to `ui/about/ReleaseHistory.kt` for the line cap. New page `icm/docs/features/car-reader-and-browser.md`.

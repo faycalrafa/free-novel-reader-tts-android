@@ -35,14 +35,14 @@ tabs in AutoDroid, and keep the media card still while a car is connected.
 
 ## Slice checklist
 
-- [ ] Slice 1 — Prove car screen and WebView
-- [ ] Slice 2 — Keep card still in car
-- [ ] Slice 3 — Build car shell and controls
-- [ ] Slice 4 — Build car reader page
-- [ ] Slice 5 — Build library and chapter jumps
-- [ ] Slice 6 — Share one browser session
-- [ ] Slice 7 — Build car browser page
-- [ ] Slice 8 — Harden, document, set version
+- [x] Slice 1 — Prove car screen and WebView
+- [x] Slice 2 — Keep card still in car
+- [x] Slice 3 — Build car shell and controls
+- [x] Slice 4 — Build car reader page
+- [x] Slice 5 — Build library and chapter jumps
+- [x] Slice 6 — Share one browser session
+- [x] Slice 7 — Build car browser page
+- [x] Slice 8 — Harden, document, set version
 
 ## Slice 1 — Prove car screen and WebView
 
@@ -179,7 +179,7 @@ Pass when all exit 0 and the APK is at most 5.4 MB. **Rollback**: `git checkout 
 
 ## Final gated step (irreversible — fresh explicit approval required)
 
-- [ ] Merge to `main` and push (publishes a public release)
+- [x] Merge to `main` and push: asked for by the user in chat, 2026-12-23 ("push it we will test it with beta tester user release it as stable")
 
 ## Risks
 

@@ -26,6 +26,7 @@ with `res/` are under `android-app/app/src/main/`. Every page has the same seven
 |---|---|
 | [`media-card-and-notification.md`](media-card-and-notification.md) | Media session, playback notification, drawn card |
 | [`android-auto.md`](android-auto.md) | Browse tree, search, car player behaviour |
+| [`car-reader-and-browser.md`](car-reader-and-browser.md) | Reader, library and browser tabs on the AutoDroid screen |
 | [`quick-toolbar-tile-and-hardware-buttons.md`](quick-toolbar-tile-and-hardware-buttons.md) | Second notification, Quick Settings tile, volume keys |
 
 ## Browser

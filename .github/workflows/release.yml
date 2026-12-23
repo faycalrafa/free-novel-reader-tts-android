@@ -35,15 +35,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v5.0.1"
+          DATE_TAG="v5.1.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "5.0.1"
-        run: ./gradlew assembleRelease -PappVersionName=5.0.1 --no-daemon
+          APP_VERSION_NAME: "5.1.0"
+        run: ./gradlew assembleRelease -PappVersionName=5.1.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -53,9 +53,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v5.0.1 (Stable)
+          name: BookReader v5.1.0 (Stable)
           prerelease: false
           body: |
+            ### BookReader v5.1.0 (Stable)
+
+            - **Car screen for AutoDroid** (BaiDroid Auto): the text follows the voice with the lines before and after it, scrolls freely, and a tap reads from there.
+            - **Library, chapters, Audio Studio and browser tabs** in the car, with the player controls always underneath.
+            - **One browser for phone and car**: a page is never loaded twice.
+            - Google's Android Auto keeps the media player it had.
+
+            This screen is new. If something does not work in your car, please open an issue and say which car and BaiDroid Auto version you use.
+
             ### BookReader v5.0.1 (Stable)
 
             - **The highlight follows the voice again**: it could stay one paragraph behind.

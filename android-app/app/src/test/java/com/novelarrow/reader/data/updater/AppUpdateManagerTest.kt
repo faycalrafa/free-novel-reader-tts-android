@@ -43,6 +43,7 @@ class AppUpdateManagerTest {
         assertTrue(AppUpdateManager.isNewerVersion("5.0.0-beta.9", "v5.0.0-beta.10"))
         assertFalse(AppUpdateManager.isNewerVersion("5.0.0", "v5.0.0-beta.2"))
         assertTrue(AppUpdateManager.isNewerVersion("4.9.0", "v5.0.0-beta.1"))
+        assertFalse("a beta is not replaced by the older stable version", AppUpdateManager.isNewerVersion("5.1.0-beta.1", "v5.0.1"))
     }
 
     @Test

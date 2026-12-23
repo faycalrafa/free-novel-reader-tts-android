@@ -59,6 +59,7 @@ object BrowserSession : ViewModelStoreOwner {
     fun release(user: Any, isRecreated: Boolean = false) {
         users -= user
         if (users.isNotEmpty() || isRecreated) return
+        containers.clear()
         destroyWebView()
         viewModelStore.clear()
         viewModelStore = ViewModelStore()
@@ -79,7 +80,17 @@ object BrowserSession : ViewModelStoreOwner {
         containers -= kind
         if (shownOn != kind) return
         val other = containers.keys.firstOrNull()
-        if (other != null) moveTo(other, viewModel) else destroyWebView()
+        when {
+            other != null -> moveTo(other, viewModel)
+            // The car takes its screen away whenever another app is shown. The page has to live on, because
+            // it finds and loads the next chapter while the user looks at the map.
+            kind == BrowserScreenKind.CAR && users.isNotEmpty() -> {
+                container.removeAllViews()
+                shownOn = null
+                AppLogger.i(TAG, "Page kept without a screen")
+            }
+            else -> destroyWebView()
+        }
     }
 
     fun currentWebView(): BackgroundAwareWebView? = webView

@@ -26,6 +26,9 @@ place (live reading), show it as clean text (reading mode), and go on to the nex
   `resumeSavedSession` loads that copy, so it works offline.
 - **Redirect guard.** Per tab. Jumps to another site without a tap are blocked, except while a download runs.
 
+- **One browser.** `BrowserSession` holds the view model and the web view for phone and car, and closes them when
+  neither uses them. See [`car-reader-and-browser.md`](car-reader-and-browser.md).
+
 ## Key files
 
 | File | Job |

@@ -8,7 +8,8 @@ the last novel, and see the paragraph card as the cover. The user can change spe
 ## How it works
 
 `NovelAudioPlaybackService` is a Media3 `MediaLibraryService`. `res/xml/automotive_app_desc.xml` declares
-the app as `media`. There is no own car screen: the car draws lists and player from the session.
+the app as `media`: the car draws lists and player from the session. In AutoDroid the app has its own screen
+instead, see [`car-reader-and-browser.md`](car-reader-and-browser.md).
 
 **Browse tree** (`AutoMediaLibraryProvider`)
 

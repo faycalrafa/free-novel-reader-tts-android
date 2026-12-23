@@ -8,6 +8,7 @@ One job: BookReader TTS Android application (Kotlin, Jetpack Compose M3, Room SQ
 - `AudioPlaybackCoordinator` — the only owner of playback; every screen, notification, tile and car control calls it.
 - `NovelAudioPlaybackService` — Media3 `MediaLibraryService`: media session, playback notification with the drawn paragraph card, Android Auto browse tree, `ExoPlayer` (`handleAudioFocus = false`).
 - `QuickToolbarForegroundService` — second notification with quick controls.
+- `BookReaderCarAppService` — car screen for AutoDroid (`car/`): Compose pages on the host's surface; see `icm/docs/features/car-reader-and-browser.md`.
 - `BookReaderTileService` — Quick Settings tile to resume reading.
 - `AudioExportService` — Foreground `dataSync` service for WAV/MP3 export, novel fusion, and zipping.
 - `BrowserBridge` — `@JavascriptInterface` functions that web pages and userscripts can call.
