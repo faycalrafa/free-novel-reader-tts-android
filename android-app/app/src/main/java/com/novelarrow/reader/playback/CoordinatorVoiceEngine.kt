@@ -64,6 +64,32 @@ internal class CoordinatorVoiceEngine(
         if (rateChanged || voiceChanged) onSpeakRequested()
     }
 
+    fun setFollowSystemVoice(enabled: Boolean) {
+        val tts = ttsManagerProvider() ?: return
+        if (tts.followSystemVoice == enabled) return
+        tts.followSystemVoice = enabled
+        hasAppliedVoice = false
+        applyTtsSettings()
+        onSpeakRequested()
+    }
+
+    /** Android's own voice settings may have changed. [restartSpeech] when a paragraph is being read right now. */
+    fun refreshSystemVoice(restartSpeech: Boolean) {
+        val tts = ttsManagerProvider() ?: return
+        if (!tts.followSystemVoice) return
+        tts.refreshSystemVoice { success -> if (success) onEngineReady() }
+        if (restartSpeech) onSpeakRequested()
+    }
+
+    /** The voice Android would use, for showing it in the settings. */
+    fun systemVoice(): Voice? = ttsManagerProvider()?.systemVoice()
+
+    fun onEngineReady() {
+        updateAvailableVoices(getAvailableVoices())
+        hasAppliedVoice = false
+        applyTtsSettings()
+    }
+
     fun setLanguageOverride(locale: Locale?) {
         ttsManagerProvider()?.setLanguageOverride(locale)
     }
@@ -166,13 +192,7 @@ internal class CoordinatorVoiceEngine(
         scope.launch {
             settingsRepositoryProvider()?.setSelectedTtsEnginePackage(enginePackage)
             ttsManagerProvider()?.setEngine(enginePackage) { success ->
-                if (success) {
-                    val voices = ttsManagerProvider()?.getAvailableVoices().orEmpty()
-                    _availableVoicesState.value = voices
-                    onVoicesUpdated(voices)
-                    hasAppliedVoice = false
-                    applyTtsSettings()
-                }
+                if (success) onEngineReady()
                 onComplete?.invoke(success)
             }
         }

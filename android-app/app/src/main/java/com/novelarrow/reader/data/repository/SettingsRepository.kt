@@ -314,8 +314,16 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBrowserRate(rate: Float) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(speechRate = rate) } }
     suspend fun setSpeechPitch(pitch: Float) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(speechPitch = pitch) } }
     suspend fun setBrowserPitch(pitch: Float) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(speechPitch = pitch) } }
-    suspend fun setVoice(voiceName: String?) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(voiceName = voiceName) } }
-    suspend fun setBrowserVoice(voice: String?) = withContext(Dispatchers.IO) { updateSharedTts { it.copy(voiceName = voice) } }
+    suspend fun setFollowSystemVoice(enabled: Boolean) {
+        if (getSettings().followSystemVoice != enabled) updateSettings { it.copy(followSystemVoice = enabled) }
+    }
+
+    /** The user picked a voice, which ends following the system voice. */
+    suspend fun setVoice(voiceName: String?) = withContext(Dispatchers.IO) {
+        if (voiceName != null) setFollowSystemVoice(false)
+        updateSharedTts { it.copy(voiceName = voiceName) }
+    }
+    suspend fun setBrowserVoice(voice: String?) = setVoice(voice)
 
     suspend fun addPronunciationRule(rule: PronunciationRule) = withContext(Dispatchers.IO) { updateSharedTts { SharedTtsManager.addPronunciationRule(it, rule) } }
     suspend fun addBrowserPronunciationRule(rule: PronunciationRule) = addPronunciationRule(rule)

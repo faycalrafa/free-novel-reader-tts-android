@@ -249,8 +249,12 @@ data class ReaderSettings(
     val mediaCardAnimationTheme: MediaCardAnimationTheme = MediaCardAnimationTheme.RAIN_THUNDER,
     val readerAmbientEnabled: Boolean = true,
     /** Reading size on a car screen, on a page that is always 520 units high. */
-    val carTextSizeSp: Float = 24f
-)
+    val carTextSizeSp: Float = 24f,
+    /** Read with Android's default engine and voice; the chosen ones stay stored for when this is off. */
+    val followSystemVoice: Boolean = false
+) {
+    val enginePackageToUse: String? get() = selectedTtsEnginePackage.takeUnless { followSystemVoice }
+}
 
 @Serializable
 enum class RuleType(val label: String) {

@@ -21,3 +21,8 @@
 - Not checked yet: the shared browser on the phone (tabs, downloads, userscripts, rotation), the car web page, lifecycle on a real host. No unit test covers `BrowserSession` or `BrowserPageReader`.
 
 Checked on the Pixel 5 in AutoDroid's preview, 2026-12-23: opens on the current novel; player bar, library, chapter list and text size work; the three open tabs are listed and one opened at its saved paragraph, read aloud with highlight; going back to the novel kept chapter 468, paragraph 6; phone and car show the same place. No crash in the log. Still open: browser on the phone after the car used it, web next chapter, Audio Studio, voice search, a real car, screen off.
+
+## Small addition — read with the system's default voice (asked for in chat, 2026-12-23)
+
+- `followSystemVoice` setting, `SystemVoice.kt`, `SystemVoiceCard.kt`, changes in `TtsManager`, `CoordinatorVoiceEngine`, `AudioPlaybackCoordinator`, `SettingsRepository`, `VoiceEngineScreen`. `SpeechTextChunker` moved out of `TtsManager` for the line cap; two unused methods removed.
+- Tests: `SystemVoiceTest` (4). Audio export does not use this option; it already ignores the chosen voice.

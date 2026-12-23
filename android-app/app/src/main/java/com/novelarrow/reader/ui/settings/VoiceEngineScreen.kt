@@ -260,6 +260,14 @@ fun VoiceEngineScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            Column(Modifier.fillMaxSize()) {
+            SystemVoiceCard(
+                isOn = settings?.followSystemVoice == true,
+                onChange = { on ->
+                    coroutineScope.launch { AudioPlaybackCoordinator.settingsRepository?.setFollowSystemVoice(on) }
+                },
+                onOpenSystemSettings = { openSystemTtsSettings(context) }
+            )
             VoiceSelectionContent(
                 availableVoices = availableVoices,
                 selectedLanguage = selectedLanguage,
@@ -287,9 +295,14 @@ fun VoiceEngineScreen(
                     openSystemTtsSettings(context)
                 },
                 onSelectEnginePackage = { pkg ->
-                    AudioPlaybackCoordinator.switchTtsEngine(pkg)
+                    // Choosing an engine here ends following the system.
+                    coroutineScope.launch {
+                        AudioPlaybackCoordinator.settingsRepository?.setFollowSystemVoice(false)
+                        AudioPlaybackCoordinator.switchTtsEngine(pkg)
+                    }
                 }
             )
+            }
         }
     }
 }
