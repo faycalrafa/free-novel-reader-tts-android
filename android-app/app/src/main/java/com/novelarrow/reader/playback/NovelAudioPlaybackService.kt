@@ -37,7 +37,8 @@ data class PlaybackProgress(
     val novelId: String? = null,
     val novelTitle: String = "BookReader",
     val chapterId: String? = null,
-    val chapterTitle: String = "No chapter loaded",
+    /** Empty when nothing is loaded. */
+    val chapterTitle: String = "",
     val chapterIndex: Int = 0,
     val totalChapters: Int = 0,
     val currentParagraphIndex: Int = 0,
@@ -427,6 +428,14 @@ class NovelAudioPlaybackService : MediaLibraryService() {
     fun seekAudioFile(positionMs: Long) = audioFileDelegate.seekAudioFile(positionMs)
 
     fun stopServicePlayback() = stateCoordinator.stopServicePlayback()
+    /** The interface language changed: notification, player buttons and the lists in Android Auto. */
+    fun refreshTexts() {
+        stateCoordinator.refreshCommandLabels()
+        AudioPlaybackCoordinator.refreshTexts()
+        val lists = listOf(AutoMediaIds.ROOT_ID, AutoMediaIds.TAB_CONTINUE, AutoMediaIds.TAB_NOVELS, AutoMediaIds.TAB_AUDIO_STUDIO)
+        lists.forEach { mediaSession?.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+    }
+
     fun refreshMediaCardAnimation() = stateCoordinator.refreshAnimationTheme()
 
     private fun acquireWakeLock() {

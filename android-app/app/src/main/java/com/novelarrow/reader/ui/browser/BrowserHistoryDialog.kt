@@ -1,5 +1,6 @@
 package com.novelarrow.reader.ui.browser
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,13 +17,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserHistoryEntry
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
+import com.novelarrow.reader.util.AppLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,7 +57,7 @@ fun BrowserHistoryDialog(
         }
     }
 
-    val timeFormat = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
+    val timeFormat = rememberTimeFormat("MMMdHm")
 
     AlertDialog(
         modifier = Modifier.dialogHairline(),
@@ -70,7 +77,7 @@ fun BrowserHistoryDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Browsing History",
+                        text = stringResource(R.string.reader_browsing_history),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
@@ -81,7 +88,7 @@ fun BrowserHistoryDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Clear All History",
+                            contentDescription = stringResource(R.string.browser_history_clear),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
                         )
@@ -99,14 +106,14 @@ fun BrowserHistoryDialog(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search history...", fontSize = 13.sp) },
+                    placeholder = { Text(stringResource(R.string.browser_history_search_hint), fontSize = 13.sp) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                     },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear_search), modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -126,7 +133,7 @@ fun BrowserHistoryDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (searchQuery.isBlank()) "No browsing history yet" else "No matching history found",
+                            text = if (searchQuery.isBlank()) stringResource(R.string.browser_history_empty) else stringResource(R.string.browser_history_no_match),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -159,14 +166,14 @@ fun BrowserHistoryDialog(
                                     ) {
                                         Text(
                                             text = entry.title.ifBlank { entry.url },
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = entry.url,
-                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp).ltr(),
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -184,7 +191,7 @@ fun BrowserHistoryDialog(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Remove entry",
+                                            contentDescription = stringResource(R.string.browser_remove_entry),
                                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -198,7 +205,7 @@ fun BrowserHistoryDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Close")
+                Text(stringResource(R.string.common_close))
             }
         }
     )
@@ -207,8 +214,8 @@ fun BrowserHistoryDialog(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { showConfirmClearDialog = false },
-            title = { Text("Clear All History?") },
-            text = { Text("This will permanently remove all saved browsing history. This action cannot be undone.") },
+            title = { Text(stringResource(R.string.browser_history_clear_question)) },
+            text = { Text(stringResource(R.string.browser_history_clear_note)) },
             confirmButton = {
                 Button(
                     shape = MaterialTheme.shapes.small,
@@ -218,14 +225,21 @@ fun BrowserHistoryDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Clear All")
+                    Text(stringResource(R.string.browser_clear_all))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmClearDialog = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
     }
+}
+
+/** Dates in the interface language, with the parts named in [skeleton] in that language's order. */
+@Composable
+internal fun rememberTimeFormat(skeleton: String): SimpleDateFormat {
+    val locale = AppLanguage.displayLocale(LocalConfiguration.current.locales[0])
+    return remember(skeleton, locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale) }
 }

@@ -1,6 +1,7 @@
 package com.novelarrow.reader.ui.reader.delegate
 
 import android.app.Application
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.data.model.RuleType
@@ -8,6 +9,7 @@ import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.ui.reader.ReaderUiState
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -33,7 +35,7 @@ class ReaderPlaybackDelegate(
                 it.copy(
                     flashHandleRed = true,
                     isTtsDockVisible = true,
-                    toastMessage = "No text detected. Check if filters or selectors are misconfigured."
+                    toastMessage = AppText.get(R.string.reader_no_text)
                 )
             }
             return
@@ -47,7 +49,7 @@ class ReaderPlaybackDelegate(
             novelId = novel.id,
             novelTitle = novel.title,
             chapterId = chapter.id,
-            chapterTitle = chapter.title,
+            chapterTitle = chapter.displayTitle,
             chapterIndex = chapter.orderIndex,
             totalChapters = state.chapters.size,
             paragraphs = paragraphs,
@@ -159,7 +161,7 @@ class ReaderPlaybackDelegate(
                 novelId = novel.id,
                 novelTitle = novel.title,
                 chapterId = chapter.id,
-                chapterTitle = chapter.title,
+                chapterTitle = chapter.displayTitle,
                 chapterIndex = chapter.orderIndex,
                 totalChapters = state.chapters.size,
                 paragraphs = paragraphs,
@@ -222,7 +224,7 @@ class ReaderPlaybackDelegate(
         if (nextIdx < uiState.value.chapters.size) {
             selectChapter(nextIdx, false)
         } else {
-            uiState.update { it.copy(toastMessage = "End of novel reached") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_end_of_novel)) }
             // Something else may be playing; reaching the end here must not stop it.
             if (!AudioPlaybackCoordinator.isPlaying) stopTts()
         }
@@ -244,7 +246,7 @@ class ReaderPlaybackDelegate(
             it.copy(
                 isAutoLoopActive = next,
                 loopRemaining = if (next) it.settings.loopCount else 0,
-                toastMessage = if (next) "Auto-next loop active" else "Auto-next loop stopped"
+                toastMessage = AppText.get(if (next) R.string.reader_loop_on else R.string.reader_loop_off)
             )
         }
     }
@@ -264,7 +266,7 @@ class ReaderPlaybackDelegate(
             novelId = novel.id,
             novelTitle = novel.title,
             chapterId = chapter.id,
-            chapterTitle = chapter.title,
+            chapterTitle = chapter.displayTitle,
             chapterIndex = chapter.orderIndex,
             totalChapters = state.chapters.size,
             paragraphs = state.paragraphs,

@@ -7,11 +7,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.updater.PhononEngineManager
 import com.novelarrow.reader.data.updater.PhononEngineStatus
 import com.novelarrow.reader.theme.hairlineBorder
@@ -51,9 +53,10 @@ internal fun PhononEngineCard(
             )
             when (val current = status) {
                 is PhononEngineStatus.NotInstalled -> {
-                    PhononNote("Natural voices that run on your phone, also offline. English and French included, Arabic as a download.")
-                    val size = current.release?.let { " (${megabytes(it.size)} MB)" }.orEmpty()
-                    PhononButton("Get it$size", Modifier.fillMaxWidth()) { PhononEngineManager.download(context) }
+                    PhononNote(stringResource(R.string.settings_phonon_note))
+                    val label = current.release?.let { stringResource(R.string.settings_phonon_get_size, megabytes(it.size)) }
+                        ?: stringResource(R.string.settings_phonon_get)
+                    PhononButton(label, Modifier.fillMaxWidth()) { PhononEngineManager.download(context) }
                 }
                 is PhononEngineStatus.Downloading -> {
                     LinearProgressIndicator(
@@ -61,21 +64,21 @@ internal fun PhononEngineCard(
                         modifier = Modifier.fillMaxWidth()
                     )
                     PhononNote("${(current.progress * 100).toInt()}%")
-                    PhononButton("Cancel", Modifier.fillMaxWidth()) { PhononEngineManager.cancel(context) }
+                    PhononButton(stringResource(R.string.common_cancel), Modifier.fillMaxWidth()) { PhononEngineManager.cancel(context) }
                 }
                 is PhononEngineStatus.ReadyToInstall -> {
-                    PhononButton("Install", Modifier.fillMaxWidth()) {
+                    PhononButton(stringResource(R.string.common_install), Modifier.fillMaxWidth()) {
                         PhononEngineManager.install(context, current.file)
                     }
                 }
                 is PhononEngineStatus.Failed -> {
-                    PhononNote(current.message)
-                    PhononButton("Try again", Modifier.fillMaxWidth()) { PhononEngineManager.download(context) }
+                    PhononNote(stringResource(current.messageRes))
+                    PhononButton(stringResource(R.string.common_try_again), Modifier.fillMaxWidth()) { PhononEngineManager.download(context) }
                 }
                 is PhononEngineStatus.Installed -> InstalledActions(activeEnginePackage, onUseEngine)
                 is PhononEngineStatus.UpdateAvailable -> {
                     InstalledActions(activeEnginePackage, onUseEngine)
-                    PhononButton("Update to ${current.release.versionName}", Modifier.fillMaxWidth()) {
+                    PhononButton(stringResource(R.string.settings_phonon_update, current.release.versionName), Modifier.fillMaxWidth()) {
                         PhononEngineManager.download(context)
                     }
                 }
@@ -93,9 +96,9 @@ private fun InstalledActions(activeEnginePackage: String?, onUseEngine: (String)
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (!active) {
-            PhononButton("Use Phonon Voices", Modifier.weight(1f)) { onUseEngine(PhononEngineManager.PACKAGE) }
+            PhononButton(stringResource(R.string.settings_phonon_use), Modifier.weight(1f)) { onUseEngine(PhononEngineManager.PACKAGE) }
         }
-        PhononButton(if (active) "Manage voices and languages" else "Manage", Modifier.weight(1f)) {
+        PhononButton(if (active) stringResource(R.string.settings_phonon_manage_voices) else stringResource(R.string.settings_phonon_manage), Modifier.weight(1f)) {
             openPhonon(context)
         }
     }

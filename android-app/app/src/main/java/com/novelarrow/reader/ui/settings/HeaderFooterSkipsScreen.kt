@@ -19,11 +19,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.SkipRule
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
@@ -91,10 +91,7 @@ fun HeaderFooterSkipsScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
-                                textStyle = TextStyle(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 16.sp
-                                ),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 decorationBox = { innerTextField ->
                                     Box(
@@ -103,7 +100,7 @@ fun HeaderFooterSkipsScreen(
                                     ) {
                                         if (searchQuery.isEmpty()) {
                                             Text(
-                                                text = "Search skip rules...",
+                                                text = stringResource(R.string.settings_skips_search_hint),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                                 maxLines = 1,
@@ -122,7 +119,7 @@ fun HeaderFooterSkipsScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Clear,
-                                        contentDescription = "Clear search",
+                                        contentDescription = stringResource(R.string.common_clear_search),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -130,7 +127,7 @@ fun HeaderFooterSkipsScreen(
                         }
                     } else {
                         Text(
-                            "Header & Footer Skips",
+                            stringResource(R.string.settings_skips_title),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -146,13 +143,13 @@ fun HeaderFooterSkipsScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     if (!isSearchActive) {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search skip rules")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.settings_skips_search))
                         }
                     }
                 },
@@ -172,7 +169,7 @@ fun HeaderFooterSkipsScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = CircleShape
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Skip Rule")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.settings_skips_add))
             }
         },
         modifier = modifier
@@ -192,7 +189,7 @@ fun HeaderFooterSkipsScreen(
                     onClick = { selectedTab = SkipTargetSection.HEADER },
                     text = {
                         Text(
-                            "Header Skips (${headerRules.size})",
+                            stringResource(R.string.settings_skips_header_tab, headerRules.size),
                             fontWeight = if (selectedTab == SkipTargetSection.HEADER) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
@@ -202,7 +199,7 @@ fun HeaderFooterSkipsScreen(
                     onClick = { selectedTab = SkipTargetSection.FOOTER },
                     text = {
                         Text(
-                            "Footer Skips (${footerRules.size})",
+                            stringResource(R.string.settings_skips_footer_tab, footerRules.size),
                             fontWeight = if (selectedTab == SkipTargetSection.FOOTER) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
@@ -241,14 +238,14 @@ fun HeaderFooterSkipsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (selectedTab == SkipTargetSection.HEADER) "Enable Header Skips" else "Enable Footer Skips",
+                                    text = if (selectedTab == SkipTargetSection.HEADER) stringResource(R.string.settings_skips_header_enable) else stringResource(R.string.settings_skips_footer_enable),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
                                     text = if (selectedTab == SkipTargetSection.HEADER) {
-                                        "Cuts out boilerplate phrases and metadata before novel story text starts"
+                                        stringResource(R.string.settings_skips_header_note)
                                     } else {
-                                        "Truncates chapters and ends reading when author notes or donation links appear"
+                                        stringResource(R.string.settings_skips_footer_note)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -288,12 +285,16 @@ fun HeaderFooterSkipsScreen(
                                     modifier = Modifier.size(48.dp)
                                 )
                                 Text(
-                                    text = if (searchQuery.isNotBlank()) "No rules match \"$searchQuery\"" else "No ${if (selectedTab == SkipTargetSection.HEADER) "header" else "footer"} skip rules",
+                                    text = when {
+                                        searchQuery.isNotBlank() -> stringResource(R.string.settings_rules_no_match, searchQuery)
+                                        selectedTab == SkipTargetSection.HEADER -> stringResource(R.string.settings_skips_header_empty)
+                                        else -> stringResource(R.string.settings_skips_footer_empty)
+                                    },
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = if (searchQuery.isNotBlank()) "Try a different search query" else "Tap the + button to add a text rule.",
+                                    text = if (searchQuery.isNotBlank()) stringResource(R.string.common_other_search) else stringResource(R.string.settings_skips_empty_note),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
@@ -352,8 +353,8 @@ fun HeaderFooterSkipsScreen(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { ruleToDelete = null },
-            title = { Text("Delete Skip Rule") },
-            text = { Text("Are you sure you want to delete rule '${rule.text}'?") },
+            title = { Text(stringResource(R.string.settings_skips_delete)) },
+            text = { Text(stringResource(R.string.settings_delete_named, rule.text)) },
             confirmButton = {
                 TextButton(
                     shape = MaterialTheme.shapes.small,
@@ -367,12 +368,12 @@ fun HeaderFooterSkipsScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { ruleToDelete = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

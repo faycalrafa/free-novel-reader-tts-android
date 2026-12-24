@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.StringRes
+import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +40,7 @@ sealed interface PhononEngineStatus {
     data class UpdateAvailable(val release: EngineRelease) : PhononEngineStatus
     data class Downloading(val progress: Float) : PhononEngineStatus
     data class ReadyToInstall(val file: File) : PhononEngineStatus
-    data class Failed(val message: String) : PhononEngineStatus
+    data class Failed(@StringRes val messageRes: Int) : PhononEngineStatus
 }
 
 /** Finds, downloads and installs the Phonon Voices speech engine app. */
@@ -49,11 +51,6 @@ object PhononEngineManager {
         "https://github.com/faycalrafa/free-novel-reader-tts-android/releases/latest/download/phonon-engine.json"
     private const val APK_FILE = "phonon-engine.apk"
     private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
-    private const val DAMAGED = "The download is damaged. Please try again."
-    private const val UNAVAILABLE =
-        "Phonon Voices is not available right now. Check your connection and try again."
-    private const val DOWNLOAD_FAILED = "The download failed. Check your connection and try again."
-    private const val INSTALL_FAILED = "The installer could not be opened. Please try again."
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _status = MutableStateFlow<PhononEngineStatus>(PhononEngineStatus.NotInstalled(null))
@@ -162,7 +159,7 @@ object PhononEngineManager {
                 // Asked again each time: a newer build replaces the file behind the same address.
                 val target = fetchRelease()?.also { release = it }
                 if (target == null) {
-                    finish(PhononEngineStatus.Failed(UNAVAILABLE))
+                    finish(PhononEngineStatus.Failed(R.string.data_engine_unavailable))
                     return@launch
                 }
                 var lastPercent = 0
@@ -181,7 +178,7 @@ object PhononEngineManager {
                 if (!sha256Of(file).equals(target.sha256, ignoreCase = true)) {
                     AppLogger.w(TAG, "Checksum of the downloaded engine does not match")
                     if (!file.delete()) AppLogger.w(TAG, "Could not delete the damaged download")
-                    finish(PhononEngineStatus.Failed(DAMAGED))
+                    finish(PhononEngineStatus.Failed(R.string.data_engine_damaged))
                     return@launch
                 }
                 downloadedCode = target.versionCode
@@ -191,7 +188,7 @@ object PhononEngineManager {
                 throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Phonon Voices download failed: ${e.message}", e)
-                finish(PhononEngineStatus.Failed(DOWNLOAD_FAILED))
+                finish(PhononEngineStatus.Failed(R.string.data_engine_download_failed))
             }
         }
     }
@@ -228,7 +225,7 @@ object PhononEngineManager {
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Could not open the installer: ${e.message}", e)
-            _status.value = PhononEngineStatus.Failed(INSTALL_FAILED)
+            _status.value = PhononEngineStatus.Failed(R.string.data_engine_install_failed)
         }
     }
 

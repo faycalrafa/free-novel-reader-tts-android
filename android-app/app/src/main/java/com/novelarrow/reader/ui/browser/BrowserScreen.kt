@@ -33,8 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.novelarrow.reader.R
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.ui.browser.components.CenteredDownloadProgressCard
@@ -335,7 +337,7 @@ private fun ShownInCar(onShowHere: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("This page is open on the car screen", style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onShowHere, shape = MaterialTheme.shapes.small) { Text("Show here") }
+        Text(stringResource(R.string.browser_car_open), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = onShowHere, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.browser_car_show)) }
     }
 }

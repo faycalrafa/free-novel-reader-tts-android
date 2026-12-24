@@ -55,17 +55,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.DownloadHistoryEntry
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.util.AppLogger
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -98,7 +100,7 @@ fun DownloadsHistoryScreen(
         }
     }
 
-    val timeFormat = remember { SimpleDateFormat("MMM d, yyyy • HH:mm", Locale.getDefault()) }
+    val timeFormat = rememberTimeFormat("yyyyMMMdHm")
 
     BackHandler {
         if (isSearchActive) {
@@ -117,13 +119,13 @@ fun DownloadsHistoryScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search downloads...") },
+                            placeholder = { Text(stringResource(R.string.browser_downloads_search_hint)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
                                     IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear_search))
                                     }
                                 }
                             }
@@ -138,7 +140,7 @@ fun DownloadsHistoryScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                "Downloads (${downloads.size})",
+                                stringResource(R.string.browser_downloads_title, downloads.size),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
@@ -153,19 +155,19 @@ fun DownloadsHistoryScreen(
                             onNavigateBack()
                         }
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     if (!isSearchActive) {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search downloads")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.browser_downloads_search))
                         }
                         if (downloads.isNotEmpty()) {
                             IconButton(onClick = { showConfirmClearDialog = true }) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Clear all downloads history",
+                                    contentDescription = stringResource(R.string.browser_downloads_clear),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
@@ -175,7 +177,7 @@ fun DownloadsHistoryScreen(
                             isSearchActive = false
                             searchQuery = ""
                         }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close search")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.browser_close_search))
                         }
                     }
                 },
@@ -208,13 +210,13 @@ fun DownloadsHistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = if (searchQuery.isNotBlank()) "No downloads matching '$searchQuery'" else "No downloads yet",
+                            text = if (searchQuery.isNotBlank()) stringResource(R.string.browser_downloads_no_match, searchQuery) else stringResource(R.string.browser_downloads_empty),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Batch web novel chapters and saved files will appear here.",
+                            text = stringResource(R.string.browser_downloads_empty_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
                         )
@@ -243,8 +245,8 @@ fun DownloadsHistoryScreen(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { showConfirmClearDialog = false },
-            title = { Text("Clear Downloads History?") },
-            text = { Text("This will clear your download history list. Downloaded files on disk will not be deleted.") },
+            title = { Text(stringResource(R.string.browser_downloads_clear_question)) },
+            text = { Text(stringResource(R.string.browser_downloads_clear_note)) },
             confirmButton = {
                 Button(
                     shape = MaterialTheme.shapes.small,
@@ -254,12 +256,12 @@ fun DownloadsHistoryScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Clear All")
+                    Text(stringResource(R.string.browser_clear_all))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmClearDialog = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -313,13 +315,17 @@ private fun DownloadHistoryCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = entry.fileName,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (entry.novelTitle != null && entry.novelTitle.isNotBlank()) {
                     Text(
-                        text = "Novel: ${entry.novelTitle}" + if (entry.chapterNumber != null) " • Ch. ${entry.chapterNumber}" else "",
+                        text = if (entry.chapterNumber != null) {
+                            stringResource(R.string.browser_downloads_novel_chapter, entry.novelTitle, entry.chapterNumber)
+                        } else {
+                            stringResource(R.string.browser_downloads_novel, entry.novelTitle)
+                        },
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.primary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -347,7 +353,7 @@ private fun DownloadHistoryCard(
             IconButton(onClick = onOpen) {
                 Icon(
                     Icons.AutoMirrored.Filled.OpenInNew,
-                    contentDescription = "Open file",
+                    contentDescription = stringResource(R.string.browser_downloads_open),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -356,7 +362,7 @@ private fun DownloadHistoryCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = "Remove entry",
+                    contentDescription = stringResource(R.string.browser_remove_entry),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -365,19 +371,20 @@ private fun DownloadHistoryCard(
     }
 }
 
+@Composable
 private fun formatBytes(bytes: Long): String {
-    if (bytes <= 0) return "0 KB"
+    if (bytes <= 0) return stringResource(R.string.browser_size_kb, "0")
     val kb = bytes / 1024.0
-    if (kb < 1024) return String.format(Locale.getDefault(), "%.1f KB", kb)
+    if (kb < 1024) return stringResource(R.string.browser_size_kb, String.format(Locale.US, "%.1f", kb))
     val mb = kb / 1024.0
-    return String.format(Locale.getDefault(), "%.1f MB", mb)
+    return stringResource(R.string.browser_size_mb, String.format(Locale.US, "%.1f", mb))
 }
 
 private fun openDownloadedFile(context: Context, entry: DownloadHistoryEntry) {
     try {
         val file = File(entry.filePath)
         if (!file.exists()) {
-            Toast.makeText(context, "File no longer exists at: ${entry.filePath}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.browser_downloads_missing, entry.filePath), Toast.LENGTH_SHORT).show()
             return
         }
         val uri: Uri = try {
@@ -390,9 +397,9 @@ private fun openDownloadedFile(context: Context, entry: DownloadHistoryEntry) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(Intent.createChooser(intent, "Open with..."))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.browser_downloads_open_with)))
     } catch (e: Exception) {
         AppLogger.e(TAG, "Failed opening downloaded file: ${e.message}", e)
-        Toast.makeText(context, "No app available to open this file", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.browser_downloads_no_app), Toast.LENGTH_SHORT).show()
     }
 }

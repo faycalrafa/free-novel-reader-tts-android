@@ -4,6 +4,7 @@ import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.util.AppLogger
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 
 internal object NovelDeduplicator {
@@ -83,6 +84,7 @@ internal object NovelDeduplicator {
         }.sortedBy { it.orderIndex }.mapIndexed { idx, ch -> ch.copy(orderIndex = idx) }
     }
 
+    /** Letters outside ASCII become "_", so a hash keeps names apart that differ only in those. */
     fun generateCanonicalChapterId(novelId: String, fileUriOrName: String): String {
         val rawName = try {
             File(fileUriOrName.removePrefix("file://")).name
@@ -90,8 +92,12 @@ internal object NovelDeduplicator {
             AppLogger.w(TAG, "Error getting name for $fileUriOrName: ${e.message}", e)
             fileUriOrName
         }
-        val cleanName = rawName.substringBeforeLast('.').lowercase(Locale.ROOT).replace("[^a-zA-Z0-9._-]".toRegex(), "_")
-        return "${novelId}_$cleanName"
+        val baseName = rawName.substringBeforeLast('.').lowercase(Locale.ROOT)
+        val cleanName = baseName.replace("[^a-zA-Z0-9._-]".toRegex(), "_")
+        if (baseName.codePoints().noneMatch { it > 127 && Character.isLetterOrDigit(it) }) return "${novelId}_$cleanName"
+        val hash = MessageDigest.getInstance("SHA-256").digest(baseName.toByteArray(Charsets.UTF_8))
+            .take(4).joinToString("") { "%02x".format(Locale.ROOT, it) }
+        return "${novelId}_${cleanName}_$hash"
     }
 
     fun reconcileAndSortChapters(

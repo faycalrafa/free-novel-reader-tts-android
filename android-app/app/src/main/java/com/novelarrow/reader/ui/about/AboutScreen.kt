@@ -32,13 +32,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.R
 import java.io.File
 
@@ -75,13 +75,13 @@ fun AboutScreen(
                     IconButton(onClick = onOpenDrawer) {
                         Icon(
                             Icons.Default.Menu,
-                            contentDescription = "Library Menu",
+                            contentDescription = stringResource(R.string.common_library_menu),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "About BookReader",
+                        text = stringResource(R.string.reader_about),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -114,7 +114,7 @@ fun AboutScreen(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_app_icon_round),
-                            contentDescription = "BookReader Icon",
+                            contentDescription = stringResource(R.string.about_icon),
                             modifier = Modifier.size(80.dp)
                         )
 
@@ -133,7 +133,7 @@ fun AboutScreen(
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
-                                text = "Version $installedVersionName",
+                                text = stringResource(R.string.about_version, installedVersionName),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -145,11 +145,10 @@ fun AboutScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "An offline novel reader and audio player featuring native text-to-speech, interactive web reading, customizable parsing filters, background playback, and quick toolbar controls.",
+                            text = stringResource(R.string.about_intro),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 20.sp
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -173,14 +172,14 @@ fun AboutScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Version History & Changes",
+                                text = stringResource(R.string.about_history),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Explore the complete chronological changelog from the latest v3.5.4 release down to v1.0.0.",
+                            text = stringResource(R.string.about_history_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -196,7 +195,7 @@ fun AboutScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("View Full Changelog")
+                            Text(stringResource(R.string.about_history_open))
                         }
                     }
                 }
@@ -241,14 +240,14 @@ fun AboutScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Developer & Diagnostic Logs",
+                                text = stringResource(R.string.about_logs),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Inspect real-time system and application logs from the last 60 minutes, export diagnostics, or view error stack traces.",
+                            text = stringResource(R.string.about_logs_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -264,7 +263,7 @@ fun AboutScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("View Running Logs (Last 60m)")
+                            Text(stringResource(R.string.about_logs_open))
                         }
                     }
                 }
@@ -283,7 +282,7 @@ fun AboutScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Replay Setup & Permission Guide")
+                    Text(stringResource(R.string.about_guide_replay))
                 }
             }
 

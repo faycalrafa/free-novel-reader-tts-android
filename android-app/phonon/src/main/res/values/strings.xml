@@ -1,4 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Phonon Voices</string>
+    <string name="app_name" translatable="false">Phonon Voices</string>
+    <string name="book_reader" translatable="false">BookReader</string>
+
+    <string name="tab_voices">Voices</string>
+    <string name="tab_studio">Studio</string>
+    <string name="tab_languages">Languages</string>
+    <string name="tab_about">About</string>
+
+    <string name="preparing_voices">Preparing the voices. This happens once after installing.</string>
+    <string name="voices_load_failed">The voices could not be loaded.</string>
+    <string name="not_enough_storage">Not enough free storage.</string>
+    <string name="try_again">Try again</string>
+    <string name="guide_title">Use it in BookReader</string>
+    <string name="guide_text">Open Voice Engine in BookReader, tap Switch Engine and choose Phonon Voices.</string>
+    <string name="got_it">Got it</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+
+    <string name="characters">Characters</string>
+    <string name="search_voices">Search voices</string>
+    <string name="clear_search">Clear search</string>
+    <string name="default_voice_hint">The marked voice is used when an app does not ask for a particular one.</string>
+    <string name="no_voice_found">No voice found.</string>
+    <string name="stop_sample">Stop sample</string>
+    <string name="play_sample">Play sample of %1$s</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_male">Male</string>
+
+    <string name="included">Included</string>
+    <string name="included_languages">English, French, German, Spanish, Portuguese</string>
+    <string name="offline_note">Voices work offline once downloaded.</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">Its voices are deleted from this phone. You can download them again.</string>
+    <string name="remove">Remove</string>
+    <plurals name="voice_count">
+        <item quantity="one">%1$d voice</item>
+        <item quantity="other">%1$d voices</item>
+    </plurals>
+    <string name="pack_details">%1$s · %2$s</string>
+    <string name="megabytes">%1$d MB</string>
+    <string name="percent">%1$d%%</string>
+    <string name="download">Download</string>
+    <string name="cancel_download">Cancel download of %1$s</string>
+
+    <string name="pack_download_failed">The download failed. Check your connection and try again.</string>
+    <string name="pack_remove_failed">Could not remove this language. Please try again.</string>
+    <string name="pack_save_failed">Could not save the language. Please try again.</string>
+    <string name="pack_folder_unavailable">The language folder is unavailable.</string>
+    <string name="pack_damaged">The download is damaged. Please try again.</string>
+    <string name="pack_insecure">The download address is not secure.</string>
+    <string name="pack_server_error">The server answered %1$d.</string>
+    <string name="pack_redirects">The download was redirected too many times.</string>
+
+    <string name="language">Language</string>
+    <string name="language_system">Phone\'s language</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_arabic" translatable="false">العربية</string>
+    <string name="version">Version %1$s</string>
+    <string name="privacy">Speech is made on this phone. No text or audio leaves it.</string>
+    <string name="credits">Credits</string>
+    <string name="credit_models">Phonon models and voices by Gradium (models CC BY-NC 4.0, voices Apache 2.0).</string>
+    <string name="credit_runtime">Runtime xn-ptts (MIT or Apache 2.0).</string>
+    <string name="credit_android">Phonon for Android by Andre Louis (MIT): language packs and model packaging.</string>
+    <string name="credit_libraries">Media3 and JNA (Apache 2.0). MP3 encoder jump3r, a Java port of LAME (LGPL 2.1).</string>
+    <string name="credit_font">Noto Kufi Arabic font by the Noto Project (SIL OFL 1.1).</string>
+    <string name="licences">Licences</string>
+    <string name="licence_error">This licence could not be opened.</string>
+    <string name="speech_settings">Android speech settings</string>
+
+    <string name="reader_missing_title">BookReader is not installed</string>
+    <string name="reader_missing_text">BookReader is a free app that reads novels and books aloud, and it can use these voices.</string>
+    <string name="reader_size">Download size: %1$s</string>
+    <string name="install">Install</string>
+    <string name="not_now">Not now</string>
+    <string name="reader_downloading">Downloading BookReader</string>
+    <string name="reader_ready">BookReader is downloaded and ready to install.</string>
+    <string name="reader_unavailable">BookReader is not available right now. Check your connection and try again.</string>
+    <string name="reader_download_failed">The download failed. Check your connection and try again.</string>
+    <string name="reader_damaged">The download is damaged. Please try again.</string>
+    <string name="reader_untrusted">The downloaded file is not a genuine BookReader, so it was deleted.</string>
+    <string name="reader_install_failed">The installer could not be opened. Please try again.</string>
+
+    <string name="studio_hint">Type or paste a text</string>
+    <string name="studio_paste">Paste</string>
+    <string name="studio_clear">Clear</string>
+    <string name="studio_voice">Voice</string>
+    <string name="studio_speed">Speed %1$s×</string>
+    <string name="studio_reset_speed">Reset to 1×</string>
+    <string name="studio_listen">Listen</string>
+    <string name="studio_stop">Stop</string>
+    <string name="studio_save">Save to Downloads</string>
+    <string name="studio_share">Share</string>
+    <string name="studio_working">Making the audio file…</string>
+    <string name="studio_ready">Ready: %1$s · %2$s</string>
+    <string name="studio_saved">Saved to Download/Phonon Voices as %1$s</string>
+    <string name="studio_failed">The audio could not be made. Please try again.</string>
+    <string name="studio_save_failed">The audio could not be saved.</string>
+    <string name="studio_share_failed">No app could share the audio.</string>
+    <string name="studio_need_permission">Allow storage access to save to Downloads.</string>
+    <string name="studio_arabic_note">This text is in Arabic. It needs the Arabic voice.</string>
+    <string name="studio_get_arabic">Get the Arabic voice</string>
+    <plurals name="studio_characters">
+        <item quantity="one">%1$d character</item>
+        <item quantity="other">%1$d characters</item>
+    </plurals>
 </resources>

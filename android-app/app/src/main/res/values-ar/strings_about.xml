@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_icon">أيقونة BookReader</string>
+    <string name="about_version">الإصدار \u2066%1$s\u2069</string>
+    <string name="about_intro">قارئ روايات ومشغّل صوت يعمل دون اتصال، مع قراءة صوتية، وقراءة تفاعلية من الويب، وعوامل تصفية قابلة للضبط، وتشغيل في الخلفية، وشريط أدوات سريع.</string>
+    <string name="about_history">سجل الإصدارات والتغييرات</string>
+    <string name="about_history_note">كل التغييرات، من أحدث إصدار حتى \u2066v1.0.0\u2069.</string>
+    <string name="about_history_open">عرض السجل الكامل</string>
+    <string name="about_history_order">الإصدارات (من الأحدث إلى الأقدم)</string>
+    <string name="about_history_order_note">كل التحسينات والميزات الجديدة والإصلاحات منذ \u2066v1.0.0\u2069.</string>
+    <string name="about_history_latest">الأحدث</string>
+    <string name="about_language">لغة التطبيق</string>
+    <string name="about_language_current">العربية</string>
+    <string name="about_language_note">يمكنك تغيير اللغة من الإعدادات.</string>
+    <string name="about_updates">تحديثات التطبيق</string>
+    <string name="about_updates_installed">الإصدار المثبّت: \u2066v%1$s\u2069 • المصدر: \u2066%2$s\u2069</string>
+    <string name="about_updates_checking">يجري البحث…</string>
+    <string name="about_updates_check">البحث عن تحديثات</string>
+    <string name="about_updates_install">تثبيت ملف APK</string>
+    <string name="about_updates_save">حفظ \u2066update-latest.apk\u2069 في…</string>
+    <string name="about_logs">سجلات المطوّر والتشخيص</string>
+    <string name="about_logs_note">اطّلع على سجلات النظام والتطبيق لآخر 60 دقيقة، أو صدّرها، أو اعرض تفاصيل الأخطاء.</string>
+    <string name="about_logs_open">عرض السجلات (آخر 60 دقيقة)</string>
+    <string name="about_guide_replay">عرض دليل الإعداد والأذونات من جديد</string>
+    <string name="about_author">المطوّر: \u2068Faycal Rafa\u2069</string>
+    <string name="about_guide_failed">تعذّر فتح الدليل.</string>
+    <string name="logs_summary">60 دقيقة • الأخطاء 48 ساعة • \u2066%1$d/%2$d\u2069</string>
+    <string name="logs_dump">التقاط سجل النظام</string>
+    <string name="logs_copy_all">نسخ كل السجلات</string>
+    <string name="logs_copied_all">نُسخت كل السجلات</string>
+    <string name="logs_share">مشاركة السجلات</string>
+    <string name="logs_clear">مسح السجلات</string>
+    <string name="logs_cleared">مُسحت السجلات</string>
+    <string name="logs_search_hint">ابحث بالوسم أو الرسالة أو الخطأ…</string>
+    <string name="logs_filter_all">الكل (%1$d)</string>
+    <string name="logs_filter_errors">الأخطاء (%1$d)</string>
+    <string name="logs_filter_warnings">التحذيرات (%1$d)</string>
+    <string name="logs_filter_info">المعلومات (%1$d)</string>
+    <string name="logs_filter_debug">التصحيح (%1$d)</string>
+    <string name="logs_empty">لا توجد سجلات (آخر 60 دقيقة، والأخطاء لآخر 48 ساعة)</string>
+    <string name="logs_no_match">لا توجد سجلات مطابقة</string>
+    <string name="logs_empty_note">تُحفظ السجلات ساعة واحدة والأخطاء 48 ساعة. اضغط زر التحديث لالتقاط سجل النظام.</string>
+    <string name="logs_copy">نسخ السجل</string>
+    <string name="logs_copied">نُسخ السجل</string>
+    <string name="logs_trace_show">عرض تفاصيل الخطأ</string>
+    <string name="logs_trace_hide">إخفاء تفاصيل الخطأ</string>
+    <plurals name="logs_captured">
+        <item quantity="zero">لم يُلتقط أي سطر من سجل النظام</item>
+        <item quantity="one">التُقط سطر واحد من سجل النظام</item>
+        <item quantity="two">التُقط سطران من سجل النظام</item>
+        <item quantity="few">التُقطت %1$d أسطر من سجل النظام</item>
+        <item quantity="many">التُقط %1$d سطرًا من سجل النظام</item>
+        <item quantity="other">التُقط %1$d سطر من سجل النظام</item>
+    </plurals>
+</resources>

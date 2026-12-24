@@ -46,14 +46,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserHistoryEntry
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
-import java.text.SimpleDateFormat
+import com.novelarrow.reader.theme.ltr
 import java.util.Date
 import java.util.Locale
 
@@ -91,7 +94,7 @@ fun BrowserHistoryScreen(
         }
     }
 
-    val timeFormat = remember { SimpleDateFormat("MMM d, yyyy • HH:mm", Locale.getDefault()) }
+    val timeFormat = rememberTimeFormat("yyyyMMMdHm")
 
     BackHandler {
         if (isSearchActive) {
@@ -110,14 +113,14 @@ fun BrowserHistoryScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search history...", fontSize = 14.sp) },
+                            placeholder = { Text(stringResource(R.string.browser_history_search_hint), fontSize = 14.sp) },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                             shape = MaterialTheme.shapes.large,
                             trailingIcon = {
                                 if (searchQuery.isNotBlank()) {
                                     IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Clear, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear_search), modifier = Modifier.size(18.dp))
                                     }
                                 }
                             },
@@ -135,7 +138,7 @@ fun BrowserHistoryScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Browsing History",
+                                text = stringResource(R.string.reader_browsing_history),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                             if (history.isNotEmpty()) {
@@ -171,14 +174,14 @@ fun BrowserHistoryScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.common_back)
                         )
                     }
                 },
                 actions = {
                     if (!isSearchActive) {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search history")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.browser_history_search))
                         }
                     } else {
                         IconButton(
@@ -187,7 +190,7 @@ fun BrowserHistoryScreen(
                                 searchQuery = ""
                             }
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close search")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.browser_close_search))
                         }
                     }
 
@@ -195,7 +198,7 @@ fun BrowserHistoryScreen(
                         IconButton(onClick = { showConfirmClearDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Clear All History",
+                                contentDescription = stringResource(R.string.browser_history_clear),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -228,7 +231,7 @@ fun BrowserHistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = if (searchQuery.isBlank()) "No browsing history yet" else "No matching history found",
+                            text = if (searchQuery.isBlank()) stringResource(R.string.browser_history_empty) else stringResource(R.string.browser_history_no_match),
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -262,14 +265,14 @@ fun BrowserHistoryScreen(
                                 ) {
                                     Text(
                                         text = entry.title.ifBlank { entry.url },
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = entry.url,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp).ltr(),
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -292,7 +295,7 @@ fun BrowserHistoryScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                            contentDescription = "Open in New Tab",
+                                            contentDescription = stringResource(R.string.browser_history_open),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(19.dp)
                                         )
@@ -305,7 +308,7 @@ fun BrowserHistoryScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Remove entry",
+                                            contentDescription = stringResource(R.string.browser_remove_entry),
                                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -331,8 +334,8 @@ fun BrowserHistoryScreen(
                     modifier = Modifier.size(28.dp)
                 )
             },
-            title = { Text("Clear All History?") },
-            text = { Text("This will permanently remove all saved browsing history. This action cannot be undone.") },
+            title = { Text(stringResource(R.string.browser_history_clear_question)) },
+            text = { Text(stringResource(R.string.browser_history_clear_note)) },
             confirmButton = {
                 Button(
                     shape = MaterialTheme.shapes.small,
@@ -342,12 +345,12 @@ fun BrowserHistoryScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Clear All")
+                    Text(stringResource(R.string.browser_clear_all))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmClearDialog = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

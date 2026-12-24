@@ -1,6 +1,7 @@
 package com.novelarrow.reader.playback
 
 import android.speech.tts.Voice
+import com.novelarrow.reader.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -136,18 +137,18 @@ class VoiceGroupingTest {
 
     @Test
     fun testFormatQualityAndLatencyHelpers() {
-        assertEquals("Very High", VoiceGroupingHelper.formatQuality(Voice.QUALITY_VERY_HIGH))
-        assertEquals("High", VoiceGroupingHelper.formatQuality(Voice.QUALITY_HIGH))
-        assertEquals("Standard", VoiceGroupingHelper.formatQuality(Voice.QUALITY_NORMAL))
-        assertEquals("Low", VoiceGroupingHelper.formatQuality(Voice.QUALITY_LOW))
-        assertEquals("Very Low", VoiceGroupingHelper.formatQuality(Voice.QUALITY_VERY_LOW))
-        assertEquals("Standard", VoiceGroupingHelper.formatQuality(-999))
+        assertEquals(R.string.playback_quality_very_high, VoiceGroupingHelper.qualityRes(Voice.QUALITY_VERY_HIGH))
+        assertEquals(R.string.playback_quality_high, VoiceGroupingHelper.qualityRes(Voice.QUALITY_HIGH))
+        assertEquals(R.string.playback_quality_standard, VoiceGroupingHelper.qualityRes(Voice.QUALITY_NORMAL))
+        assertEquals(R.string.playback_quality_low, VoiceGroupingHelper.qualityRes(Voice.QUALITY_LOW))
+        assertEquals(R.string.playback_quality_very_low, VoiceGroupingHelper.qualityRes(Voice.QUALITY_VERY_LOW))
+        assertEquals(R.string.playback_quality_standard, VoiceGroupingHelper.qualityRes(-999))
 
-        assertEquals("Ultra Low Latency", VoiceGroupingHelper.formatLatency(Voice.LATENCY_VERY_LOW))
-        assertEquals("Low Latency", VoiceGroupingHelper.formatLatency(Voice.LATENCY_LOW))
-        assertEquals("Normal Latency", VoiceGroupingHelper.formatLatency(Voice.LATENCY_NORMAL))
-        assertEquals("High Latency", VoiceGroupingHelper.formatLatency(Voice.LATENCY_HIGH))
-        assertEquals("Very High Latency", VoiceGroupingHelper.formatLatency(Voice.LATENCY_VERY_HIGH))
-        assertEquals("Normal Latency", VoiceGroupingHelper.formatLatency(999))
+        assertEquals(R.string.playback_latency_very_low, VoiceGroupingHelper.latencyRes(Voice.LATENCY_VERY_LOW))
+        assertEquals(R.string.playback_latency_low, VoiceGroupingHelper.latencyRes(Voice.LATENCY_LOW))
+        assertEquals(R.string.playback_latency_normal, VoiceGroupingHelper.latencyRes(Voice.LATENCY_NORMAL))
+        assertEquals(R.string.playback_latency_high, VoiceGroupingHelper.latencyRes(Voice.LATENCY_HIGH))
+        assertEquals(R.string.playback_latency_very_high, VoiceGroupingHelper.latencyRes(Voice.LATENCY_VERY_HIGH))
+        assertEquals(R.string.playback_latency_normal, VoiceGroupingHelper.latencyRes(999))
     }
 }

@@ -6,14 +6,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +50,7 @@ fun PronunciationRuleDialog(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = if (initialRule == null) "Add Pronunciation Rule" else "Edit Pronunciation Rule",
+                    text = if (initialRule == null) stringResource(R.string.settings_pronunciation_new) else stringResource(R.string.settings_pronunciation_edit),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
@@ -57,8 +60,8 @@ fun PronunciationRuleDialog(
                 OutlinedTextField(
                     value = fromText,
                     onValueChange = { fromText = it },
-                    label = { Text("Original text (From)") },
-                    placeholder = { Text("e.g. MC or cultivation term") },
+                    label = { Text(stringResource(R.string.settings_pronunciation_from)) },
+                    placeholder = { Text(stringResource(R.string.settings_pronunciation_from_example)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small
@@ -70,8 +73,8 @@ fun PronunciationRuleDialog(
                 OutlinedTextField(
                     value = toText,
                     onValueChange = { toText = it },
-                    label = { Text("Pronounce as (To)") },
-                    placeholder = { Text("e.g. Master") },
+                    label = { Text(stringResource(R.string.settings_pronunciation_to)) },
+                    placeholder = { Text(stringResource(R.string.settings_pronunciation_to_example)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small
@@ -86,9 +89,9 @@ fun PronunciationRuleDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Exact word boundary", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.settings_exact_boundary), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                         Text(
-                            if (exactMatch) "Only matches full, distinct words" else "Matches any substring inside words",
+                            if (exactMatch) stringResource(R.string.settings_pronunciation_exact_on) else stringResource(R.string.settings_pronunciation_exact_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -103,7 +106,7 @@ fun PronunciationRuleDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Scope Selector
-                Text("Scope", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                Text(stringResource(R.string.settings_pronunciation_scope), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                 Spacer(modifier = Modifier.height(6.dp))
 
                 ExposedDropdownMenuBox(
@@ -113,9 +116,9 @@ fun PronunciationRuleDialog(
                 ) {
                     OutlinedTextField(
                         value = when (scopeType) {
-                            PronunciationScopeType.GLOBAL -> "Global (All novels & web pages)"
-                            PronunciationScopeType.FOLDER -> "Folder (Specific novel folder)"
-                            PronunciationScopeType.URL_PATTERN -> "URL Pattern (Domain or web novel URL)"
+                            PronunciationScopeType.GLOBAL -> stringResource(R.string.settings_pronunciation_global)
+                            PronunciationScopeType.FOLDER -> stringResource(R.string.settings_pronunciation_folder)
+                            PronunciationScopeType.URL_PATTERN -> stringResource(R.string.settings_pronunciation_url)
                         },
                         onValueChange = {},
                         readOnly = true,
@@ -133,21 +136,21 @@ fun PronunciationRuleDialog(
                         onDismissRequest = { scopeDropdownExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Global (Applies unconditionally)") },
+                            text = { Text(stringResource(R.string.settings_pronunciation_global_option)) },
                             onClick = {
                                 scopeType = PronunciationScopeType.GLOBAL
                                 scopeDropdownExpanded = false
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Folder (Match folder path)") },
+                            text = { Text(stringResource(R.string.settings_pronunciation_folder_option)) },
                             onClick = {
                                 scopeType = PronunciationScopeType.FOLDER
                                 scopeDropdownExpanded = false
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("URL Pattern (Match novel web URL)") },
+                            text = { Text(stringResource(R.string.settings_pronunciation_url_option)) },
                             onClick = {
                                 scopeType = PronunciationScopeType.URL_PATTERN
                                 scopeDropdownExpanded = false
@@ -164,15 +167,20 @@ fun PronunciationRuleDialog(
                         onValueChange = { scopePattern = it },
                         label = {
                             Text(
-                                if (scopeType == PronunciationScopeType.FOLDER) "Folder Name or Path Pattern"
-                                else "URL or Domain Pattern"
+                                if (scopeType == PronunciationScopeType.FOLDER) stringResource(R.string.settings_pronunciation_folder_pattern)
+                                else stringResource(R.string.settings_pronunciation_url_pattern)
                             )
                         },
                         placeholder = {
                             Text(
-                                if (scopeType == PronunciationScopeType.FOLDER) "e.g. Cultivation or /Novels/*"
-                                else "e.g. *wuxiaworld.com* or /novel/"
+                                stringResource(
+                                    R.string.common_example,
+                                    if (scopeType == PronunciationScopeType.FOLDER) "/Novels/*" else "*wuxiaworld.com*"
+                                )
                             )
+                        },
+                        textStyle = LocalTextStyle.current.let {
+                            if (scopeType == PronunciationScopeType.URL_PATTERN) it.ltr() else it
                         },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -189,7 +197,7 @@ fun PronunciationRuleDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -211,7 +219,7 @@ fun PronunciationRuleDialog(
                         enabled = fromText.isNotBlank() && toText.isNotBlank(),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Save Rule")
+                        Text(stringResource(R.string.settings_pronunciation_save))
                     }
                 }
             }

@@ -36,9 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.export.FileFusionManager
 import com.novelarrow.reader.data.model.Chapter
@@ -63,10 +67,10 @@ fun NovelFolderShareDialog(
 
     val fusionType = remember(chapters) { FileFusionManager.detectFusionType(chapters) }
     val fusionLabel = when (fusionType) {
-        FileFusionManager.FusionType.HTML -> "Fuse into Single HTML (.html)"
-        FileFusionManager.FusionType.TXT -> "Fuse into Single Text (.txt)"
-        FileFusionManager.FusionType.MD -> "Fuse into Single Markdown (.md)"
-        FileFusionManager.FusionType.MIXED -> "Fuse into Single Document (.html)"
+        FileFusionManager.FusionType.HTML -> stringResource(R.string.dialogs_share_fuse_html)
+        FileFusionManager.FusionType.TXT -> stringResource(R.string.dialogs_share_fuse_text)
+        FileFusionManager.FusionType.MD -> stringResource(R.string.dialogs_share_fuse_markdown)
+        FileFusionManager.FusionType.MIXED -> stringResource(R.string.dialogs_share_fuse_mixed)
     }
 
     AlertDialog(
@@ -77,7 +81,7 @@ fun NovelFolderShareDialog(
                 Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (showAudifyRangePicker) "Audify to MP3: Chapter Range" else "Share Novel: ${novel.title}",
+                    text = if (showAudifyRangePicker) stringResource(R.string.dialogs_share_range_title) else stringResource(R.string.dialogs_share_novel_title, novel.title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -86,7 +90,7 @@ fun NovelFolderShareDialog(
             if (!showAudifyRangePicker) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Choose how you want to share this novel (${chapters.size} chapters):",
+                        text = pluralStringResource(R.plurals.dialogs_share_novel_question, chapters.size, chapters.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -109,7 +113,7 @@ fun NovelFolderShareDialog(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(text = fusionLabel, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Combines all chapters in order into one consolidated readable file", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.dialogs_share_fuse_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -131,8 +135,8 @@ fun NovelFolderShareDialog(
                             Icon(Icons.Default.FolderZip, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(text = "Zip Folder & Send (.zip)", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Compresses all chapter files into a standard archive", style = MaterialTheme.typography.bodySmall)
+                                Text(text = stringResource(R.string.dialogs_share_zip), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_share_zip_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -151,8 +155,8 @@ fun NovelFolderShareDialog(
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(text = "Audify into MP3 & Send", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Synthesizes chapters to audio with custom range & speed", style = MaterialTheme.typography.bodySmall)
+                                Text(text = stringResource(R.string.dialogs_share_novel_audio), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_share_novel_audio_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -160,7 +164,7 @@ fun NovelFolderShareDialog(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Pick the chapter range to convert (${endChap - startChap + 1} chapters):",
+                        text = pluralStringResource(R.plurals.dialogs_share_range, endChap - startChap + 1, endChap - startChap + 1),
                         style = MaterialTheme.typography.bodySmall
                     )
 
@@ -169,7 +173,7 @@ fun NovelFolderShareDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("From Ch. ${startChap + 1}", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.dialogs_share_from, startChap + 1), style = MaterialTheme.typography.labelSmall)
                             Slider(
                                 value = startChap.toFloat(),
                                 onValueChange = { startChap = it.toInt().coerceAtMost(endChap) },
@@ -177,7 +181,7 @@ fun NovelFolderShareDialog(
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("To Ch. ${endChap + 1}", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.dialogs_share_to, endChap + 1), style = MaterialTheme.typography.labelSmall)
                             Slider(
                                 value = endChap.toFloat(),
                                 onValueChange = { endChap = it.toInt().coerceAtLeast(startChap) },
@@ -188,7 +192,7 @@ fun NovelFolderShareDialog(
 
                     HorizontalDivider()
 
-                    Text("Reading Speed: ${String.format("%.2f", speechRate)}x", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.dialogs_speed_reading, speedText(speechRate)), style = MaterialTheme.typography.labelSmall)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -197,24 +201,24 @@ fun NovelFolderShareDialog(
                             FilterChip(
                                 selected = kotlin.math.abs(speechRate - r) < 0.05f,
                                 onClick = { speechRate = r },
-                                label = { Text("${r}x", fontSize = 11.sp) }
+                                label = { Text(stringResource(R.string.common_speed, "$r"), fontSize = 11.sp) }
                             )
                         }
                     }
 
                     HorizontalDivider()
 
-                    Text("Partition Format", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.dialogs_share_format), style = MaterialTheme.typography.labelSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(
                             selected = splitMode == AudioExportEngine.SplitMode.BY_CHAPTER,
                             onClick = { splitMode = AudioExportEngine.SplitMode.BY_CHAPTER },
-                            label = { Text("By Chapter", fontSize = 11.sp) }
+                            label = { Text(stringResource(R.string.dialogs_share_by_chapter), fontSize = 11.sp) }
                         )
                         FilterChip(
                             selected = splitMode == AudioExportEngine.SplitMode.SINGLE_FILE,
                             onClick = { splitMode = AudioExportEngine.SplitMode.SINGLE_FILE },
-                            label = { Text("Single MP3", fontSize = 11.sp) }
+                            label = { Text(stringResource(R.string.dialogs_share_single), fontSize = 11.sp) }
                         )
                     }
                 }
@@ -229,18 +233,18 @@ fun NovelFolderShareDialog(
                         onAudifyAndShare(startChap, endChap, speechRate, splitMode)
                     }
                 ) {
-                    Text("Start Audifying")
+                    Text(stringResource(R.string.dialogs_share_start))
                 }
             }
         },
         dismissButton = {
             if (showAudifyRangePicker) {
                 TextButton(onClick = { showAudifyRangePicker = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Back")
+                    Text(stringResource(R.string.common_back))
                 }
             } else {
                 TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         }
@@ -265,7 +269,7 @@ fun ChapterShareDialog(
                 Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Share Chapter",
+                    text = stringResource(R.string.reader_share_chapter),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -275,7 +279,7 @@ fun ChapterShareDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = chapter.title,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content)
                     )
 
                     Surface(
@@ -295,8 +299,8 @@ fun ChapterShareDialog(
                             Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Share File Directly", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Sends the chapter file in its original format", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.dialogs_share_file), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_share_file_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -315,15 +319,15 @@ fun ChapterShareDialog(
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Audify to MP3 & Send", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Converts this chapter into an audio MP3 file before sending", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.dialogs_share_chapter_audio), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_share_chapter_audio_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Select Reading Speed: ${String.format("%.2f", speechRate)}x", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.dialogs_speed_select, speedText(speechRate)), style = MaterialTheme.typography.bodySmall)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -332,7 +336,7 @@ fun ChapterShareDialog(
                             FilterChip(
                                 selected = kotlin.math.abs(speechRate - r) < 0.05f,
                                 onClick = { speechRate = r },
-                                label = { Text("${r}x") }
+                                label = { Text(stringResource(R.string.common_speed, "$r")) }
                             )
                         }
                     }
@@ -354,18 +358,18 @@ fun ChapterShareDialog(
                         onAudifyAndShare(speechRate)
                     }
                 ) {
-                    Text("Audify to MP3")
+                    Text(stringResource(R.string.dialogs_audify))
                 }
             }
         },
         dismissButton = {
             if (showSpeedPicker) {
                 TextButton(onClick = { showSpeedPicker = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Back")
+                    Text(stringResource(R.string.common_back))
                 }
             } else {
                 TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         }

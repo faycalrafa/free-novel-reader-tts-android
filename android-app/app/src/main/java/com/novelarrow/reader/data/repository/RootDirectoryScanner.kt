@@ -4,12 +4,14 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.util.FileSchemeUtils
 import com.novelarrow.reader.data.util.NaturalOrderComparator
 import com.novelarrow.reader.data.util.ProgressDebouncer
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -48,7 +50,7 @@ internal class RootDirectoryScanner(
         var rootName = "Imported Folder"
         val debouncer = ProgressDebouncer(intervalMs = 80L, onProgress = onProgress)
 
-        debouncer.report(0, 0, "Inspecting folder...")
+        debouncer.report(0, 0, AppText.get(R.string.data_scan_inspecting))
 
         val currentNovels = LibraryStateManager.dbMutex.withLock {
             LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly().also {
@@ -67,6 +69,7 @@ internal class RootDirectoryScanner(
 
         val isDirectLocal = FileSchemeUtils.isLocalFilePath(treeUriStr)
         val rootDir = if (isDirectLocal) FileSchemeUtils.toLocalFile(treeUriStr) else null
+        val novelReaderRoots = TwinNovelMerger.novelReaderRoots(context, rootDir)
 
         if (isDirectLocal) {
             if (rootDir != null && rootDir.exists() && rootDir.isDirectory) {
@@ -80,6 +83,10 @@ internal class RootDirectoryScanner(
                         val existingSubNovel = currentNovels.firstOrNull {
                             it.subfolderPath == child.absolutePath ||
                                 (it.rootTreeUri == treeUriStr && it.title == child.name)
+                        }
+                        if (existingSubNovel == null && ownerOf(child, currentNovels, novelReaderRoots) != null) {
+                            skippedCount++
+                            continue
                         }
                         if (!forceFullRescan &&
                             existingSubNovel != null &&
@@ -392,12 +399,21 @@ internal class RootDirectoryScanner(
             return@withContext Pair(currentNovels, 0)
         }
 
-        debouncer.report(totalFilesCount, totalFilesCount, "Saving library database...")
+        debouncer.report(totalFilesCount, totalFilesCount, AppText.get(R.string.data_scan_saving))
 
         val (mergedNovels, activeId) = LibraryStateManager.dbMutex.withLock {
             val latestNovels = (LibraryStateManager.novelsCache ?: roomDelegate.loadNovelsOnly()).toMutableList()
+            var firstId = newNovels.first().id
             for (scanned in newNovels) {
                 val freshNovel = latestNovels.firstOrNull { it.id == scanned.id }
+                // The scan of downloaded novels may have stored it in the meantime.
+                val owner = if (freshNovel != null || scanned.isLooseRootFiles) null else {
+                    scanned.subfolderPath?.let { ownerOf(File(it), latestNovels, novelReaderRoots) }
+                }
+                if (owner != null) {
+                    if (firstId == scanned.id) firstId = owner.id
+                    continue
+                }
                 val (novel, chaps) = ScanCommitMerger.merge(
                     scanned = scanned,
                     scannedChapters = chaptersMap[scanned.id] ?: emptyList(),
@@ -420,7 +436,7 @@ internal class RootDirectoryScanner(
             } else {
                 roomDelegate.loadLastActiveNovelId()
             }
-            val newLastActive = if (activateFirst || storedActive == null) newNovels.first().id else storedActive
+            val newLastActive = if (activateFirst || storedActive == null) firstId else storedActive
             if (newLastActive != storedActive) {
                 roomDelegate.saveLastActiveNovelId(newLastActive)
             }
@@ -441,6 +457,13 @@ internal class RootDirectoryScanner(
 
         AppLogger.i(TAG, "Root scan delta: ${newNovels.size} changed, $skippedCount unchanged for $treeUriStr")
         Pair(mergedNovels, newNovels.size)
+    }
+
+    private suspend fun ownerOf(dir: File, novels: List<Novel>, novelReaderRoots: List<String>?): Novel? {
+        if (novelReaderRoots == null) return null
+        return TwinNovelMerger.findOwner(novels, dir, novelReaderRoots) {
+            LibraryStateManager.chaptersCache[it] ?: roomDelegate.loadChaptersForNovel(it)
+        }
     }
 
     private fun computeFilesSignature(files: List<ScannedFileItem>, rootDir: File?): String {

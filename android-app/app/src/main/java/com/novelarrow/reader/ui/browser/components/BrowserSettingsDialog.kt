@@ -33,11 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.WebBrowserSettings
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
@@ -71,7 +74,7 @@ fun BrowserSettingsDialog(
             .dialogHairline(),
         title = {
             Text(
-                "Browser Settings",
+                stringResource(R.string.browser_settings),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         },
@@ -84,7 +87,7 @@ fun BrowserSettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "SELECTORS & EXTRACTION",
+                    text = stringResource(R.string.browser_settings_section_selectors),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -94,8 +97,8 @@ fun BrowserSettingsDialog(
                 // Content Container Selector Button
                 BrowserSettingsNavCard(
                     icon = Icons.Default.Code,
-                    title = "Content Container Selector",
-                    subtitle = if (settings.contentSelector.isBlank()) "Autodetect main article container" else settings.contentSelector,
+                    title = stringResource(R.string.browser_settings_content),
+                    subtitle = if (settings.contentSelector.isBlank()) stringResource(R.string.browser_settings_content_auto) else settings.contentSelector,
                     onClick = {
                         onDismiss()
                         onNavigateToContentSelector?.invoke()
@@ -105,8 +108,8 @@ fun BrowserSettingsDialog(
                 // Next Chapter Selector Button
                 BrowserSettingsNavCard(
                     icon = Icons.Default.SkipNext,
-                    title = "Next Chapter Selector",
-                    subtitle = if (settings.nextSelector.isBlank()) "Default multi-selector active" else settings.nextSelector,
+                    title = stringResource(R.string.browser_settings_next),
+                    subtitle = if (settings.nextSelector.isBlank()) stringResource(R.string.browser_settings_next_default) else settings.nextSelector,
                     onClick = {
                         onDismiss()
                         onNavigateToNextSelector?.invoke()
@@ -116,8 +119,10 @@ fun BrowserSettingsDialog(
                 // Ignored Elements (Filter) Button
                 BrowserSettingsNavCard(
                     icon = Icons.Default.FilterList,
-                    title = "Ignored Elements (Filter)",
-                    subtitle = if (settings.ignoredSelectors.isEmpty()) "Filter unwanted elements, ads, and navigation from speech" else "${settings.ignoredSelectors.size} elements filtered from TTS",
+                    title = stringResource(R.string.browser_settings_ignored),
+                    subtitle = if (settings.ignoredSelectors.isEmpty()) stringResource(R.string.browser_settings_ignored_none) else pluralStringResource(
+                        R.plurals.browser_settings_ignored_count, settings.ignoredSelectors.size, settings.ignoredSelectors.size
+                    ),
                     badge = if (settings.ignoredSelectors.isNotEmpty()) "${settings.ignoredSelectors.size}" else null,
                     onClick = {
                         onDismiss()
@@ -128,7 +133,7 @@ fun BrowserSettingsDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    text = "BATCH LOOP & DELAYS",
+                    text = stringResource(R.string.browser_settings_section_batch),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -136,7 +141,7 @@ fun BrowserSettingsDialog(
                 )
 
                 Text(
-                    text = "Auto-Loop Chapters Count: ${settings.loopCount}",
+                    text = stringResource(R.string.browser_settings_loop_count, settings.loopCount),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Row(
@@ -153,7 +158,7 @@ fun BrowserSettingsDialog(
                 }
 
                 Text(
-                    text = "Delay Between Chapters: ${settings.countdownDelayMs / 1000f}s",
+                    text = stringResource(R.string.browser_settings_delay, (settings.countdownDelayMs / 1000f).toString()),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Row(
@@ -164,7 +169,7 @@ fun BrowserSettingsDialog(
                         FilterChip(
                             selected = settings.countdownDelayMs == ms,
                             onClick = { onUpdateDelay(ms) },
-                            label = { Text("${ms / 1000f}s") }
+                            label = { Text(stringResource(R.string.browser_seconds, (ms / 1000f).toString())) }
                         )
                     }
                 }
@@ -172,7 +177,7 @@ fun BrowserSettingsDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    text = "READING AUTOMATION",
+                    text = stringResource(R.string.browser_settings_section_reading),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -186,8 +191,8 @@ fun BrowserSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-Scroll to Text", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Scrolls page to follow currently spoken sentence", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                        Text(stringResource(R.string.browser_settings_scroll), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.browser_settings_scroll_note), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                     Switch(
                         colors = appSwitchColors(),
@@ -203,8 +208,8 @@ fun BrowserSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-read when next chapter loads", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Wait for user input before reading new page when Off", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                        Text(stringResource(R.string.browser_settings_read_next), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.browser_settings_read_next_note), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                     Switch(
                         colors = appSwitchColors(),
@@ -220,8 +225,8 @@ fun BrowserSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-Start TTS on Page Load", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Immediately begins reading aloud after page finishes loading", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                        Text(stringResource(R.string.browser_settings_auto_start), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.browser_settings_auto_start_note), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                     Switch(
                         colors = appSwitchColors(),
@@ -238,11 +243,11 @@ fun BrowserSettingsDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Auto-next on scroll bottom",
+                            text = stringResource(R.string.browser_settings_next_scroll),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "Click next when scrolling to bottom of page",
+                            text = stringResource(R.string.browser_settings_next_scroll_note),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -262,11 +267,11 @@ fun BrowserSettingsDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Auto-next on finished reading",
+                            text = stringResource(R.string.browser_settings_next_finished),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "Auto-advance to next page when reading the last paragraph",
+                            text = stringResource(R.string.browser_settings_next_finished_note),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -286,11 +291,11 @@ fun BrowserSettingsDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Prevent redirects by default",
+                            text = stringResource(R.string.browser_settings_redirects),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "Block unexpected redirects and popups on newly opened tabs",
+                            text = stringResource(R.string.browser_settings_redirects_note),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -305,7 +310,7 @@ fun BrowserSettingsDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    text = "TOOLBAR & NAVIGATION",
+                    text = stringResource(R.string.browser_settings_section_toolbar),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -314,8 +319,8 @@ fun BrowserSettingsDialog(
 
                 BrowserSettingsNavCard(
                     icon = Icons.Default.DragHandle,
-                    title = "Reorder Toolbar Buttons",
-                    subtitle = "Drag to reorder right-to-left buttons and control overflow",
+                    title = stringResource(R.string.browser_settings_reorder),
+                    subtitle = stringResource(R.string.browser_settings_reorder_note),
                     onClick = {
                         onDismiss()
                         onNavigateToReorderButtons?.invoke()
@@ -325,12 +330,12 @@ fun BrowserSettingsDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Done")
+                Text(stringResource(R.string.common_done))
             }
         },
         dismissButton = {
             TextButton(onClick = onResetDefaults, shape = MaterialTheme.shapes.small) {
-                Text("Reset Defaults", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.common_reset_defaults), color = MaterialTheme.colorScheme.error)
             }
         }
     )

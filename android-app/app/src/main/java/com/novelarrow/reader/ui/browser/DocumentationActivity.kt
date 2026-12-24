@@ -24,9 +24,14 @@ import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.theme.appColorScheme
 import com.novelarrow.reader.theme.applyThemedSystemBars
-import io.noties.markwon.Markwon
+import com.novelarrow.reader.util.AppLanguage
 
 class DocumentationActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.override(this)?.let(::applyOverrideConfiguration)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,11 +40,7 @@ class DocumentationActivity : ComponentActivity() {
         val scheme = appColorScheme(theme)
         val textColor = scheme.onSurface.toArgb()
 
-        val rawMarkdownString = try {
-            resources.openRawResource(R.raw.api_docs).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } catch (_: Exception) {
-            "# API Documentation\n\nFailed to load api_docs.md from res/raw."
-        }
+        val rawMarkdownString = readGuide(this)
 
         val rootLayout = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -70,7 +71,7 @@ class DocumentationActivity : ComponentActivity() {
         }
 
         val backButton = Button(this).apply {
-            text = "Back"
+            text = getString(R.string.common_back)
             setTextColor(textColor)
             setBackgroundColor(Color.TRANSPARENT)
             setOnClickListener { finish() }
@@ -82,7 +83,7 @@ class DocumentationActivity : ComponentActivity() {
         topBar.addView(backButton)
 
         val titleView = TextView(this).apply {
-            text = "Userscript Documentation"
+            text = getString(R.string.scripts_docs)
             setTextColor(textColor)
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
@@ -98,7 +99,7 @@ class DocumentationActivity : ComponentActivity() {
         topBar.addView(titleView)
 
         val topCopyButton = Button(this).apply {
-            text = "Copy"
+            text = getString(R.string.common_copy)
             setTextColor(scheme.onPrimary.toArgb())
             backgroundTintList = ColorStateList.valueOf(scheme.primary.toArgb())
             stateListAnimator = null
@@ -139,7 +140,7 @@ class DocumentationActivity : ComponentActivity() {
 
         // Floating Action Button for Copy as Markdown
         val fab = Button(this).apply {
-            text = "Copy Markdown"
+            text = getString(R.string.scripts_docs_copy)
             setTextColor(scheme.onPrimary.toArgb())
             backgroundTintList = ColorStateList.valueOf(scheme.primary.toArgb())
             stateListAnimator = null
@@ -151,7 +152,8 @@ class DocumentationActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT
             ).apply {
                 gravity = Gravity.BOTTOM or Gravity.END
-                setMargins(0, 0, 48, 64)
+                bottomMargin = 64
+                marginEnd = 48
             }
             setOnClickListener {
                 copyMarkdownToClipboard(rawMarkdownString)
@@ -167,15 +169,13 @@ class DocumentationActivity : ComponentActivity() {
             insets
         }
 
-        // Render Markdown using Markwon
-        val markwon = Markwon.create(this)
-        markwon.setMarkdown(textView, rawMarkdownString)
+        textView.showGuide(rawMarkdownString)
     }
 
     private fun copyMarkdownToClipboard(rawMarkdownString: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText("API Docs", rawMarkdownString)
         clipboard.setPrimaryClip(clip)
-        Toast.makeText(this, "Markdown copied to clipboard", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.scripts_docs_copied), Toast.LENGTH_SHORT).show()
     }
 }

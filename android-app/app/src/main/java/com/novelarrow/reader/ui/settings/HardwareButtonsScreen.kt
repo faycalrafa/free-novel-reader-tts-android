@@ -47,9 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.HardwareButtonAction
 import com.novelarrow.reader.data.model.HardwareButtonSettings
 import com.novelarrow.reader.theme.appSwitchColors
@@ -80,17 +81,17 @@ fun HardwareButtonsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Hardware Buttons",
+                        stringResource(R.string.settings_buttons_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Default.Menu, contentDescription = "Library Menu")
+                            Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.common_library_menu))
                         }
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Settings")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_buttons_back))
                         }
                     }
                 },
@@ -127,12 +128,12 @@ fun HardwareButtonsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Enable Hardware Button Mapping",
+                            text = stringResource(R.string.settings_buttons_enable),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Control TTS reading gestures with physical Volume Up and Volume Down buttons",
+                            text = stringResource(R.string.settings_buttons_enable_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -167,12 +168,12 @@ fun HardwareButtonsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Tactile Vibration Feedback",
+                            text = stringResource(R.string.settings_buttons_vibration),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Vibrate softly when a double press or long press shortcut is recognized",
+                            text = stringResource(R.string.settings_buttons_vibration_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -187,7 +188,7 @@ fun HardwareButtonsScreen(
 
             // Volume Up (+) Mappings
             ButtonMappingGroupCard(
-                title = "Volume Up (+)",
+                title = stringResource(R.string.settings_buttons_volume_up),
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
                 singlePressAction = settings.volUpSinglePress,
                 doublePressAction = settings.volUpDoublePress,
@@ -199,7 +200,7 @@ fun HardwareButtonsScreen(
 
             // Volume Down (-) Mappings
             ButtonMappingGroupCard(
-                title = "Volume Down (-)",
+                title = stringResource(R.string.settings_buttons_volume_down),
                 icon = Icons.AutoMirrored.Filled.VolumeDown,
                 singlePressAction = settings.volDownSinglePress,
                 doublePressAction = settings.volDownDoublePress,
@@ -229,14 +230,12 @@ fun HardwareButtonsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "How It Works",
+                            text = stringResource(R.string.settings_buttons_help),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = "• Double Press: Quick two taps within 320ms.\n" +
-                                   "• Long Press: Hold the button for more than 450ms.\n" +
-                                   "• Keeping Single Press on 'Default Volume Control' allows normal volume adjustments while enjoying instant double tap and hold shortcuts.",
+                            text = stringResource(R.string.settings_buttons_help_text),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
                         )
@@ -260,12 +259,12 @@ fun HardwareButtonsScreen(
         }
 
         val dialogTitle = when (slot) {
-            EditingButtonSlot.VOL_UP_SINGLE -> "Volume Up: Single Press"
-            EditingButtonSlot.VOL_UP_DOUBLE -> "Volume Up: Double Press"
-            EditingButtonSlot.VOL_UP_LONG -> "Volume Up: Long Press"
-            EditingButtonSlot.VOL_DOWN_SINGLE -> "Volume Down: Single Press"
-            EditingButtonSlot.VOL_DOWN_DOUBLE -> "Volume Down: Double Press"
-            EditingButtonSlot.VOL_DOWN_LONG -> "Volume Down: Long Press"
+            EditingButtonSlot.VOL_UP_SINGLE -> stringResource(R.string.settings_buttons_up_single)
+            EditingButtonSlot.VOL_UP_DOUBLE -> stringResource(R.string.settings_buttons_up_double)
+            EditingButtonSlot.VOL_UP_LONG -> stringResource(R.string.settings_buttons_up_long)
+            EditingButtonSlot.VOL_DOWN_SINGLE -> stringResource(R.string.settings_buttons_down_single)
+            EditingButtonSlot.VOL_DOWN_DOUBLE -> stringResource(R.string.settings_buttons_down_double)
+            EditingButtonSlot.VOL_DOWN_LONG -> stringResource(R.string.settings_buttons_down_long)
         }
 
         ActionPickerDialog(
@@ -321,19 +320,19 @@ private fun ButtonMappingGroupCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             ActionSlotRow(
-                gesture = "Single Press",
+                gesture = stringResource(R.string.settings_buttons_single),
                 action = singlePressAction,
                 onClick = onEditSingle
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             ActionSlotRow(
-                gesture = "Double Press",
+                gesture = stringResource(R.string.settings_buttons_double),
                 action = doublePressAction,
                 onClick = onEditDouble
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             ActionSlotRow(
-                gesture = "Long Press",
+                gesture = stringResource(R.string.settings_buttons_long),
                 action = longPressAction,
                 onClick = onEditLong
             )
@@ -361,7 +360,7 @@ private fun ActionSlotRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = action.label,
+                text = stringResource(action.labelRes),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         }
@@ -370,7 +369,7 @@ private fun ActionSlotRow(
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         ) {
             Text(
-                text = "Change",
+                text = stringResource(R.string.settings_buttons_change),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -414,7 +413,7 @@ private fun ActionPickerDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = action.label,
+                            text = stringResource(action.labelRes),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             ),
@@ -427,7 +426,7 @@ private fun ActionPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

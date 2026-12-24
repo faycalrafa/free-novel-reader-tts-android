@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.stringResource
 import com.novelarrow.reader.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -187,7 +188,7 @@ fun OnboardingSlideshow(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Back")
+                            Text(stringResource(R.string.common_back))
                         }
                     } else {
                         Spacer(Modifier.width(1.dp))
@@ -202,7 +203,7 @@ fun OnboardingSlideshow(
                             },
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Text("Next")
+                            Text(stringResource(R.string.common_next))
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
@@ -212,7 +213,7 @@ fun OnboardingSlideshow(
                             shape = MaterialTheme.shapes.small,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Text("Get Started", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.onboarding_start), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

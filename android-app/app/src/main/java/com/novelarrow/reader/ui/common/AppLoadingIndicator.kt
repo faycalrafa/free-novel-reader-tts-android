@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -42,7 +43,7 @@ private const val TAG = "AppLoadingIndicator"
 fun AppLoadingIndicator(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
-    contentDescription: String? = "Loading..."
+    contentDescription: String? = stringResource(R.string.dialogs_loading)
 ) {
     val context = LocalContext.current
     val effectiveModifier = if (modifier == Modifier) Modifier.size(size) else modifier

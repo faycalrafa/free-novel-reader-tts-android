@@ -322,7 +322,8 @@ internal class WebNovelDownloadHandler(
                     val candidates = currentNovels.filter {
                         it.id == novelId ||
                             NovelDeduplicator.normalizeForMatching(it.title) == normKey ||
-                            (it.rootTreeUri.isNotBlank() && it.rootTreeUri.removePrefix("file://") in dirPathSet)
+                            (it.rootTreeUri.isNotBlank() && it.rootTreeUri.removePrefix("file://") in dirPathSet) ||
+                            (!it.isLooseRootFiles && it.subfolderPath in dirPathSet)
                     }
                     val existingDbNovel = candidates.firstOrNull { it.id == novelId }
                         ?: candidates.takeIf { it.size > 1 }?.firstOrNull {
@@ -438,7 +439,7 @@ internal class WebNovelDownloadHandler(
                 if (changedList.isEmpty()) {
                     lastCompletedScanMs = System.currentTimeMillis()
                     completedScanEpoch++
-                    return@withLock Pair(currentNovels.filter { !it.isArchived }, 0)
+                    return@withLock withTwinsJoined(currentNovels, 0)
                 }
 
                 // Step C: Lock and commit only changed novels with targeted diffing
@@ -478,9 +479,14 @@ internal class WebNovelDownloadHandler(
 
                 lastCompletedScanMs = System.currentTimeMillis()
                 completedScanEpoch++
-                Pair(mergedNovels.filter { !it.isArchived }, changedList.size)
+                withTwinsJoined(mergedNovels, changedList.size)
             }
         }
+    }
+
+    private suspend fun withTwinsJoined(novels: List<Novel>, changed: Int): Pair<List<Novel>, Int> {
+        val joined = TwinNovelMerger.joinStored(context, roomDelegate)
+        return Pair((joined ?: novels).filter { !it.isArchived }, if (joined != null) changed + 1 else changed)
     }
 
     suspend fun createAndLoadSampleNovel(): Novel = SampleNovelLoader.createAndLoadSampleNovel(context, roomDelegate)

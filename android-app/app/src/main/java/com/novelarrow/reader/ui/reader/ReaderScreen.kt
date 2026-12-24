@@ -27,7 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.data.model.isTextBased
@@ -45,7 +47,7 @@ fun ReaderScreen(
     onNavigateToAbout: () -> Unit,
     onNavigateToBrowser: (createNewTab: Boolean) -> Unit,
     onOpenDrawer: () -> Unit = {},
-    onAddFolder: () -> Unit = {},
+    onAddToLibrary: () -> Unit = {},
     onNavigateToVoiceEngine: (() -> Unit)? = null,
     onNavigateToPronunciationRules: (() -> Unit)? = null,
     onNavigateToSkipWords: (() -> Unit)? = null,
@@ -112,7 +114,7 @@ fun ReaderScreen(
                     shape = CircleShape,
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    Icon(Icons.Default.SkipNext, contentDescription = "Next Chapter")
+                    Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.model_button_next_chapter))
                 }
             }
         },
@@ -209,7 +211,7 @@ fun ReaderScreen(
                 EmptyState(
                     novels = uiState.novels,
                     lastActiveNovelId = uiState.lastActiveNovelId,
-                    onOpenFolder = onAddFolder,
+                    onAddToLibrary = onAddToLibrary,
                     onLoadSampleNovel = { viewModel.loadSampleNovel() },
                     onResumeNovel = { viewModel.selectNovel(it) },
                     onOpenDrawer = onOpenDrawer,
@@ -232,7 +234,7 @@ fun ReaderScreen(
                     isPlaying = uiState.isPlaying,
                     fontSizeSp = uiState.settings.fontSizeSp,
                     autoScroll = uiState.settings.autoScroll,
-                    chapterTitle = uiState.currentChapter?.title ?: "Chapter",
+                    chapterTitle = uiState.currentChapter?.displayTitle ?: "Chapter",
                     speechRate = uiState.settings.speechRate,
                     listState = listState,
                     onOpenAudioStudio = onOpenAudioStudio,

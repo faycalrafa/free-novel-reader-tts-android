@@ -29,6 +29,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,18 +86,18 @@ fun ArchiveScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Archived Novels",
+                        stringResource(R.string.reader_archived_novels),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onOpenDrawer) {
-                        Icon(Icons.Default.Menu, contentDescription = "Library Menu")
+                        Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.common_library_menu))
                     }
                 },
                 actions = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Reader")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.archive_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -121,13 +126,13 @@ fun ArchiveScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "No Archived Novels",
+                        text = stringResource(R.string.archive_empty),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Novels you archive from the Library Drawer will be kept safely here without deleting files or reading progress.",
+                        text = stringResource(R.string.archive_empty_note),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -169,12 +174,13 @@ fun ArchiveScreen(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { novelToRename = null },
-            title = { Text("Rename Novel") },
+            title = { Text(stringResource(R.string.archive_rename_title)) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
-                    label = { Text("Novel Title") },
+                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+                    label = { Text(stringResource(R.string.archive_novel_title)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -191,12 +197,12 @@ fun ArchiveScreen(
                     },
                     enabled = renameText.isNotBlank()
                 ) {
-                    Text("Save")
+                    Text(stringResource(R.string.common_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { novelToRename = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -207,10 +213,10 @@ fun ArchiveScreen(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { novelToDelete = null },
-            title = { Text("Permanently Delete?") },
+            title = { Text(stringResource(R.string.archive_delete_title)) },
             text = {
                 Column {
-                    Text("Are you sure you want to permanently delete '${targetNovel.title}'?")
+                    Text(stringResource(R.string.archive_delete_question, targetNovel.title))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -224,7 +230,7 @@ fun ArchiveScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Also delete chapter files from storage",
+                            stringResource(R.string.archive_delete_files),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -240,12 +246,12 @@ fun ArchiveScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete Permanently")
+                    Text(stringResource(R.string.archive_delete_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { novelToDelete = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -291,13 +297,13 @@ private fun ArchivedNovelCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = novel.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${novel.chapterCount} chapters • Progress: ${novel.currentChapterIndex + 1}/${novel.chapterCount}",
+                        text = pluralStringResource(R.plurals.archive_position, novel.chapterCount, novel.chapterCount, novel.currentChapterIndex + 1),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -321,7 +327,7 @@ private fun ArchivedNovelCard(
                 ) {
                     Icon(Icons.Default.Unarchive, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Restore")
+                    Text(stringResource(R.string.archive_restore))
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -332,14 +338,14 @@ private fun ArchivedNovelCard(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Chapters")
+                        Text(stringResource(R.string.archive_chapters))
                     }
 
                     // Rename button
                     IconButton(onClick = onRename) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Rename",
+                            contentDescription = stringResource(R.string.common_rename),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -348,7 +354,7 @@ private fun ArchivedNovelCard(
                     IconButton(onClick = onDelete) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Delete",
+                            contentDescription = stringResource(R.string.common_delete),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }

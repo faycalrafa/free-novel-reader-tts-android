@@ -17,6 +17,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -120,7 +121,7 @@ object FileFusionManager {
                         }
 
                         writer.write("<section class=\"chapter-section\" id=\"chap_${index + 1}\">\n")
-                        writer.write("<h2 class=\"chapter-heading\">${escapeHtml(chapter.title)}</h2>\n")
+                        writer.write("<h2 class=\"chapter-heading\">${escapeHtml(chapter.displayTitle)}</h2>\n")
                         writer.write("<div class=\"chapter-body\">\n$bodyHtml\n</div>\n")
                         writer.write("</section>\n")
                     }
@@ -144,7 +145,7 @@ object FileFusionManager {
                             Jsoup.parse(rawContent).text()
                         } else rawContent
 
-                        writer.write("--- CHAPTER ${index + 1}: ${chapter.title} ---\n\n")
+                        writer.write("--- CHAPTER ${index + 1}: ${chapter.displayTitle} ---\n\n")
                         writer.write(plainText.trim())
                         writer.write("\n\n\n")
                     }
@@ -164,7 +165,7 @@ object FileFusionManager {
                             Jsoup.parse(rawContent).text()
                         } else rawContent
 
-                        writer.write("## ${chapter.title}\n\n")
+                        writer.write("## ${chapter.displayTitle}\n\n")
                         writer.write(textContent.trim())
                         writer.write("\n\n---\n\n")
                     }
@@ -193,7 +194,7 @@ object FileFusionManager {
             chapters.forEachIndexed { index, chapter ->
                 onProgress?.invoke(index + 1, chapters.size)
                 val ext = getExtension(chapter.fileUri)
-                val entryName = "${String.format("%03d", index + 1)}_${sanitizeFilename(chapter.title)}.$ext"
+                val entryName = "${String.format(Locale.US, "%03d", index + 1)}_${sanitizeFilename(chapter.displayTitle)}.$ext"
                 val entry = ZipEntry(entryName)
                 zos.putNextEntry(entry)
 
@@ -247,10 +248,23 @@ object FileFusionManager {
         }
     }
 
-    internal fun sanitizeFilename(name: String): String {
-        val cleaned = name.replace(Regex("[^a-zA-Z0-9._\\- ]"), "_").trim()
-        val meaningful = cleaned.filter { it.isLetterOrDigit() }
-        return if (meaningful.isBlank()) "bookreader_novel" else cleaned
+    internal fun sanitizeFilename(name: String): String = safeFileName(name, "bookreader_novel")
+
+    // File names are limited to 255 bytes, and two cleaned titles can be joined into one.
+    private const val MAX_NAME_BYTES = 100
+
+    /** Keeps every script; in ASCII only letters, digits, dot, dash, underscore and space stay. */
+    internal fun safeFileName(name: String, fallback: String): String {
+        var cleaned = name.map { c ->
+            val refused = c.isISOControl() || (c.code < 128 && !c.isLetterOrDigit() && c !in "._- ")
+            if (refused) '_' else c
+        }.joinToString("").trim()
+        if (cleaned.any { it.code > 127 }) {
+            while (cleaned.toByteArray(Charsets.UTF_8).size > MAX_NAME_BYTES) {
+                cleaned = cleaned.dropLast(if (cleaned.last().isLowSurrogate()) 2 else 1).trim()
+            }
+        }
+        return if (cleaned.none { it.isLetterOrDigit() }) fallback else cleaned
     }
 
     internal fun escapeHtml(text: String): String {

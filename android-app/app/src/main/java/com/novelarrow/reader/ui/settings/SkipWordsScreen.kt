@@ -17,11 +17,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.SkipWord
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
@@ -75,10 +76,7 @@ fun SkipWordsScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
-                                textStyle = TextStyle(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 16.sp
-                                ),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 decorationBox = { innerTextField ->
                                     Box(
@@ -87,7 +85,7 @@ fun SkipWordsScreen(
                                     ) {
                                         if (searchQuery.isEmpty()) {
                                             Text(
-                                                text = "Search skip words...",
+                                                text = stringResource(R.string.settings_skip_words_search_hint),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                                 maxLines = 1,
@@ -106,7 +104,7 @@ fun SkipWordsScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Clear,
-                                        contentDescription = "Clear search",
+                                        contentDescription = stringResource(R.string.common_clear_search),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -114,7 +112,7 @@ fun SkipWordsScreen(
                         }
                     } else {
                         Text(
-                            "Auto Skip Words",
+                            stringResource(R.string.settings_skip_words_title),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -130,13 +128,13 @@ fun SkipWordsScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     if (!isSearchActive) {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search skip words")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.settings_skip_words_search))
                         }
                     }
                 },
@@ -155,7 +153,7 @@ fun SkipWordsScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Skip Word")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.settings_skip_words_add))
             }
         }
     ) { paddingValues ->
@@ -182,12 +180,12 @@ fun SkipWordsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Enable Word Silencing",
+                            stringResource(R.string.settings_skip_words_enable),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            if (masterEnabled) "Active skip words are silenced and stripped from audio narration"
-                            else "Word silencing is currently disabled",
+                            if (masterEnabled) stringResource(R.string.settings_skip_words_on)
+                            else stringResource(R.string.settings_skip_words_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -220,12 +218,12 @@ fun SkipWordsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Ignore Symbols",
+                            stringResource(R.string.settings_skip_words_symbols),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            if (ignoreSymbols) "Punctuation and symbols enclosing or attached to skip words are stripped"
-                            else "Punctuation and symbols are matched strictly",
+                            if (ignoreSymbols) stringResource(R.string.settings_skip_words_symbols_on)
+                            else stringResource(R.string.settings_skip_words_symbols_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -250,7 +248,10 @@ fun SkipWordsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Words (${filteredWords.size}${if (searchQuery.isNotBlank()) " matching" else ""})",
+                    text = stringResource(
+                        if (searchQuery.isNotBlank()) R.string.settings_skip_words_count_matching else R.string.settings_skip_words_count,
+                        filteredWords.size
+                    ),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -259,7 +260,7 @@ fun SkipWordsScreen(
                 if (skipWords.isNotEmpty()) {
                     val activeCount = skipWords.count { it.enabled }
                     Text(
-                        text = "$activeCount active",
+                        text = pluralStringResource(R.plurals.settings_skip_words_active, activeCount, activeCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -288,14 +289,14 @@ fun SkipWordsScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = if (searchQuery.isNotBlank()) "No skip words match \"$searchQuery\"" else "No skip words configured",
+                            text = if (searchQuery.isNotBlank()) stringResource(R.string.settings_skip_words_no_match, searchQuery) else stringResource(R.string.settings_skip_words_empty),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (searchQuery.isNotBlank()) "Try a different search term" else "Tap '+' below to add words or phrases to silence automatically",
+                            text = if (searchQuery.isNotBlank()) stringResource(R.string.common_other_search) else stringResource(R.string.settings_skip_words_empty_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                         )
@@ -353,9 +354,9 @@ fun SkipWordsScreen(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { wordToDelete = null },
-            title = { Text("Delete Skip Word") },
+            title = { Text(stringResource(R.string.settings_skip_words_delete)) },
             text = {
-                Text("Are you sure you want to delete \"${targetWord.text}\" from auto skip words?")
+                Text(stringResource(R.string.settings_skip_words_delete_question, targetWord.text))
             },
             confirmButton = {
                 TextButton(
@@ -366,12 +367,12 @@ fun SkipWordsScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { wordToDelete = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

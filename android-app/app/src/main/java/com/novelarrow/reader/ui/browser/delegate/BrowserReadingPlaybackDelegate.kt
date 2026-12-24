@@ -1,6 +1,7 @@
 package com.novelarrow.reader.ui.browser.delegate
 
 import android.app.Application
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.WebContentExtractor
 import com.novelarrow.reader.browser.engine.WebScriptInjector
 import com.novelarrow.reader.data.model.Paragraph
@@ -10,6 +11,7 @@ import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.ui.browser.BrowserUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,7 +97,7 @@ class BrowserReadingPlaybackDelegate(
                     ruleType = RuleType.CONTENT_CONTAINER,
                     charsFiltered = extracted.containerFilteredChars,
                     enabled = true,
-                    details = "${extracted.containerFilteredChars} outer characters excluded by container"
+                    details = containerDetails(extracted.containerFilteredChars)
                 )
             } else null
 
@@ -106,7 +108,7 @@ class BrowserReadingPlaybackDelegate(
                     ruleType = RuleType.IGNORED_SELECTOR,
                     charsFiltered = count,
                     enabled = true,
-                    details = "$count characters removed"
+                    details = AppText.plural(R.plurals.browser_rule_removed, count, count)
                 )
             }
 
@@ -182,7 +184,7 @@ class BrowserReadingPlaybackDelegate(
         if (uiState.value.readerModeIsLoadingNext) return
         val autoNext = uiState.value.settings.autoClickOnScroll
         if (autoNext) {
-            uiState.update { it.copy(readerModeIsLoadingNext = true, toastMessage = "Loading next chapter...") }
+            uiState.update { it.copy(readerModeIsLoadingNext = true, toastMessage = AppText.get(R.string.browser_loading_next)) }
             clickNextChapter()
         }
     }
@@ -236,7 +238,7 @@ class BrowserReadingPlaybackDelegate(
                         ruleType = RuleType.CONTENT_CONTAINER,
                         charsFiltered = extracted.containerFilteredChars,
                         enabled = true,
-                        details = "${extracted.containerFilteredChars} outer characters excluded by container"
+                        details = containerDetails(extracted.containerFilteredChars)
                     )
                 } else null
 
@@ -247,7 +249,7 @@ class BrowserReadingPlaybackDelegate(
                         ruleType = RuleType.IGNORED_SELECTOR,
                         charsFiltered = count,
                         enabled = true,
-                        details = "$count characters removed"
+                        details = AppText.plural(R.plurals.browser_rule_removed, count, count)
                     )
                 }
 
@@ -319,7 +321,7 @@ class BrowserReadingPlaybackDelegate(
                         AppLogger.w(TAG, "No readable text detected on page $currentUrl. Rules applied: ${parseResult.ruleImpacts.size}")
                         uiState.update {
                             it.copy(
-                                toastMessage = "No text detected. Check if filters or selectors are misconfigured.",
+                                toastMessage = AppText.get(R.string.reader_no_text),
                                 isLivePlaying = false,
                                 flashHandleRed = true,
                                 activeRuleImpacts = parseResult.ruleImpacts
@@ -339,7 +341,7 @@ class BrowserReadingPlaybackDelegate(
         val autoNext = uiState.value.settings.autoReadNextChapter
         if (autoNext) {
             uiState.update {
-                it.copy(toastMessage = "End of chapter reached. Loading next chapter...")
+                it.copy(toastMessage = AppText.get(R.string.browser_chapter_end))
             }
             scope.launch(Dispatchers.Main) {
                 clickNextChapter()
@@ -452,10 +454,12 @@ class BrowserReadingPlaybackDelegate(
         uiState.update {
             it.copy(
                 showSleepTimerDialog = false,
-                toastMessage = if (minutes > 0) "Sleep timer set for $minutes minutes" else "Sleep timer turned off"
+                toastMessage = if (minutes > 0) AppText.plural(R.plurals.browser_sleep_set, minutes, minutes) else AppText.get(R.string.browser_sleep_off)
             )
         }
     }
+
+    private fun containerDetails(chars: Int): String = AppText.plural(R.plurals.browser_rule_container, chars, chars)
 
     private fun captureAndSaveOfflineHtml(cleanHtml: String) {
         dispatchEvaluateJs("(function() { try { return document.documentElement.outerHTML; } catch(e) { return ''; } })()") { result ->

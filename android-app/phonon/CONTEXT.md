@@ -6,7 +6,7 @@ One job: an Android text-to-speech engine app (`com.novelarrow.phonon`) that spe
 
 - `service/PhononService` — `TextToSpeechService` (`android.intent.action.TTS_SERVICE`), used by any app.
 - `service/TtsDataActivity` — answers `CHECK_TTS_DATA` and `GET_SAMPLE_TEXT`.
-- `MainActivity` — Voices, Languages and About tabs.
+- `MainActivity` — Voices, Studio, Languages and About tabs, and the BookReader button.
 - `tools/prepare.sh` — builds `prebuilt/` (model, voices, licences, native libraries).
 - `tools/release_plan.py` — release decision: build or copy the last published APK.
 
@@ -14,7 +14,7 @@ One job: an Android text-to-speech engine app (`com.novelarrow.phonon`) that spe
 
 - `noBackupFilesDir/models/<model id>/` — the built-in model copied from the APK.
 - `noBackupFilesDir/packs/<code>-<hash>/` — downloaded language packs.
-- `SharedPreferences` `phonon` — `defaultVoice`, `guideDismissed`.
+- `SharedPreferences` `phonon` — `defaultVoice`, `guideDismissed`, interface language, Studio voice, speed and format.
 - `src/main/assets/voices.json` — the built-in voices.
 
 ## Invariants and gotchas
@@ -26,6 +26,7 @@ One job: an Android text-to-speech engine app (`com.novelarrow.phonon`) that spe
 - `prebuilt/` is not in git. Asset merging fails until `prepare.sh` has run.
 - Raise `versionCode` with every change of the module.
 - This module shares no code with `:app`.
+- Every new text goes to `values/` and `values-ar/`; `StringsTest` checks it.
 
 ## Applies
 

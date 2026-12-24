@@ -21,6 +21,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
@@ -88,18 +91,18 @@ internal fun ArchivedChaptersDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = novel.title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Archived Chapters (${chapters?.size ?: 0})",
+                            text = stringResource(R.string.archive_chapters_count, chapters?.size ?: 0),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                     }
                 }
 
@@ -123,7 +126,7 @@ internal fun ArchivedChaptersDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "No chapters found.",
+                            stringResource(R.string.archive_chapters_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -145,14 +148,14 @@ internal fun ArchivedChaptersDialog(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = chapter.title,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = chapter.displayTitle,
+                                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     if (chapter.isCompleted) {
                                         Text(
-                                            text = "Completed",
+                                            text = stringResource(R.string.archive_completed),
                                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -167,7 +170,7 @@ internal fun ArchivedChaptersDialog(
                                 ) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Delete chapter",
+                                        contentDescription = stringResource(R.string.reader_delete_chapter),
                                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -185,10 +188,10 @@ internal fun ArchivedChaptersDialog(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { chapterToDelete = null },
-            title = { Text("Delete Chapter?") },
+            title = { Text(stringResource(R.string.archive_delete_chapter_title)) },
             text = {
                 Column {
-                    Text("Delete '${chapter.title}' from this archived novel?")
+                    Text(stringResource(R.string.archive_delete_chapter_question, chapter.displayTitle))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -202,7 +205,7 @@ internal fun ArchivedChaptersDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Also delete file from storage",
+                            stringResource(R.string.archive_delete_chapter_file),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -222,12 +225,12 @@ internal fun ArchivedChaptersDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { chapterToDelete = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

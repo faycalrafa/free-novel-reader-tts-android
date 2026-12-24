@@ -1,11 +1,13 @@
 package com.novelarrow.reader.playback
 
 import android.content.Context
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.ReaderSettings
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.ScanCommitMerger
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +88,7 @@ internal object CoordinatorSessionRestorer {
                         novelId = novel.id,
                         novelTitle = novel.title,
                         chapterId = chapter.id,
-                        chapterTitle = chapter.title,
+                        chapterTitle = chapter.displayTitle,
                         chapterIndex = chapterIndex,
                         totalChapters = chapters.size,
                         paragraphs = paragraphs,
@@ -113,7 +115,7 @@ internal object CoordinatorSessionRestorer {
         val idx = navigator.lastActiveBrowserParagraphIndex.coerceIn(0, (paragraphs.size - 1).coerceAtLeast(0))
         navigator.currentSource = PlaybackSource.BROWSER
         navigator.currentNovelId = null
-        navigator.currentNovelTitle = "Web Reading"
+        navigator.currentNovelTitle = AppText.get(R.string.playback_web_reading)
         navigator.currentChapterId = null
         navigator.currentChapterTitle = title
         navigator.currentChapterIndex = 0
@@ -121,13 +123,13 @@ internal object CoordinatorSessionRestorer {
         navigator.currentParagraphs = paragraphs
         navigator.totalParagraphsCount = paragraphs.size
         navigator.currentParagraphIndex = idx
-        navigator.currentProgressText = "¶ ${idx + 1}/${paragraphs.size}"
+        navigator.progressText = PositionText.paragraph(idx, paragraphs.size)
         playbackProgressFlow.update {
             it.copy(
                 isPlaying = isPlaying,
                 source = PlaybackSource.BROWSER,
                 novelId = null,
-                novelTitle = "Web Reading",
+                novelTitle = navigator.currentNovelTitle,
                 chapterId = null,
                 chapterTitle = title,
                 chapterIndex = 0,
@@ -197,7 +199,7 @@ internal object CoordinatorSessionRestorer {
                             novelId = novel.id,
                             novelTitle = novel.title,
                             chapterId = chapter.id,
-                            chapterTitle = chapter.title,
+                            chapterTitle = chapter.displayTitle,
                             chapterIndex = chapterIndex,
                             totalChapters = chapters.size,
                             paragraphs = paragraphs,
@@ -209,7 +211,7 @@ internal object CoordinatorSessionRestorer {
                             novelId = novel.id,
                             novelTitle = novel.title,
                             chapterId = chapter.id,
-                            chapterTitle = chapter.title,
+                            chapterTitle = chapter.displayTitle,
                             chapterIndex = chapterIndex,
                             totalChapters = chapters.size,
                             paragraphs = paragraphs,

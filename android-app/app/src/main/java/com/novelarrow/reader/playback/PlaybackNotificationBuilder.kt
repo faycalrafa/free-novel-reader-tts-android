@@ -16,7 +16,20 @@ import androidx.media3.session.MediaStyleNotificationHelper
 import com.novelarrow.reader.MainActivity
 import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.io.ByteArrayOutputStream
+
+/** Position texts, made each time they are shown so that they follow the interface language. */
+internal object PositionText {
+    fun chapter(chapterIndex: Int, chapters: Int, paragraphIndex: Int, paragraphs: Int): () -> String =
+        { AppText.get(R.string.playback_position, chapterIndex + 1, chapters, paragraphIndex + 1, paragraphs) }
+
+    fun paragraph(index: Int, paragraphs: Int): () -> String =
+        { AppText.get(R.string.playback_paragraph, index + 1, paragraphs) }
+
+    fun track(index: Int, tracks: Int, fileName: String): () -> String =
+        { AppText.get(R.string.playback_track, index + 1, tracks, fileName) }
+}
 
 internal object PlaybackNotificationBuilder {
 
@@ -27,10 +40,16 @@ internal object PlaybackNotificationBuilder {
     @Volatile
     private var cachedBookArtworkBytes: ByteArray? = null
 
+    /** The title to show for [chapterTitle], also when nothing is loaded or a page has no title. */
+    fun shownTitle(chapterTitle: String, totalParagraphs: Int): String = chapterTitle.ifBlank {
+        if (totalParagraphs == 0) AppText.get(R.string.playback_no_chapter) else "BookReader"
+    }
+
+    /** Made again with the same id when the interface language changes: that renames it. */
     fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Novel Audio Reader"
-            val descriptionText = "Playback controls for novel audio text-to-speech"
+            val name = AppText.get(R.string.playback_channel)
+            val descriptionText = AppText.get(R.string.playback_channel_note)
             val importance = NotificationManager.IMPORTANCE_LOW
             val channel = NotificationChannel(NovelAudioPlaybackService.CHANNEL_ID, name, importance).apply {
                 description = descriptionText
@@ -133,32 +152,32 @@ internal object PlaybackNotificationBuilder {
 
         val prevAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_media_previous,
-            "Previous",
+            AppText.get(R.string.common_previous),
             prevChapPendingIntent
         ).build()
 
         val playPauseAction = if (isPlaying) {
             NotificationCompat.Action.Builder(
                 android.R.drawable.ic_media_pause,
-                "Pause",
+                AppText.get(R.string.common_pause),
                 playPausePendingIntent
             ).build()
         } else {
             NotificationCompat.Action.Builder(
                 android.R.drawable.ic_media_play,
-                "Play",
+                AppText.get(R.string.common_play),
                 playPausePendingIntent
             ).build()
         }
 
         val forwardAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_media_next,
-            "Forward",
+            AppText.get(R.string.playback_action_forward),
             nextParaPendingIntent
         ).build()
 
         val builder = NotificationCompat.Builder(context, NovelAudioPlaybackService.CHANNEL_ID)
-            .setContentTitle(if (hideOverlayTitles) "\u200B" else chapterTitle.ifBlank { "BookReader" })
+            .setContentTitle(if (hideOverlayTitles) "\u200B" else shownTitle(chapterTitle, totalParagraphsCount))
             .setContentText(if (hideOverlayTitles) "" else novelTitle.ifBlank { "BookReader" })
             .setSubText(if (hideOverlayTitles) "" else progressText)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -189,9 +208,9 @@ internal object PlaybackNotificationBuilder {
         .addAction(prevAction)
         .addAction(playPauseAction)
         .addAction(forwardAction)
-        .addAction(android.R.drawable.ic_media_rew, "Prev ¶", prevParaPendingIntent)
-        .addAction(android.R.drawable.ic_media_ff, "Next Chap", nextChapPendingIntent)
-        .addAction(android.R.drawable.ic_menu_edit, "CSS Selector", cssSelectorPendingIntent)
+        .addAction(android.R.drawable.ic_media_rew, AppText.get(R.string.playback_action_previous_paragraph), prevParaPendingIntent)
+        .addAction(android.R.drawable.ic_media_ff, AppText.get(R.string.playback_action_next_chapter), nextChapPendingIntent)
+        .addAction(android.R.drawable.ic_menu_edit, AppText.get(R.string.playback_action_selector), cssSelectorPendingIntent)
 
         mediaSession?.let { session ->
             val mediaStyle = MediaStyleNotificationHelper.MediaStyle(session)

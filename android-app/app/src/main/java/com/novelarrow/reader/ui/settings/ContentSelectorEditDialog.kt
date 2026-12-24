@@ -7,15 +7,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.ContentSelectorRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
+import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import java.util.UUID
+
+private const val SELECTOR_EXAMPLE = ".entry-content, #chapter-content, article"
+private const val DOMAIN_EXAMPLE = "wuxiaworld.com"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,23 +50,23 @@ internal fun ContentSelectorEditDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = if (isEditing) "Edit Content Selector" else "New Content Selector",
+                    text = if (isEditing) stringResource(R.string.settings_content_edit) else stringResource(R.string.settings_content_new),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
                     value = selectorText,
                     onValueChange = { selectorText = it },
-                    label = { Text("CSS Selector") },
-                    placeholder = { Text(".entry-content, #chapter-content, article") },
+                    label = { Text(stringResource(R.string.settings_css_selector)) },
+                    placeholder = { Text(SELECTOR_EXAMPLE, style = CodeTextStyle) },
                     singleLine = true,
-                    textStyle = TextStyle(fontFamily = FontFamily.Monospace),
+                    textStyle = CodeTextStyle.copy(fontSize = 14.sp),
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
-                    text = "SCOPE",
+                    text = stringResource(R.string.settings_content_scope),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -80,7 +86,7 @@ internal fun ContentSelectorEditDialog(
                             onClick = { scopeType = PronunciationScopeType.GLOBAL }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("All Novels / Global", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.settings_content_scope_all), style = MaterialTheme.typography.bodyMedium)
                     }
 
                     Row(
@@ -94,7 +100,7 @@ internal fun ContentSelectorEditDialog(
                             onClick = { scopeType = PronunciationScopeType.URL_PATTERN }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Specific Website (Domain)", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.settings_content_scope_site), style = MaterialTheme.typography.bodyMedium)
                     }
 
                     Row(
@@ -108,7 +114,7 @@ internal fun ContentSelectorEditDialog(
                             onClick = { scopeType = PronunciationScopeType.FOLDER }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Specific Novel Folder", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.settings_content_scope_folder), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
 
@@ -117,7 +123,10 @@ internal fun ContentSelectorEditDialog(
                         value = scopePattern,
                         onValueChange = { scopePattern = it },
                         label = {
-                            Text(if (scopeType == PronunciationScopeType.URL_PATTERN) "Website Domain (e.g. wuxiaworld.com)" else "Folder / Novel Name")
+                            Text(if (scopeType == PronunciationScopeType.URL_PATTERN) stringResource(R.string.settings_content_domain, DOMAIN_EXAMPLE) else stringResource(R.string.settings_content_folder))
+                        },
+                        textStyle = LocalTextStyle.current.let {
+                            if (scopeType == PronunciationScopeType.URL_PATTERN) it.ltr() else it
                         },
                         singleLine = true,
                         shape = MaterialTheme.shapes.small,
@@ -130,7 +139,7 @@ internal fun ContentSelectorEditDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -150,7 +159,7 @@ internal fun ContentSelectorEditDialog(
                         enabled = selectorText.isNotBlank(),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Save")
+                        Text(stringResource(R.string.common_save))
                     }
                 }
             }

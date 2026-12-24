@@ -9,10 +9,12 @@ import android.os.Environment
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.URLUtil
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.DownloadHistoryEntry
 import com.novelarrow.reader.data.repository.DownloadHistoryRepository
 import com.novelarrow.reader.ui.browser.BrowserUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,7 +64,7 @@ class BrowserGenericDownloadHandler(
             }
             else -> {
                 AppLogger.w(TAG, "Unsupported download URI scheme: $trimmedUrl ($fileName)")
-                uiState.update { it.copy(toastMessage = "Cannot download unsupported URI scheme") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_file_unsupported)) }
             }
         }
     }
@@ -116,7 +118,7 @@ class BrowserGenericDownloadHandler(
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed decoding data URI download: ${e.message}", e)
                 withContext(Dispatchers.Main) {
-                    uiState.update { it.copy(toastMessage = "Data URI download failed: ${e.message}") }
+                    uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_file_data_failed, e.message ?: e.javaClass.simpleName)) }
                 }
             }
         }
@@ -137,7 +139,7 @@ class BrowserGenericDownloadHandler(
                 if (!cookies.isNullOrBlank()) {
                     addRequestHeader("Cookie", cookies)
                 }
-                setDescription("Downloading $fileName")
+                setDescription(AppText.get(R.string.browser_file_downloading, fileName))
                 setTitle(fileName)
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
@@ -160,11 +162,11 @@ class BrowserGenericDownloadHandler(
                     )
                 )
             }
-            uiState.update { it.copy(toastMessage = "Downloading $fileName to Downloads...") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_file_downloading_to, fileName)) }
             AppLogger.i(TAG, "Enqueued generic download via DownloadManager: $fileName ($url)")
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed enqueuing download: ${e.message}", e)
-            uiState.update { it.copy(toastMessage = "Download failed: ${e.message}") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_download_failed, e.message ?: e.javaClass.simpleName)) }
         }
     }
 
@@ -177,7 +179,7 @@ class BrowserGenericDownloadHandler(
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed processing base64 download payload: ${e.message}", e)
                 withContext(Dispatchers.Main) {
-                    uiState.update { it.copy(toastMessage = "Blob download failed: ${e.message}") }
+                    uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_file_blob_failed, e.message ?: e.javaClass.simpleName)) }
                 }
             }
         }
@@ -209,12 +211,12 @@ class BrowserGenericDownloadHandler(
             )
 
             withContext(Dispatchers.Main) {
-                uiState.update { it.copy(toastMessage = "Downloaded $fileName to Downloads") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_file_downloaded, fileName)) }
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error writing bytes to ${targetFile.absolutePath}: ${e.message}", e)
             withContext(Dispatchers.Main) {
-                uiState.update { it.copy(toastMessage = "Download failed: ${e.message}") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_download_failed, e.message ?: e.javaClass.simpleName)) }
             }
         }
     }

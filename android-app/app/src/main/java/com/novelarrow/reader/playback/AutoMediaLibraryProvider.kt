@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioFileItem
 import com.novelarrow.reader.data.export.AudioFolderItem
 import com.novelarrow.reader.data.export.AudioLibraryContent
@@ -12,6 +13,7 @@ import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
@@ -134,7 +136,7 @@ class AutoMediaLibraryProvider(
             val audioContent = scanAudioSafe()
             val standaloneMatches = audioContent.standaloneFiles
                 .filter { it.name.contains(trimmed, ignoreCase = true) }
-                .mapNotNull { buildAudioFileItem(it, "Audio Studio") }
+                .mapNotNull { buildAudioFileItem(it, AppText.get(R.string.reader_audio_studio)) }
             val folderFileMatches = audioContent.folders.flatMap { folder ->
                 folder.files
                     .filter { it.name.contains(trimmed, ignoreCase = true) }
@@ -221,7 +223,7 @@ class AutoMediaLibraryProvider(
         val audioContent = scanAudioSafe()
         val folderItems = audioContent.folders.map(::buildAudioFolderItem)
         val standaloneItems = audioContent.standaloneFiles.mapNotNull {
-            buildAudioFileItem(it, "Audio Studio")
+            buildAudioFileItem(it, AppText.get(R.string.reader_audio_studio))
         }
         return folderItems + standaloneItems
     }
@@ -235,7 +237,7 @@ class AutoMediaLibraryProvider(
         val audioContent = scanAudioSafe()
         audioContent.standaloneFiles.forEach { item ->
             if (safeCanonicalPath(item) == canonicalPath) {
-                return buildAudioFileItem(item, "Audio Studio")
+                return buildAudioFileItem(item, AppText.get(R.string.reader_audio_studio))
             }
         }
         audioContent.folders.forEach { folder ->
@@ -265,28 +267,28 @@ class AutoMediaLibraryProvider(
 
     private fun buildTabContinueItem(): MediaItem = buildBrowsableItem(
         mediaId = AutoMediaIds.TAB_CONTINUE,
-        title = "Continue Listening",
+        title = AppText.get(R.string.playback_auto_continue),
         subtitle = null,
         mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
     )
 
     private fun buildTabNovelsItem(): MediaItem = buildBrowsableItem(
         mediaId = AutoMediaIds.TAB_NOVELS,
-        title = "Novels",
+        title = AppText.get(R.string.playback_auto_novels),
         subtitle = null,
         mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_AUDIO_BOOKS
     )
 
     private fun buildTabAudioStudioItem(): MediaItem = buildBrowsableItem(
         mediaId = AutoMediaIds.TAB_AUDIO_STUDIO,
-        title = "Audio Studio",
+        title = AppText.get(R.string.reader_audio_studio),
         subtitle = null,
         mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
     )
 
     private fun buildContinueEntryItem(novel: Novel): MediaItem = buildPlayableItem(
         mediaId = AutoMediaIds.novelContinueId(novel.id),
-        title = "Continue: ${novel.title}",
+        title = AppText.get(R.string.playback_auto_continue_novel, novel.title),
         subtitle = formatChapterProgress(novel),
         albumTitle = novel.title,
         mediaType = MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER
@@ -296,7 +298,7 @@ class AutoMediaLibraryProvider(
         val currentNum = currentChapterDisplayNumber(novel)
         return buildPlayableItem(
             mediaId = AutoMediaIds.novelContinueId(novel.id),
-            title = "Continue: Ch. $currentNum",
+            title = AppText.get(R.string.playback_auto_continue_chapter, currentNum),
             subtitle = novel.title,
             albumTitle = novel.title,
             mediaType = MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER
@@ -313,25 +315,24 @@ class AutoMediaLibraryProvider(
     private fun buildChunkItem(novelId: String, startIdx: Int, endIdx: Int): MediaItem =
         buildBrowsableItem(
             mediaId = AutoMediaIds.chapterChunkId(novelId, startIdx, endIdx),
-            title = "Chapters ${startIdx + 1}–${endIdx + 1}",
-            subtitle = "${endIdx - startIdx + 1} chapters",
+            title = AppText.get(R.string.playback_auto_chapter_range, startIdx + 1, endIdx + 1),
+            subtitle = AppText.plural(R.plurals.playback_chapters, endIdx - startIdx + 1, endIdx - startIdx + 1),
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
         )
 
     private fun buildChapterItem(novel: Novel, chapter: Chapter): MediaItem = buildPlayableItem(
         mediaId = AutoMediaIds.chapterId(novel.id, chapter.id),
-        title = chapter.title,
+        title = chapter.displayTitle,
         subtitle = novel.title,
         albumTitle = novel.title,
         mediaType = MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER
     )
 
     private fun buildAudioFolderItem(folder: AudioFolderItem): MediaItem {
-        val label = if (folder.fileCount == 1) "1 track" else "${folder.fileCount} tracks"
         return buildBrowsableItem(
             mediaId = AutoMediaIds.audioFolderId(folder.name),
             title = folder.name,
-            subtitle = "$label • ${folder.formattedSize}",
+            subtitle = AppText.plural(R.plurals.studio_folder_info, folder.fileCount, folder.fileCount, folder.formattedSize),
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
         )
     }
@@ -397,15 +398,16 @@ class AutoMediaLibraryProvider(
         if (novel.chapterCount <= 0) 0 else (novel.currentChapterIndex + 1).coerceIn(1, novel.chapterCount)
 
     private fun formatChapterProgress(novel: Novel): String =
-        if (novel.chapterCount <= 0) "No chapters" else "Ch. ${currentChapterDisplayNumber(novel)}/${novel.chapterCount}"
+        if (novel.chapterCount <= 0) {
+            AppText.get(R.string.playback_auto_no_chapters)
+        } else {
+            AppText.get(R.string.reader_chapter_short, currentChapterDisplayNumber(novel), novel.chapterCount)
+        }
 
     private fun formatNovelSubtitle(novel: Novel): String {
-        val countLabel = if (novel.chapterCount == 1) "1 chapter" else "${novel.chapterCount} chapters"
-        return if (novel.chapterCount <= 0) {
-            countLabel
-        } else {
-            "$countLabel • Ch. ${currentChapterDisplayNumber(novel)}/${novel.chapterCount}"
-        }
+        val count = novel.chapterCount
+        if (count <= 0) return AppText.get(R.string.playback_auto_no_chapters)
+        return AppText.plural(R.plurals.reader_novel_position, count, count, currentChapterDisplayNumber(novel))
     }
 
     private fun paginate(items: List<MediaItem>, page: Int, pageSize: Int): List<MediaItem> {

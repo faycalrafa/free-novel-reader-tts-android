@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,15 +37,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.car.CarServices
 import com.novelarrow.reader.playback.PlaybackProgress
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.theme.hairlineBorder
+import java.util.Locale
 
 /** The same bar as under the phone reader, larger: progress, place, timer, chapter, paragraph, play, speed. */
 @Composable
@@ -64,14 +70,17 @@ internal fun CarControls(services: CarServices, progress: PlaybackProgress) {
                 Text(placeText(progress), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 Text(paragraphText(progress), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(timerText(timerMinutes, timerSeconds), "Sleep timer", Icons.Outlined.Timer) { services.cycleSleepTimer() }
-                ControlButton(Icons.Default.SkipPrevious, "Previous chapter") { services.previousChapter() }
-                ControlButton(Icons.Default.FastRewind, "Previous paragraph") { services.previousParagraph() }
-                PlayButton(progress.isPlaying) { services.togglePlayPause() }
-                ControlButton(Icons.Default.FastForward, "Next paragraph") { services.nextParagraph() }
-                ControlButton(Icons.Default.SkipNext, "Next chapter") { services.nextChapter() }
-                TextButton(rateText(rate), "Speed") { services.cycleSpeed() }
+            // Player buttons are in the same order in every language.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(timerText(timerMinutes, timerSeconds), stringResource(R.string.reader_sleep_timer), Icons.Outlined.Timer) { services.cycleSleepTimer() }
+                    ControlButton(Icons.Default.SkipPrevious, stringResource(R.string.model_button_previous_chapter)) { services.previousChapter() }
+                    ControlButton(Icons.Default.FastRewind, stringResource(R.string.model_button_previous_paragraph)) { services.previousParagraph() }
+                    PlayButton(progress.isPlaying) { services.togglePlayPause() }
+                    ControlButton(Icons.Default.FastForward, stringResource(R.string.model_button_next_paragraph)) { services.nextParagraph() }
+                    ControlButton(Icons.Default.SkipNext, stringResource(R.string.model_button_next_chapter)) { services.nextChapter() }
+                    TextButton(rateText(rate), stringResource(R.string.car_speed)) { services.cycleSpeed() }
+                }
             }
         }
     }
@@ -81,12 +90,14 @@ internal fun CarControls(services: CarServices, progress: PlaybackProgress) {
 @Composable
 private fun ProgressLine(progress: PlaybackProgress, onSeek: (Float) -> Unit) {
     val seek by rememberUpdatedState(onSeek)
+    val label = stringResource(R.string.car_progress)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         Modifier
             .fillMaxWidth()
             .height(32.dp)
-            .semantics { contentDescription = "Progress" }
-            .pointerInput(Unit) { detectTapGestures { seek(it.x / size.width) } },
+            .semantics { contentDescription = label }
+            .pointerInput(isRtl) { detectTapGestures { seek(if (isRtl) 1f - it.x / size.width else it.x / size.width) } },
         contentAlignment = Alignment.CenterStart
     ) {
         Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer))
@@ -109,7 +120,7 @@ private fun PlayButton(isPlaying: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = if (isPlaying) "Pause" else "Play",
+            contentDescription = stringResource(if (isPlaying) R.string.common_pause else R.string.common_play),
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(42.dp)
         )
@@ -143,25 +154,31 @@ internal fun progressFraction(progress: PlaybackProgress): Float = when {
     else -> (progress.currentParagraphIndex + 1f) / progress.totalParagraphs
 }.coerceIn(0f, 1f)
 
+@Composable
 private fun placeText(progress: PlaybackProgress): String = when (progress.source) {
-    PlaybackSource.READER -> "Ch. ${progress.chapterIndex + 1} / ${progress.totalChapters}"
-    PlaybackSource.BROWSER -> "Web page"
-    PlaybackSource.AUDIO_FILE -> "Track ${progress.currentParagraphIndex + 1} / ${progress.totalParagraphs}"
+    PlaybackSource.READER -> stringResource(R.string.reader_chapter_short, progress.chapterIndex + 1, progress.totalChapters)
+    PlaybackSource.BROWSER -> stringResource(R.string.car_web_page)
+    PlaybackSource.AUDIO_FILE -> stringResource(R.string.car_track, progress.currentParagraphIndex + 1, progress.totalParagraphs)
     else -> ""
 }
 
+@Composable
 private fun paragraphText(progress: PlaybackProgress): String = when {
     progress.source == PlaybackSource.AUDIO_FILE -> "${clock(progress.audioFilePositionMs)} / ${clock(progress.audioFileDurationMs)}"
     progress.totalParagraphs <= 0 -> ""
-    else -> "¶ ${progress.currentParagraphIndex + 1} / ${progress.totalParagraphs} (${(progressFraction(progress) * 100).toInt()}%)"
+    else -> stringResource(
+        R.string.car_paragraph, progress.currentParagraphIndex + 1, progress.totalParagraphs, (progressFraction(progress) * 100).toInt()
+    )
 }
 
-private fun clock(ms: Long): String = "%d:%02d".format(ms / 60_000, ms / 1_000 % 60)
+private fun clock(ms: Long): String = "%d:%02d".format(Locale.US, ms / 60_000, ms / 1_000 % 60)
 
-private fun rateText(rate: Float): String = "${"%.2f".format(rate).trimEnd('0').trimEnd('.', ',')}x"
+@Composable
+private fun rateText(rate: Float): String = stringResource(R.string.common_speed, "%.2f".format(Locale.US, rate).trimEnd('0').trimEnd('.'))
 
+@Composable
 private fun timerText(minutes: Int, seconds: Int): String = when {
-    minutes <= 0 -> "Off"
-    seconds > 0 -> "%d:%02d".format(seconds / 60, seconds % 60)
-    else -> "${minutes}m"
+    minutes <= 0 -> stringResource(R.string.reader_off)
+    seconds > 0 -> "%d:%02d".format(Locale.US, seconds / 60, seconds % 60)
+    else -> stringResource(R.string.reader_minutes_short, minutes)
 }

@@ -2,12 +2,14 @@ package com.novelarrow.reader.ui.browser.delegate
 
 import android.app.Application
 import android.util.Log
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.WebContentExtractor
 import com.novelarrow.reader.data.browser.DomContentVerifier
 import com.novelarrow.reader.data.browser.WebNovelDownloader
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.ui.browser.BrowserUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,7 +112,7 @@ class BrowserChapterExtractor(
                     uiState.update {
                         it.copy(
                             lastDownloadedNovel = updatedNovel,
-                            toastMessage = "Saved $novelTitle Ch. $chapterNumber to Downloads/NovelReader!"
+                            toastMessage = AppText.get(R.string.browser_chapter_saved_novel, novelTitle, chapterNumber)
                         )
                     }
                 }
@@ -118,7 +120,7 @@ class BrowserChapterExtractor(
                 AppLogger.e(TAG, "Error saving downloaded chapter from script: ${e.message}", e)
                 withContext(Dispatchers.Main) {
                     uiState.update {
-                        it.copy(toastMessage = "Failed to save Chapter $chapterNumber: ${e.message}")
+                        it.copy(toastMessage = AppText.get(R.string.browser_chapter_save_failed, chapterNumber, e.message ?: e.javaClass.simpleName))
                     }
                 }
             }
@@ -131,7 +133,7 @@ class BrowserChapterExtractor(
         val detected = WebNovelDownloader.detectNovelInfo(currentUrl, pageTitle)
         if (WebNovelDownloader.chapterAlreadyExists(application, detected.novelTitle, detected.chapterNumber, currentUrl)) {
             uiState.update {
-                it.copy(toastMessage = "Chapter ${detected.chapterNumber} already downloaded for ${detected.novelTitle}")
+                it.copy(toastMessage = AppText.get(R.string.browser_chapter_exists, detected.chapterNumber, detected.novelTitle))
             }
             return
         }
@@ -140,7 +142,7 @@ class BrowserChapterExtractor(
 
     fun extractAndSaveChapter(isBatch: Boolean) {
         if (!isBatch) {
-            uiState.update { it.copy(toastMessage = "Extracting chapter content...") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_chapter_extracting)) }
         }
         val settings = uiState.value.settings
         val currentUrl = uiState.value.currentUrl
@@ -170,7 +172,7 @@ class BrowserChapterExtractor(
             val detected = WebNovelDownloader.detectNovelInfo(currentUrl, title)
             if (WebNovelDownloader.chapterAlreadyExists(application, detected.novelTitle, detected.chapterNumber, currentUrl)) {
                 uiState.update {
-                    it.copy(toastMessage = "Chapter ${detected.chapterNumber} already downloaded for ${detected.novelTitle}")
+                    it.copy(toastMessage = AppText.get(R.string.browser_chapter_exists, detected.chapterNumber, detected.novelTitle))
                 }
                 return
             }
@@ -209,12 +211,12 @@ class BrowserChapterExtractor(
                     uiState.update {
                         it.copy(
                             lastDownloadedNovel = updatedNovel,
-                            toastMessage = "Saved Chapter ${detected.chapterNumber} to Downloads/NovelReader/${detected.novelTitle}!"
+                            toastMessage = AppText.get(R.string.browser_chapter_saved, detected.chapterNumber, detected.novelTitle)
                         )
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error saving single page: ${e.message}")
-                    uiState.update { it.copy(toastMessage = "Error saving page: ${e.message}") }
+                    uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_page_save_failed, e.message ?: e.javaClass.simpleName)) }
                 }
             }
         } else {
@@ -230,7 +232,7 @@ class BrowserChapterExtractor(
 
             if (paragraphs.isEmpty()) {
                 AppLogger.w(TAG, "Extracted 0 paragraphs for Chapter $chapterNum. Waiting for DOM content to load...")
-                uiState.update { it.copy(downloadStatus = "Waiting for chapter content to render...") }
+                uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_wait_render)) }
                 startDomContentVerification()
                 return
             }
@@ -239,7 +241,7 @@ class BrowserChapterExtractor(
                 val currentSample = DomContentVerifier.createChapterFingerprint(paragraphs)
                 if (DomContentVerifier.isDuplicateContent(title, currentSample, getLastExtractedHeading(), getLastExtractedSample(), urlChanged = urlChanged)) {
                     AppLogger.w(TAG, "Duplicate DOM content detected for Chapter $chapterNum. Waiting for DOM update...")
-                    uiState.update { it.copy(downloadStatus = "Waiting for DOM re-render...") }
+                    uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_wait_dom)) }
                     startDomContentVerification()
                     return
                 }
@@ -255,7 +257,7 @@ class BrowserChapterExtractor(
                     it.copy(
                         downloadRemainingCount = newRemaining,
                         downloadCurrentChapter = nextChapterNum,
-                        downloadStatus = "Chapter $chapterNum already saved, advancing to next..."
+                        downloadStatus = AppText.get(R.string.browser_batch_exists, chapterNum)
                     )
                 }
                 if (newRemaining <= 0) {
@@ -265,8 +267,8 @@ class BrowserChapterExtractor(
                     uiState.update {
                         it.copy(
                             isDownloading = false,
-                            downloadStatus = "Completed",
-                            toastMessage = "Finished batch download for $novelTitle!"
+                            downloadStatus = AppText.get(R.string.browser_batch_completed),
+                            toastMessage = AppText.get(R.string.browser_batch_completed_toast, novelTitle)
                         )
                     }
                 } else {
@@ -320,7 +322,7 @@ class BrowserChapterExtractor(
                             downloadRemainingCount = newRemaining,
                             downloadCurrentChapter = nextChapterNum,
                             lastDownloadedNovel = updatedNovel,
-                            downloadStatus = "Saved Chapter $chapterNum (100%)"
+                            downloadStatus = AppText.get(R.string.browser_batch_saved, chapterNum)
                         )
                     }
 
@@ -329,18 +331,20 @@ class BrowserChapterExtractor(
                         uiState.update {
                             it.copy(
                                 isDownloading = false,
-                                downloadStatus = "Completed",
-                                toastMessage = "Successfully downloaded ${it.downloadTotalCount} chapters for $novelTitle!"
+                                downloadStatus = AppText.get(R.string.browser_batch_completed),
+                                toastMessage = AppText.plural(
+                                    R.plurals.browser_batch_finished, it.downloadTotalCount, it.downloadTotalCount, novelTitle
+                                )
                             )
                         }
                     } else {
-                        uiState.update { it.copy(downloadStatus = "Loading next chapter...") }
+                        uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_loading_next)) }
                         clickNextChapter()
                         startDomContentVerification()
                     }
                 } catch (e: Exception) {
                     AppLogger.e(TAG, "Failed to save downloaded chapter: ${e.message}", e)
-                    uiState.update { it.copy(toastMessage = "Error saving chapter: ${e.message}") }
+                    uiState.update { it.copy(toastMessage = AppText.get(R.string.browser_chapter_error, e.message ?: e.javaClass.simpleName)) }
                 }
             }
         }

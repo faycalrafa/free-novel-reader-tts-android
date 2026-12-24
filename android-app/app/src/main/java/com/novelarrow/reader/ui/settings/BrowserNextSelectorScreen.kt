@@ -23,13 +23,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
+import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
@@ -76,16 +77,13 @@ fun BrowserNextSelectorScreen(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             singleLine = true,
-                            textStyle = TextStyle(
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 16.sp
-                            ),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             decorationBox = { innerTextField ->
                                 Box(contentAlignment = Alignment.CenterStart) {
                                     if (searchQuery.isEmpty()) {
                                         Text(
-                                            "Search Next Chapter rules...",
+                                            stringResource(R.string.settings_next_search),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                         )
@@ -97,7 +95,7 @@ fun BrowserNextSelectorScreen(
                         )
                     } else {
                         Text(
-                            text = "Next Chapter Selectors (${rules.size})",
+                            text = stringResource(R.string.settings_next_title, rules.size),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -111,22 +109,22 @@ fun BrowserNextSelectorScreen(
                             onNavigateBack()
                         }
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     if (isSearchActive) {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear))
                             }
                         }
                     } else {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.common_search))
                         }
                         IconButton(onClick = onResetDefaults) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = "Reset to Defaults")
+                            Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.common_reset_defaults))
                         }
                     }
                 }
@@ -142,7 +140,7 @@ fun BrowserNextSelectorScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Next Selector Rule")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.settings_next_add))
             }
         },
         modifier = modifier
@@ -176,7 +174,7 @@ fun BrowserNextSelectorScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Next Chapter selector rules allow you to target the next button per specific website or globally. Active rules for the loaded domain are prioritized before generic fallbacks.",
+                            text = stringResource(R.string.settings_next_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -193,7 +191,7 @@ fun BrowserNextSelectorScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (searchQuery.isNotBlank()) "No matching next chapter rules found" else "No next chapter rules configured. Tap '+' to create one.",
+                            text = if (searchQuery.isNotBlank()) stringResource(R.string.settings_next_no_match) else stringResource(R.string.settings_next_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -227,7 +225,7 @@ fun BrowserNextSelectorScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = rule.name.ifBlank { "Next Selector" },
+                                        text = rule.name.ifBlank { stringResource(R.string.settings_next_unnamed) },
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -252,10 +250,7 @@ fun BrowserNextSelectorScreen(
                                 Text(
                                     text = rule.selector,
                                     color = LocalAppTokens.current.codeText,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 12.sp
-                                    ),
+                                    style = CodeTextStyle,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                                 )
                             }
@@ -287,7 +282,7 @@ fun BrowserNextSelectorScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = if (rule.domain.isNotBlank()) rule.domain else "Global",
+                                            text = if (rule.domain.isNotBlank()) rule.domain else stringResource(R.string.settings_scope_global),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                             color = if (rule.domain.isNotBlank()) MaterialTheme.colorScheme.onSecondaryContainer
                                             else MaterialTheme.colorScheme.onTertiaryContainer
@@ -303,7 +298,7 @@ fun BrowserNextSelectorScreen(
                                         },
                                         modifier = Modifier.size(32.dp)
                                     ) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.common_edit), modifier = Modifier.size(16.dp))
                                     }
                                     IconButton(
                                         onClick = { ruleToDelete = rule },
@@ -311,7 +306,7 @@ fun BrowserNextSelectorScreen(
                                     ) {
                                         Icon(
                                             Icons.Default.Delete,
-                                            contentDescription = "Delete",
+                                            contentDescription = stringResource(R.string.common_delete),
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -351,8 +346,8 @@ fun BrowserNextSelectorScreen(
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { ruleToDelete = null },
-            title = { Text("Delete Next Selector Rule?") },
-            text = { Text("Are you sure you want to delete '${rule.name.ifBlank { rule.selector }}'?") },
+            title = { Text(stringResource(R.string.settings_next_delete_question)) },
+            text = { Text(stringResource(R.string.settings_delete_named, rule.name.ifBlank { rule.selector })) },
             confirmButton = {
                 TextButton(
                     shape = MaterialTheme.shapes.small,
@@ -362,12 +357,12 @@ fun BrowserNextSelectorScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { ruleToDelete = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layout_quick_toolbar_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -18,7 +19,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:visibility="gone"
-        android:contentDescription="BookReader"
+        android:contentDescription="@string/app_name"
         android:src="@drawable/ic_notification_toolbar" />
 
     <!-- Info Column (Title & Chapter Progress) -->
@@ -36,7 +37,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="BookReader"
+            android:text="@string/app_name"
             android:textColor="#E4E4E7"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -47,7 +48,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Resume Reading"
+            android:text="@string/playback_tile"
             android:textColor="#8E8E93"
             android:textSize="11sp" />
     </LinearLayout>
@@ -55,6 +56,7 @@
     <!-- Action Buttons Row -->
     <LinearLayout
         android:id="@+id/layout_toolbar_actions"
+        android:layoutDirection="ltr"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -70,7 +72,7 @@
             android:gravity="center"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:text="1.0x"
+            tools:text="1.0x"
             android:textColor="#E4E4E7"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -85,7 +87,7 @@
             android:gravity="center"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:text="💤 Off"
+            android:text="@string/playback_toolbar_timer_off"
             android:textColor="#E4E4E7"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -96,7 +98,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:background="@android:color/transparent"
-            android:contentDescription="Previous Chapter"
+            android:contentDescription="@string/model_button_previous_chapter"
             android:scaleType="centerInside"
             android:padding="6dp"
             android:src="@drawable/ic_toolbar_prev" />
@@ -109,7 +111,7 @@
             android:layout_marginStart="2dp"
             android:layout_marginEnd="2dp"
             android:background="@drawable/ic_toolbar_play_bg"
-            android:contentDescription="Play or Pause"
+            android:contentDescription="@string/model_button_play_pause"
             android:scaleType="centerInside"
             android:padding="8dp"
             android:src="@drawable/ic_toolbar_play" />
@@ -120,7 +122,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:background="@android:color/transparent"
-            android:contentDescription="Next Chapter"
+            android:contentDescription="@string/model_button_next_chapter"
             android:scaleType="centerInside"
             android:padding="6dp"
             android:src="@drawable/ic_toolbar_next" />
@@ -131,7 +133,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:background="@android:color/transparent"
-            android:contentDescription="Site Next Chapter"
+            android:contentDescription="@string/playback_toolbar_site_next"
             android:scaleType="centerInside"
             android:padding="6dp"
             android:src="@drawable/ic_toolbar_site_next" />
@@ -143,7 +145,7 @@
             android:layout_height="26dp"
             android:layout_marginStart="2dp"
             android:background="@android:color/transparent"
-            android:contentDescription="Close Toolbar"
+            android:contentDescription="@string/playback_toolbar_close"
             android:scaleType="centerInside"
             android:padding="4dp"
             android:src="@drawable/ic_notification_toolbar_close" />

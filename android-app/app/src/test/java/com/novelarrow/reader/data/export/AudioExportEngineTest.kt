@@ -57,6 +57,23 @@ class AudioExportEngineTest {
     }
 
     @Test
+    fun testSplitTextArabicPunctuation() {
+        val question = "هل وصل الفارس إلى المدينة قبل الغروب يا ترى؟ "
+        val fullText = question.repeat(200).trim()
+
+        val chunks = AudioExportEngine.splitTextIntoSafeChunks(fullText)
+        assertTrue(chunks.size >= 2)
+        assertTrue(chunks.all { it.length <= 3500 && it.endsWith("؟") })
+    }
+
+    @Test
+    fun testSanitizeFilenameKeepsEveryScript() {
+        assertEquals("الفَصْل ١_ البداية", AudioExportEngine.sanitizeFilename("الفَصْل ١: البداية"))
+        assertEquals("诡秘之主", AudioExportEngine.sanitizeFilename("诡秘之主"))
+        assertTrue(AudioExportEngine.sanitizeFilename("ب".repeat(300)).toByteArray().size <= 100)
+    }
+
+    @Test
     fun testSanitizeFilename() {
         val safe = AudioExportEngine.sanitizeFilename("Lord of the Mysteries: Chapter 01 [Translated]")
         assertEquals("Lord of the Mysteries_ Chapter 01 _Translated_", safe)

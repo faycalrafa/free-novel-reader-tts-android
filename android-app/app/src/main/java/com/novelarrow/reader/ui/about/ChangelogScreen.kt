@@ -30,6 +30,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.novelarrow.reader.theme.ltr
+import com.novelarrow.reader.R
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,13 +66,13 @@ fun ChangelogScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.common_back),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Version History & Changes",
+                        text = stringResource(R.string.about_history),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -105,12 +109,12 @@ fun ChangelogScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Release Log (Newest to Oldest)",
+                                text = stringResource(R.string.about_history_order),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "Full history of architectural updates, new features, and fixes since v1.0.0.",
+                                text = stringResource(R.string.about_history_order_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
@@ -143,7 +147,7 @@ fun ChangelogScreen(
                                 ) {
                                     Text(
                                         text = release.version,
-                                        style = MaterialTheme.typography.labelMedium.copy(
+                                        style = MaterialTheme.typography.labelMedium.ltr().copy(
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (release == FullReleaseHistory.first()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
                                         ),
@@ -153,7 +157,7 @@ fun ChangelogScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = release.date,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.bodySmall.ltr().copy(fontSize = 11.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -174,7 +178,7 @@ fun ChangelogScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "Latest",
+                                            text = stringResource(R.string.about_history_latest),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -188,7 +192,7 @@ fun ChangelogScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = release.title,
+                            text = stringResource(release.title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -198,7 +202,7 @@ fun ChangelogScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            release.changes.forEach { change ->
+                            stringArrayResource(release.changes).forEach { change ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.Top
@@ -213,7 +217,7 @@ fun ChangelogScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = change,
-                                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                                     )
                                 }

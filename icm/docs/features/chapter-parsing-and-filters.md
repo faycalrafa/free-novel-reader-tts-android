@@ -18,7 +18,8 @@ it finds the story text, cuts what the user does not want to hear, and rewrites 
 4. **Drop lines that are not story**, such as "Next chapter" (`ContentFilterRules.isNonContentText`).
 5. **Header and footer skips** (`HeaderFooterTrimmer`). Reading starts at the first header match and
    ends before the first footer match. The matched header text itself stays.
-6. **Split** paragraphs over 240 characters into sentences (`SentenceSplitter`, also for CJK).
+6. **Split** paragraphs over 240 characters into sentences (`SentenceSplitter`, also for CJK and Arabic:
+   `؟` and `۔` end a sentence).
 7. **Words for speech** (`PronunciationFilterEngine`): replacements first, then skip words.
    `Paragraph.rawText` keeps the original, `Paragraph.spokenText` holds the result.
 8. **Merge** paragraphs of ten words or fewer into the next one (`mergeShortParagraphs`), because
@@ -30,6 +31,8 @@ state and gives the same result to the player and the reader. Web pages enter th
 steps 2 and 3 with JavaScript in the page.
 
 Every filter that removed something returns a `RuleImpact`. The dock lists them and can switch one off.
+
+Chapters of imported books are clean HTML made by [`book-import.md`](book-import.md) and go through the same steps.
 
 ## Key files
 

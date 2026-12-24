@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_cancel">إلغاء</string>
+    <string name="common_close">إغلاق</string>
+    <string name="common_save">حفظ</string>
+    <string name="common_delete">حذف</string>
+    <string name="common_share">مشاركة</string>
+    <string name="common_ok">حسنًا</string>
+    <string name="common_copy">نسخ</string>
+    <string name="common_open">فتح</string>
+    <string name="common_back">رجوع</string>
+    <string name="common_edit">تعديل</string>
+    <string name="common_add">إضافة</string>
+    <string name="common_remove">إزالة</string>
+    <string name="common_rename">إعادة تسمية</string>
+    <string name="common_done">تم</string>
+    <string name="common_dismiss">تجاهل</string>
+    <string name="common_later">لاحقًا</string>
+    <string name="common_reset">إعادة ضبط</string>
+    <string name="common_reset_defaults">استعادة الإعدادات الافتراضية</string>
+    <string name="common_enable">تفعيل</string>
+    <string name="common_enabled">مفعّل</string>
+    <string name="common_install">تثبيت</string>
+    <string name="common_try_again">أعد المحاولة</string>
+    <string name="common_search">بحث</string>
+    <string name="common_clear">مسح</string>
+    <string name="common_clear_search">مسح البحث</string>
+    <string name="common_other_search">جرّب كلمة بحث أخرى</string>
+    <string name="common_settings">الإعدادات</string>
+    <string name="common_library_menu">قائمة المكتبة</string>
+    <string name="common_play">تشغيل</string>
+    <string name="common_pause">إيقاف مؤقت</string>
+    <string name="common_stop">إيقاف</string>
+    <string name="common_next">التالي</string>
+    <string name="common_previous">السابق</string>
+    <string name="common_example">مثال: \u2066%1$s\u2069</string>
+    <string name="common_speed">%1$s×</string>
+</resources>

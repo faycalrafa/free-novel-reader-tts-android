@@ -5,12 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.novelarrow.reader.MainActivity
 import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.FileFusionManager
+import com.novelarrow.reader.util.AppText
 import java.io.File
 
 /** The notifications of [AudioExportService]: progress with a cancel button, and the finished file to share. */
@@ -38,11 +40,11 @@ internal class AudioExportNotifications(private val service: Service) {
         return NotificationCompat.Builder(service, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_toolbar)
             .setContentTitle(title)
-            .setContentText(text.ifBlank { "Export in progress" })
+            .setContentText(text.ifBlank { AppText.get(R.string.playback_export_running) })
             .setProgress(100, percent, percent == 0)
             .setOngoing(true)
             .setContentIntent(openPending)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel", cancelPending)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, AppText.get(R.string.common_cancel), cancelPending)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
@@ -56,7 +58,7 @@ internal class AudioExportNotifications(private val service: Service) {
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
 
         val shareIntent = FileFusionManager.createShareIntent(service, fileToShare, mimeType)
-        val shareChooser = Intent.createChooser(shareIntent, "Share exported file").apply {
+        val shareChooser = Intent.createChooser(shareIntent, AppText.get(R.string.playback_export_share)).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         val sharePending = PendingIntent.getActivity(
@@ -79,23 +81,24 @@ internal class AudioExportNotifications(private val service: Service) {
         nm.notify(NOTIFICATION_ID + 1, completeNotification)
     }
 
-    fun createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "BookReader Export & Audio Studio",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Shows progress of MP3 creation, file fusion, and folder exports"
-                setShowBadge(false)
-            }
-            val nm = service.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
-        }
-    }
-
     companion object {
         private const val CHANNEL_ID = "bookreader_export_channel"
         const val NOTIFICATION_ID = 3001
+
+        /** Made again with the same id when the interface language changes: that renames it. */
+        fun createChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    AppText.get(R.string.playback_export_channel),
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = AppText.get(R.string.playback_export_channel_note)
+                    setShowBadge(false)
+                }
+                val nm = context.getSystemService(NotificationManager::class.java)
+                nm.createNotificationChannel(channel)
+            }
+        }
     }
 }

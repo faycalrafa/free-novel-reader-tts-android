@@ -23,11 +23,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.theme.panelEdge
 
 @Composable
@@ -60,7 +63,7 @@ fun ReaderTopBar(
                     onClick = onMenuClick,
                     modifier = Modifier.size(38.dp)
                 ) {
-                    Icon(Icons.Default.Menu, contentDescription = "Library Drawer", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.reader_drawer), modifier = Modifier.size(20.dp))
                 }
 
                 Column(
@@ -81,7 +84,7 @@ fun ReaderTopBar(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface
-                                ),
+                                ).ltr(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -96,7 +99,7 @@ fun ReaderTopBar(
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.Headphones,
-                        contentDescription = if (isPlaying) "Stop Reading Session" else "Start Reading Aloud",
+                        contentDescription = if (isPlaying) stringResource(R.string.reader_stop_reading) else stringResource(R.string.reader_start_reading),
                         tint = if (isPlaying) MaterialTheme.colorScheme.error else if (isTtsDockVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
@@ -109,7 +112,7 @@ fun ReaderTopBar(
                     ) {
                         Icon(
                             Icons.Default.Code,
-                            contentDescription = "Edit chapter code",
+                            contentDescription = stringResource(R.string.reader_edit_code),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -120,7 +123,7 @@ fun ReaderTopBar(
                     onClick = onSettingsClick,
                     modifier = Modifier.size(38.dp)
                 ) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.common_settings), modifier = Modifier.size(20.dp))
                 }
             }
         }

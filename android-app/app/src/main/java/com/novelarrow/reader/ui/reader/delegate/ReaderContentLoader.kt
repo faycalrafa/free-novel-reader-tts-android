@@ -1,5 +1,6 @@
 package com.novelarrow.reader.ui.reader.delegate
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.repository.LibraryRepository
@@ -9,6 +10,7 @@ import com.novelarrow.reader.playback.ChapterPreloader
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -343,7 +345,7 @@ class ReaderContentLoader(
             uiState.update {
                 it.copy(
                     isLoading = false,
-                    toastMessage = "Failed to load chapter: ${e.message}"
+                    toastMessage = AppText.get(R.string.reader_chapter_failed, e.message ?: e.javaClass.simpleName)
                 )
             }
             return false

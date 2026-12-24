@@ -14,7 +14,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric gives the texts of the resources.
+@RunWith(RobolectricTestRunner::class)
 class BackupRestoreManagerTest {
 
     @get:Rule

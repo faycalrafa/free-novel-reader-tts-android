@@ -2,7 +2,11 @@ package com.novelarrow.reader.playback
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric gives the texts of the resources.
+@RunWith(RobolectricTestRunner::class)
 class QuickToolbarFormattingTest {
 
     @Test

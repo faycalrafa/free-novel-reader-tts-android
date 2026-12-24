@@ -33,10 +33,12 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.novelarrow.reader.util.AppLanguage
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** What the host's own buttons leave free, as padding from the edges of the car surface. */
@@ -74,6 +76,7 @@ class CarDisplay(
     private var virtualDisplay: VirtualDisplay? = null
     private var window: CarWindow? = null
     private var heartbeat: Job? = null
+    private var languageWatch: Job? = null
     private var framesDrawn = 0
 
     fun show(container: SurfaceContainer) {
@@ -120,6 +123,7 @@ class CarDisplay(
         }
         AppLogger.i(TAG, "Car window shown on display ${created.display.displayId}, state ${stateName(created.display)}")
         startHeartbeat(created.display)
+        languageWatch = scope.launch { AppLanguage.changes.drop(1).collect { carWindow.showContent() } }
     }
 
     /** Lets go of the surface before it returns: the host destroys it right after. */
@@ -128,6 +132,8 @@ class CarDisplay(
         input.touchView = null
         heartbeat?.cancel()
         heartbeat = null
+        languageWatch?.cancel()
+        languageWatch = null
         window?.let {
             it.window?.removeFrameListener()
             it.close()
@@ -165,7 +171,8 @@ class CarDisplay(
         if (area == null || area.isEmpty || dpi <= 0) return PaddingValues()
         val density = dpi / DisplayMetrics.DENSITY_DEFAULT.toFloat()
         fun toDp(px: Int) = (px.coerceAtLeast(0) / density).dp
-        return PaddingValues(toDp(area.left), toDp(area.top), toDp(width - area.right), toDp(height - area.bottom))
+        // The sides of the screen, whatever the layout direction.
+        return PaddingValues.Absolute(toDp(area.left), toDp(area.top), toDp(width - area.right), toDp(height - area.bottom))
     }
 
     /** Shows whether the window still draws when nobody touches it, for example with the phone screen off. */
@@ -251,7 +258,17 @@ private class CarWindow(
             setViewTreeViewModelStoreOwner(this@CarWindow)
             setViewTreeSavedStateRegistryOwner(this@CarWindow)
         }
-        setContentView(ComposeView(context).apply { setContent(content) })
+        showContent()
+    }
+
+    /** Builds the pages in the interface language, which can differ from the language of the phone. */
+    fun showContent() {
+        val localized = AppLanguage.context(context)
+        setContentView(ComposeView(localized).apply {
+            // Otherwise taken from the window, which follows the phone.
+            layoutDirection = localized.resources.configuration.layoutDirection
+            setContent(content)
+        })
     }
 
     override fun onStart() {

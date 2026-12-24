@@ -29,11 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.data.model.RuleType
 import com.novelarrow.reader.theme.LocalAppTokens
@@ -69,12 +72,12 @@ fun ActiveFiltersDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        "Active Rules & Filters (${rules.size})",
+                        stringResource(R.string.reader_active_rules_count, rules.size),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(20.dp))
                 }
             }
         },
@@ -87,7 +90,7 @@ fun ActiveFiltersDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "No filters or rules are currently applied to this chapter.",
+                        stringResource(R.string.reader_active_rules_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -120,7 +123,7 @@ fun ActiveFiltersDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = rule.ruleType.label,
+                                            text = stringResource(rule.ruleType.labelRes),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 color = MaterialTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.SemiBold
@@ -130,7 +133,11 @@ fun ActiveFiltersDialog(
                                             Spacer(modifier = Modifier.width(6.dp))
                                             val isContentSelector = rule.ruleType == RuleType.CONTENT_SELECTOR ||
                                                     rule.ruleType == RuleType.CONTENT_CONTAINER
-                                            val badgeText = if (isContentSelector) "+${rule.charsFiltered} chars" else "-${rule.charsFiltered} chars"
+                                            val badgeText = pluralStringResource(
+                                                if (isContentSelector) R.plurals.reader_chars_added else R.plurals.reader_chars_removed,
+                                                rule.charsFiltered,
+                                                rule.charsFiltered
+                                            )
                                             val badgeColor = if (isContentSelector) LocalAppTokens.current.success else LocalAppTokens.current.danger
                                             Surface(
                                                 shape = RoundedCornerShape(4.dp),
@@ -178,7 +185,7 @@ fun ActiveFiltersDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Done")
+                Text(stringResource(R.string.common_done))
             }
         }
     )

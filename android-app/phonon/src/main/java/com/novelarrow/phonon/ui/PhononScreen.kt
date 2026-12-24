@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -29,17 +29,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.novelarrow.phonon.R
 import com.novelarrow.phonon.engine.EngineState
 import com.novelarrow.phonon.engine.PackDownloads
 import com.novelarrow.phonon.engine.PackState
@@ -51,7 +54,7 @@ import com.novelarrow.phonon.theme.hairlineBorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val BOOK_READER = "com.novelarrow.reader"
+private const val LANGUAGES = 2 // the tab's position
 
 /** What the screen reads from disk. */
 private data class ScreenData(
@@ -67,6 +70,7 @@ fun PhononScreen() {
     val engine by PhononEngine.state.collectAsStateWithLifecycle()
     val packs by PackDownloads.states.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val saved = rememberSaveableStateHolder()
 
     val preview = remember { VoicePreview(context) }
     DisposableEffect(preview) { onDispose { preview.close() } }
@@ -82,21 +86,12 @@ fun PhononScreen() {
             ScreenData(VoiceCatalog.all(context), settings.defaultVoice, settings.isGuideDismissed)
         }
     }
-    // BookReader may be installed while this app is in the background.
-    var resumes by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
-    var bookReader by remember { mutableStateOf<Intent?>(null) }
-    LaunchedEffect(resumes) {
-        bookReader = withContext(Dispatchers.IO) {
-            context.packageManager.getLaunchIntentForPackage(BOOK_READER)
-        }
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Phonon Voices", style = MaterialTheme.typography.titleLarge) },
+                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
+                actions = { BookReaderButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },
@@ -104,25 +99,14 @@ fun PhononScreen() {
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             StatusCard(engine) { PhononEngine.prepare(context) }
             if (data?.guideDismissed == false) {
-                GuideCard(
-                    onOpen = bookReader?.let { intent -> { open(context, intent) } },
-                    onDismiss = {
-                        PhononSettings(context).isGuideDismissed = true
-                        choices++
-                    },
-                )
-            }
-            SecondaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
-                listOf("Voices", "Languages", "About").forEachIndexed { index, title ->
-                    Tab(
-                        selected = tab == index,
-                        onClick = {
-                            if (tab != index) preview.stop()
-                            tab = index
-                        },
-                        text = { Text(title) },
-                    )
+                GuideCard {
+                    PhononSettings(context).isGuideDismissed = true
+                    choices++
                 }
+            }
+            AppTabs(tab) {
+                if (tab != it) preview.stop()
+                tab = it
             }
             when (tab) {
                 0 -> data?.let { loaded ->
@@ -131,10 +115,38 @@ fun PhononScreen() {
                         choices++
                     }
                 }
-                1 -> LanguagesTab(packs)
+                // Keeps the studio's choices while another tab is shown.
+                1 -> data?.let { loaded ->
+                    saved.SaveableStateProvider("studio") {
+                        StudioTab(loaded.voices, preview) {
+                            preview.stop()
+                            tab = LANGUAGES
+                        }
+                    }
+                }
+                LANGUAGES -> LanguagesTab(packs)
                 else -> AboutTab()
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val tabs: @Composable () -> Unit = {
+        listOf(R.string.tab_voices, R.string.tab_studio, R.string.tab_languages, R.string.tab_about)
+            .forEachIndexed { index, title ->
+                Tab(selected = selected == index, onClick = { onSelect(index) }, text = { Text(stringResource(title)) })
+            }
+    }
+    val configuration = LocalConfiguration.current
+    val color = MaterialTheme.colorScheme.surface
+    // Four labels do not fit side by side on a narrow screen or with large text.
+    if (configuration.screenWidthDp / configuration.fontScale < 340) {
+        SecondaryScrollableTabRow(selectedTabIndex = selected, containerColor = color, edgePadding = 0.dp, tabs = tabs)
+    } else {
+        SecondaryTabRow(selectedTabIndex = selected, containerColor = color, tabs = tabs)
     }
 }
 
@@ -167,7 +179,7 @@ private fun StatusCard(state: EngineState, onRetry: () -> Unit) {
         EngineState.Ready -> Unit
         EngineState.Preparing -> PhononCard {
             Text(
-                "Preparing the voices. This happens once after installing.",
+                stringResource(R.string.preparing_voices),
                 style = MaterialTheme.typography.bodyMedium,
             )
             LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -178,22 +190,19 @@ private fun StatusCard(state: EngineState, onRetry: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
-            TextButton(onClick = onRetry) { Text("Try again") }
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
     }
 }
 
 @Composable
-private fun GuideCard(onOpen: (() -> Unit)?, onDismiss: () -> Unit) {
+private fun GuideCard(onDismiss: () -> Unit) {
     PhononCard {
-        Text("Use it in BookReader", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Open Voice Engine in BookReader, tap Switch Engine and choose Phonon Voices.",
+            stringResource(R.string.guide_text),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onOpen != null) TextButton(onClick = onOpen) { Text("Open BookReader") }
-            TextButton(onClick = onDismiss) { Text("Got it") }
-        }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it)) }
     }
 }

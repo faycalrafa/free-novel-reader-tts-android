@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,11 +40,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.car.CarAreas
 import com.novelarrow.reader.car.CarInput
 import com.novelarrow.reader.car.CarNavigator
@@ -110,40 +115,43 @@ private fun TopBar(services: CarServices, navigator: CarNavigator, progress: Pla
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (navigator.canGoBack) {
-            BarButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back") { navigator.back() }
+            BarButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back)) { navigator.back() }
         } else {
-            BarButton(Icons.Outlined.Menu, "Menu") { navigator.open(CarPage.Menu) }
+            BarButton(Icons.Outlined.Menu, stringResource(R.string.car_menu)) { navigator.open(CarPage.Menu) }
         }
         Text(
             text = barTitle(navigator.current, progress),
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
+            // Beside the button also when the title is written in the other direction.
+            modifier = Modifier.weight(1f).padding(horizontal = 6.dp).wrapContentWidth(Alignment.Start)
         )
         val novelId = progress.novelId
         if (progress.source == PlaybackSource.READER && novelId != null) {
-            BarButton(Icons.AutoMirrored.Outlined.FormatListBulleted, "Chapters") {
+            BarButton(Icons.AutoMirrored.Outlined.FormatListBulleted, stringResource(R.string.car_chapters)) {
                 navigator.open(CarPage.Chapters(novelId, progress.novelTitle))
             }
         }
-        BarButton(Icons.Outlined.Language, "Browser tabs") { navigator.open(CarPage.Tabs) }
-        BarButton(Icons.Outlined.FormatSize, "Text size") { services.cycleTextSize() }
+        BarButton(Icons.Outlined.Language, stringResource(R.string.car_tabs)) { navigator.open(CarPage.Tabs) }
+        BarButton(Icons.Outlined.FormatSize, stringResource(R.string.car_text_size)) { services.cycleTextSize() }
         Spacer(Modifier.size(2.dp))
     }
 }
 
+@Composable
 private fun barTitle(page: CarPage, progress: PlaybackProgress): String = when (page) {
     CarPage.Menu -> "BookReader"
-    CarPage.Library -> "Library"
+    CarPage.Library -> stringResource(R.string.reader_library)
     is CarPage.Chapters -> page.title
-    CarPage.Audio -> "Audio Studio"
-    CarPage.Tabs -> "Browser tabs"
-    CarPage.Web -> progress.chapterTitle.takeIf { progress.source == PlaybackSource.BROWSER } ?: "Browser"
+    CarPage.Audio -> stringResource(R.string.reader_audio_studio)
+    CarPage.Tabs -> stringResource(R.string.car_tabs)
+    CarPage.Web -> progress.chapterTitle.takeIf { progress.source == PlaybackSource.BROWSER } ?: stringResource(R.string.car_browser)
     CarPage.Reader -> when (progress.source) {
         PlaybackSource.NONE -> "BookReader"
-        PlaybackSource.READER -> "${shortChapterTitle(progress.novelTitle, progress.chapterTitle)} · ${progress.novelTitle}"
+        PlaybackSource.READER ->
+            stringResource(R.string.car_chapter_and_novel, shortChapterTitle(progress.novelTitle, progress.chapterTitle), progress.novelTitle)
         else -> progress.chapterTitle
     }
 }
@@ -169,7 +177,7 @@ internal fun CarMessage(text: String, action: String? = null, onAction: () -> Un
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text, fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = LocalTextStyle.current.copy(textDirection = TextDirection.Content), fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (action != null) CarPill(action, onAction)
     }
 }

@@ -10,13 +10,13 @@ android {
     compileSdk = 36
     val appVersionName = providers.environmentVariable("APP_VERSION_NAME")
         .orElse(providers.gradleProperty("appVersionName"))
-        .getOrElse("5.2.0")
+        .getOrElse("5.3.0")
 
     defaultConfig {
         applicationId = "com.novelarrow.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 67
+        versionCode = 68
         versionName = appVersionName
 
         ndk {
@@ -70,6 +70,8 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // PDFBox reads its fonts and character maps from the merged assets.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -147,6 +149,7 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.markwon.core)
   implementation(libs.jump3r)
+  implementation(libs.pdfbox.android)
 
   // AndroidX Room
   implementation(libs.androidx.room.runtime)

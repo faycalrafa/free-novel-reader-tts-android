@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_size_b">%1$s بايت</string>
+    <string name="data_size_gb">%1$s غيغابايت</string>
+    <string name="data_export_chapter">الفصل %1$d من %2$d: \u2068%3$s\u2069</string>
+    <string name="data_export_paragraph">الفصل %1$d من %2$d • الفقرة %3$d من %4$d: \u2068%5$s\u2069</string>
+    <string name="data_export_synthesizing_chapter">يجري تحويل الفصل %1$d من %2$d: \u2068%3$s\u2069</string>
+    <string name="data_export_synthesizing_paragraph">يجري تحويل الفصل %1$d من %2$d • الفقرة %3$d من %4$d: \u2068%5$s\u2069</string>
+    <string name="data_export_merging">يجري دمج الصوت في ملف واحد…</string>
+    <string name="data_export_encoding">يجري ترميز ملف MP3…</string>
+    <string name="data_export_complete">اكتمل التصدير</string>
+    <string name="data_export_chunk">يجري إنشاء الصوت: الجزء %1$d من %2$d</string>
+    <string name="data_export_combining">يجري جمع أجزاء الصوت…</string>
+    <string name="data_update_no_notes">تحسينات في الأداء وإصلاحات للأخطاء.</string>
+    <string name="data_update_no_releases">لم يُعثر على أي إصدار.</string>
+    <string name="data_update_rate_limit">كثرت الطلبات إلى GitHub. أعد المحاولة لاحقًا.</string>
+    <string name="data_update_server_error">خطأ من GitHub (%1$d): \u2068%2$s\u2069</string>
+    <string name="data_update_unreadable">تعذّرت قراءة بيانات الإصدار من GitHub.</string>
+    <string name="data_update_no_apk">لا يحتوي أحدث إصدار (\u2066%1$s\u2069) على ملف APK.</string>
+    <string name="data_update_offline">تعذّر الوصول إلى GitHub. تحقق من اتصالك بالإنترنت ومن السماح للتطبيق باستخدام البيانات.</string>
+    <string name="data_update_failed">تعذّر الاتصال بصفحة الإصدارات في GitHub.</string>
+    <string name="data_engine_damaged">الملف المنزَّل تالف. أعد المحاولة.</string>
+    <string name="data_engine_unavailable">تطبيق Phonon Voices غير متاح الآن. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="data_engine_download_failed">تعذّر التنزيل. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="data_engine_install_failed">تعذّر فتح المثبِّت. أعد المحاولة.</string>
+    <string name="data_restore_settings">الإعدادات وخيارات الصوت</string>
+    <string name="data_restore_files">ملفات إعدادات محفوظة</string>
+    <string name="data_restore_and">%1$s، %2$s</string>
+    <string name="data_scan_inspecting">يجري فحص المجلد…</string>
+    <string name="data_scan_saving">يجري حفظ المكتبة…</string>
+    <string name="data_scan_complete">اكتمل التحديث</string>
+    <string name="data_chapter_unreadable">تعذّرت قراءة ملف الفصل.</string>
+    <string name="data_chapter_no_permission">ألغى Android إذن الوصول إلى ملف هذا الفصل. استورد مجلد الرواية من جديد.</string>
+    <plurals name="data_restore_novels">
+        <item quantity="zero">لا روايات</item>
+        <item quantity="one">رواية واحدة</item>
+        <item quantity="two">روايتان</item>
+        <item quantity="few">%1$d روايات</item>
+        <item quantity="many">%1$d رواية</item>
+        <item quantity="other">%1$d رواية</item>
+    </plurals>
+    <plurals name="data_restore_folders">
+        <item quantity="zero">لا مجلدات</item>
+        <item quantity="one">مجلد واحد</item>
+        <item quantity="two">مجلدان</item>
+        <item quantity="few">%1$d مجلدات</item>
+        <item quantity="many">%1$d مجلدًا</item>
+        <item quantity="other">%1$d مجلد</item>
+    </plurals>
+    <plurals name="data_restore_progress">
+        <item quantity="zero">لا سجلات لتقدم القراءة</item>
+        <item quantity="one">سجل واحد لتقدم القراءة</item>
+        <item quantity="two">سجلان لتقدم القراءة</item>
+        <item quantity="few">%1$d سجلات لتقدم القراءة</item>
+        <item quantity="many">%1$d سجلًا لتقدم القراءة</item>
+        <item quantity="other">%1$d سجل لتقدم القراءة</item>
+    </plurals>
+    <plurals name="data_rule_container">
+        <item quantity="zero">حاوية المحتوى (لا أحرف)</item>
+        <item quantity="one">حاوية المحتوى (حرف واحد)</item>
+        <item quantity="two">حاوية المحتوى (حرفان)</item>
+        <item quantity="few">حاوية المحتوى (%1$d أحرف)</item>
+        <item quantity="many">حاوية المحتوى (%1$d حرفًا)</item>
+        <item quantity="other">حاوية المحتوى (%1$d حرف)</item>
+    </plurals>
+    <plurals name="data_rule_replaced">
+        <item quantity="zero">لم يُستبدل أي حرف</item>
+        <item quantity="one">استُبدل حرف واحد</item>
+        <item quantity="two">استُبدل حرفان</item>
+        <item quantity="few">استُبدلت %1$d أحرف</item>
+        <item quantity="many">استُبدل %1$d حرفًا</item>
+        <item quantity="other">استُبدل %1$d حرف</item>
+    </plurals>
+    <plurals name="data_rule_header">
+        <item quantity="zero">لم يُتخطَّ أي حرف من بداية الفصل</item>
+        <item quantity="one">تخطي حرف واحد من بداية الفصل</item>
+        <item quantity="two">تخطي حرفان من بداية الفصل</item>
+        <item quantity="few">تخطي %1$d أحرف من بداية الفصل</item>
+        <item quantity="many">تخطي %1$d حرفًا من بداية الفصل</item>
+        <item quantity="other">تخطي %1$d حرف من بداية الفصل</item>
+    </plurals>
+    <plurals name="data_rule_footer">
+        <item quantity="zero">لم يُتخطَّ أي حرف من نهاية الفصل</item>
+        <item quantity="one">تخطي حرف واحد من نهاية الفصل</item>
+        <item quantity="two">تخطي حرفان من نهاية الفصل</item>
+        <item quantity="few">تخطي %1$d أحرف من نهاية الفصل</item>
+        <item quantity="many">تخطي %1$d حرفًا من نهاية الفصل</item>
+        <item quantity="other">تخطي %1$d حرف من نهاية الفصل</item>
+    </plurals>
+</resources>

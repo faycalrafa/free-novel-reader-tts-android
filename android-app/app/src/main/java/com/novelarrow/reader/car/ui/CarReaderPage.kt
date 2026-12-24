@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +26,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.car.CarInput
 import com.novelarrow.reader.car.CarNavigator
 import com.novelarrow.reader.car.CarPage
@@ -37,6 +40,8 @@ import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.playback.PlaybackProgress
 import com.novelarrow.reader.playback.PlaybackSource
 import com.novelarrow.reader.theme.LocalAppTokens
+import com.novelarrow.reader.theme.ParagraphDirection
+import com.novelarrow.reader.theme.forParagraph
 import com.novelarrow.reader.ui.reader.HIGHLIGHT_MS
 import com.novelarrow.reader.ui.reader.paragraphHighlight
 import kotlinx.coroutines.delay
@@ -49,9 +54,9 @@ private const val SPOKEN_AT = 0.28f
 internal fun CarReaderPage(services: CarServices, navigator: CarNavigator, progress: PlaybackProgress, input: CarInput) {
     val paragraphs by services.paragraphs.collectAsState()
     when {
-        progress.source == PlaybackSource.AUDIO_FILE -> CarMessage(progress.chapterTitle, "More audio") { navigator.open(CarPage.Audio) }
+        progress.source == PlaybackSource.AUDIO_FILE -> CarMessage(progress.chapterTitle, stringResource(R.string.car_more_audio)) { navigator.open(CarPage.Audio) }
         progress.source == PlaybackSource.NONE || paragraphs.isEmpty() ->
-            CarMessage("Nothing to read yet", "Open library") { navigator.open(CarPage.Library) }
+            CarMessage(stringResource(R.string.car_nothing_to_read), stringResource(R.string.car_open_library)) { navigator.open(CarPage.Library) }
         // A new chapter starts a new list, so nothing scrolls through the old one's length.
         else -> key(progress.chapterId, progress.chapterTitle) { Chapter(services, paragraphs, progress, input) }
     }
@@ -92,7 +97,7 @@ private fun Chapter(services: CarServices, paragraphs: List<Paragraph>, progress
             item { Box(Modifier.fillParentMaxHeight(1f - SPOKEN_AT)) }
         }
         if (!follow.isFollowing) {
-            CarPill("Back to voice", { follow.follow() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+            CarPill(stringResource(R.string.car_back_to_voice), { follow.follow() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
         }
     }
 }
@@ -105,18 +110,23 @@ private fun ParagraphRow(paragraph: Paragraph, isCurrent: Boolean, sizeSp: Float
     )
     val marker = animateFloatAsState(if (isCurrent) 1f else 0f, tween(HIGHLIGHT_MS), label = "marker")
     val size = if (paragraph.isHeading) sizeSp + 4 else sizeSp
-    Text(
-        text = paragraph.spokenText.ifBlank { paragraph.rawText },
-        fontSize = size.sp,
-        lineHeight = (size * 1.5f).sp,
-        fontWeight = if (paragraph.isHeading) FontWeight.SemiBold else FontWeight.Normal,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clip(MaterialTheme.shapes.small)
-            .paragraphHighlight(highlight, marker, tokens.readerHighlightBar)
-            .clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
-    )
+    val text = paragraph.spokenText.ifBlank { paragraph.rawText }
+    ParagraphDirection(text) {
+        Text(
+            text = text,
+            style = LocalTextStyle.current.copy(
+                fontSize = size.sp,
+                lineHeight = (size * 1.5f).sp,
+                fontWeight = if (paragraph.isHeading) FontWeight.SemiBold else FontWeight.Normal
+            ).forParagraph(text, paragraph.isHeading),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .clip(MaterialTheme.shapes.small)
+                .paragraphHighlight(highlight, marker, tokens.readerHighlightBar)
+                .clickable(onClick = onClick)
+                .padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+        )
+    }
 }

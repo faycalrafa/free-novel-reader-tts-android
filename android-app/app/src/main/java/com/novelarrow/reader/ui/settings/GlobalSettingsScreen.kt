@@ -1,8 +1,11 @@
 package com.novelarrow.reader.ui.settings
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +39,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,18 +59,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.clip
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
 import com.novelarrow.reader.ui.settings.ThemeModeSelector
+import com.novelarrow.reader.util.AppLanguage
+import com.novelarrow.reader.util.UiLanguage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,13 +104,13 @@ fun GlobalSettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Settings",
+                        stringResource(R.string.common_settings),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onOpenDrawer) {
-                        Icon(Icons.Default.Menu, contentDescription = "Library Menu")
+                        Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.common_library_menu))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -118,14 +126,11 @@ fun GlobalSettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Text(
-                text = "APPEARANCE",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            SectionTitle(stringResource(R.string.settings_section_appearance))
+
+            LanguageCard()
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Card(
                 border = hairlineBorder(),
@@ -134,12 +139,12 @@ fun GlobalSettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "App Theme",
+                        text = stringResource(R.string.settings_app_theme),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Select reading and application theme",
+                        text = stringResource(R.string.settings_app_theme_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -156,22 +161,15 @@ fun GlobalSettingsScreen(
             ) {
                 SettingsNavigationItem(
                     icon = Icons.Outlined.AutoAwesome,
-                    title = "Ambient animation",
-                    subtitle = currentMediaCardTheme.label,
+                    title = stringResource(R.string.settings_ambient_title),
+                    subtitle = stringResource(currentMediaCardTheme.labelRes),
                     onClick = onNavigateToAmbientAnimation
                 )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "AUDIO & HARDWARE",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            SectionTitle(stringResource(R.string.settings_section_audio))
 
             Card(
                 border = hairlineBorder(),
@@ -180,22 +178,22 @@ fun GlobalSettingsScreen(
                 Column {
                     SettingsNavigationItem(
                         icon = Icons.Default.NotificationsActive,
-                        title = "Toolbar (Notification)",
-                        subtitle = "Persistent notification toolbar, speed toggle & quick resume",
+                        title = stringResource(R.string.settings_toolbar_entry),
+                        subtitle = stringResource(R.string.settings_toolbar_entry_note),
                         onClick = onNavigateToToolbarSettings
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.AutoMirrored.Filled.VolumeUp,
-                        title = "Hardware Buttons",
-                        subtitle = "Map volume keys, double press, long press & screen on/off actions",
+                        title = stringResource(R.string.settings_buttons_title),
+                        subtitle = stringResource(R.string.settings_buttons_entry_note),
                         onClick = onNavigateToHardwareButtons
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.Default.RecordVoiceOver,
-                        title = "Voice Engine & Voices",
-                        subtitle = "Select speech engine, favorite voices for EN, AR, FR & preview samples",
+                        title = stringResource(R.string.settings_voice_entry),
+                        subtitle = stringResource(R.string.settings_voice_entry_note),
                         onClick = onNavigateToVoiceEngine
                     )
                 }
@@ -203,14 +201,7 @@ fun GlobalSettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "READING & TEXT FILTERS",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            SectionTitle(stringResource(R.string.settings_section_filters))
 
             Card(
                 border = hairlineBorder(),
@@ -219,43 +210,43 @@ fun GlobalSettingsScreen(
                 Column {
                     SettingsNavigationItem(
                         icon = Icons.Default.Translate,
-                        title = "Pronunciation Rules",
-                        subtitle = "Phonetic overrides, whole-word/regex replacement & folder/URL scopes",
+                        title = stringResource(R.string.settings_pronunciation_title),
+                        subtitle = stringResource(R.string.settings_pronunciation_entry_note),
                         onClick = onNavigateToPronunciationRules
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.Default.FilterAlt,
-                        title = "Auto Skip Words",
-                        subtitle = "Silence and strip unwanted words, emojis and symbols",
+                        title = stringResource(R.string.settings_skip_words_title),
+                        subtitle = stringResource(R.string.settings_skip_words_entry_note),
                         onClick = onNavigateToSkipWords
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.Default.FilterList,
-                        title = "Header & Footer Skips",
-                        subtitle = "Automatically skip author notes, translator messages, and boilerplate",
+                        title = stringResource(R.string.settings_skips_title),
+                        subtitle = stringResource(R.string.settings_skips_entry_note),
                         onClick = onNavigateToHeaderFooterSkips
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.Default.Code,
-                        title = "CSS Content Selectors",
-                        subtitle = "Configure prioritized multiple CSS selectors per site or folder",
+                        title = stringResource(R.string.settings_content_title),
+                        subtitle = stringResource(R.string.settings_content_entry_note),
                         onClick = onNavigateToContentSelector
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.Default.FilterList,
-                        title = "Ignore Elements Selector",
-                        subtitle = "Strip ads, comments, and boilerplate from novel extractions (library & web)",
+                        title = stringResource(R.string.settings_ignored_title),
+                        subtitle = stringResource(R.string.settings_ignored_entry_note),
                         onClick = onNavigateToBrowserIgnoredSelectors
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsNavigationItem(
                         icon = Icons.AutoMirrored.Filled.ArrowForward,
-                        title = "Browser Next Chapter Selector",
-                        subtitle = "Configure CSS selector used to detect and click next chapter links",
+                        title = stringResource(R.string.settings_next_entry),
+                        subtitle = stringResource(R.string.settings_next_entry_note),
                         onClick = onNavigateToBrowserNextSelector
                     )
                 }
@@ -263,14 +254,7 @@ fun GlobalSettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "DATA MANAGEMENT",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            SectionTitle(stringResource(R.string.settings_section_data))
 
             Card(
                 shape = MaterialTheme.shapes.medium,
@@ -279,8 +263,8 @@ fun GlobalSettingsScreen(
             ) {
                 SettingsNavigationItem(
                     icon = Icons.Default.Delete,
-                    title = "Clear All Library & Progress",
-                    subtitle = "Delete all stored novels, chapters, reading history and audio files",
+                    title = stringResource(R.string.settings_clear_title),
+                    subtitle = stringResource(R.string.settings_clear_note),
                     tint = MaterialTheme.colorScheme.error,
                     onClick = { showClearConfirmation = true }
                 )
@@ -288,14 +272,7 @@ fun GlobalSettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "ABOUT & UPDATES",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            SectionTitle(stringResource(R.string.settings_section_about))
 
             Card(
                 border = hairlineBorder(),
@@ -303,8 +280,8 @@ fun GlobalSettingsScreen(
             ) {
                 SettingsNavigationItem(
                     icon = Icons.Default.Info,
-                    title = "About BookReader",
-                    subtitle = "App info, license, changelog and software updates",
+                    title = stringResource(R.string.settings_about_title),
+                    subtitle = stringResource(R.string.settings_about_note),
                     onClick = onNavigateToAbout
                 )
             }
@@ -318,10 +295,10 @@ fun GlobalSettingsScreen(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { showClearConfirmation = false },
             title = {
-                Text("Clear Entire Library?")
+                Text(stringResource(R.string.settings_clear_question))
             },
             text = {
-                Text("Are you sure you want to delete all novels, chapters, downloaded files, and reading progress? This action is permanent and cannot be undone.")
+                Text(stringResource(R.string.settings_clear_warning))
             },
             confirmButton = {
                 TextButton(
@@ -332,15 +309,65 @@ fun GlobalSettingsScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Clear All Data", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.settings_clear_confirm), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmation = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageCard() {
+    val context = LocalContext.current
+    val chosen = remember { AppLanguage.get(context) }
+    Card(
+        border = hairlineBorder(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.settings_language),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                UiLanguage.entries.forEach { language ->
+                    val label = when (language) {
+                        UiLanguage.SYSTEM -> R.string.settings_language_system
+                        UiLanguage.ENGLISH -> R.string.settings_language_english
+                        UiLanguage.ARABIC -> R.string.settings_language_arabic
+                    }
+                    FilterChip(
+                        selected = language == chosen,
+                        onClick = {
+                            if (language != chosen) {
+                                AppLanguage.set(context, language)
+                                (context as? Activity)?.recreate()
+                            }
+                        },
+                        label = { Text(stringResource(label)) }
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -382,8 +409,7 @@ private fun SettingsNavigationItem(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                    ),
-                    lineHeight = 16.sp
+                    )
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -415,8 +441,8 @@ fun ThemeModeSelector(
             .selectableGroup()
     ) {
         listOf(
-            Triple(ThemeMode.LIGHT, "Light", Icons.Outlined.LightMode),
-            Triple(ThemeMode.DARK, "Dark", Icons.Outlined.DarkMode)
+            Triple(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), Icons.Outlined.LightMode),
+            Triple(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), Icons.Outlined.DarkMode)
         ).forEach { (mode, label, icon) ->
             val isSelected = mode == selected
             val contentColor = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant

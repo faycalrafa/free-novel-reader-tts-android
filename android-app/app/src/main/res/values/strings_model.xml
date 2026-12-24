@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_button_none">None / Disabled</string>
+    <string name="model_button_default_volume">Default Volume Control</string>
+    <string name="model_button_play_pause">Play / Pause</string>
+    <string name="model_button_next_paragraph">Next Paragraph</string>
+    <string name="model_button_previous_paragraph">Previous Paragraph</string>
+    <string name="model_button_next_chapter">Next Chapter</string>
+    <string name="model_button_previous_chapter">Previous Chapter</string>
+    <string name="model_button_faster">Increase Speed (+0.1x)</string>
+    <string name="model_button_slower">Decrease Speed (-0.1x)</string>
+    <string name="model_button_forward_5">Forward 5 Paragraphs</string>
+    <string name="model_button_back_5">Rewind 5 Paragraphs</string>
+    <string name="model_condition_always">Always (Screen On &amp; Off)</string>
+    <string name="model_condition_screen_off">Only when screen is OFF</string>
+    <string name="model_condition_screen_on">Only when screen is ON</string>
+    <string name="model_scene_rain">Rain &amp; Thunder</string>
+    <string name="model_scene_snow">Snowfall</string>
+    <string name="model_scene_fireflies">Fireflies</string>
+    <string name="model_scene_starlight">Starlight</string>
+    <string name="model_scene_embers">Embers</string>
+    <string name="model_scene_none">Static (Off)</string>
+    <string name="model_rule_skip_word">Skip Word</string>
+    <string name="model_rule_header_skip">Header Skip</string>
+    <string name="model_rule_footer_skip">Footer Skip</string>
+    <string name="model_rule_pronunciation">Pronunciation</string>
+    <string name="model_rule_content_selector">Content Selector</string>
+    <string name="model_rule_content_container">Content Container</string>
+    <string name="model_rule_ignored_element">Ignored Element</string>
+</resources>

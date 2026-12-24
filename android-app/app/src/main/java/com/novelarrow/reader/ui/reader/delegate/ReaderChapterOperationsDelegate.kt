@@ -1,11 +1,13 @@
 package com.novelarrow.reader.ui.reader.delegate
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.repository.ChapterSortPreset
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.ChapterPreloader
 import com.novelarrow.reader.ui.reader.ReaderUiState
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -33,7 +35,7 @@ class ReaderChapterOperationsDelegate(
                     )
                 }
             } catch (e: Exception) {
-                uiState.update { it.copy(toastMessage = "Error loading raw chapter: ${e.message}") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_raw_failed, e.message ?: e.javaClass.simpleName)) }
             }
         }
     }
@@ -51,7 +53,7 @@ class ReaderChapterOperationsDelegate(
                 ChapterPreloader.invalidate(chapter.id)
                 uiState.update {
                     it.copy(
-                        toastMessage = "Saved chapter changes successfully",
+                        toastMessage = AppText.get(R.string.reader_chapter_saved),
                         showRawEditor = false,
                         rawChapterContent = null,
                         rawEditorChapter = null
@@ -59,7 +61,7 @@ class ReaderChapterOperationsDelegate(
                 }
                 uiState.value.currentChapter?.takeIf { it.id == chapter.id }?.let { loadChapterContent(it, true) }
             } else {
-                uiState.update { it.copy(toastMessage = "Failed to save chapter content") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_chapter_save_failed)) }
             }
         }
     }
@@ -113,7 +115,7 @@ class ReaderChapterOperationsDelegate(
                             currentChapter = nextChapter,
                             inspectedNovel = if (isTargetInspectedNovel) updatedNovel ?: it.inspectedNovel else it.inspectedNovel,
                             inspectedChapters = if (isTargetInspectedNovel) updatedChapters else it.inspectedChapters,
-                            toastMessage = "Deleted chapter: ${chapter.title}"
+                            toastMessage = AppText.get(R.string.reader_chapter_deleted, chapter.displayTitle)
                         )
                     }
                     loadChapterContent(nextChapter, false)
@@ -131,7 +133,7 @@ class ReaderChapterOperationsDelegate(
                             isPlaying = false,
                             inspectedNovel = if (isTargetInspectedNovel) updatedNovel ?: it.inspectedNovel else it.inspectedNovel,
                             inspectedChapters = if (isTargetInspectedNovel) emptyList() else it.inspectedChapters,
-                            toastMessage = "Deleted last chapter of novel."
+                            toastMessage = AppText.get(R.string.reader_last_chapter_deleted)
                         )
                     }
                     AudioPlaybackCoordinator.stop()
@@ -149,7 +151,7 @@ class ReaderChapterOperationsDelegate(
                         currentChapter = refreshedCurrentChap,
                         inspectedNovel = if (isTargetInspectedNovel) updatedNovel ?: it.inspectedNovel else it.inspectedNovel,
                         inspectedChapters = if (isTargetInspectedNovel) updatedChapters else it.inspectedChapters,
-                        toastMessage = "Deleted chapter: ${chapter.title}"
+                        toastMessage = AppText.get(R.string.reader_chapter_deleted, chapter.displayTitle)
                     )
                 }
                 if (isTargetCurrentNovel) {

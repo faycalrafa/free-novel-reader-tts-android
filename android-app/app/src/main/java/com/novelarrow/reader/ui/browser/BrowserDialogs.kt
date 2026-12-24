@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,9 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.ui.browser.components.BrowserSettingsDialog
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
 import com.novelarrow.reader.ui.common.code.CodeEditorDialog
@@ -59,7 +63,7 @@ fun BrowserDialogs(
     // Page source, read only
     if (uiState.showRawEditor && uiState.rawHtmlContent != null) {
         CodeEditorDialog(
-            title = "HTML Source: ${uiState.detectedTitle ?: uiState.currentUrl}",
+            title = stringResource(R.string.browser_html_source, uiState.detectedTitle ?: uiState.currentUrl),
             initialContent = uiState.rawHtmlContent,
             language = "html",
             onDismiss = { viewModel.dismissRawEditor() }
@@ -176,7 +180,7 @@ fun BrowserDialogs(
     // Userscript editor
     if (uiState.showCodeMirrorEditor) {
         CodeEditorDialog(
-            title = uiState.editorPrefilledTitle.ifBlank { "New Userscript" },
+            title = uiState.editorPrefilledTitle.ifBlank { stringResource(R.string.scripts_new) },
             initialContent = uiState.editorPrefilledCode,
             language = "javascript",
             onDismiss = { viewModel.dismissCodeMirrorEditor() },
@@ -216,7 +220,7 @@ fun BrowserDialogs(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Mouse, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Add Next Chapter Selector", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+                    Text(stringResource(R.string.clickables_add_next), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
                 }
             },
             text = {
@@ -225,28 +229,30 @@ fun BrowserDialogs(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Detected clickable element. Bind it as an Auto Clicker / Next Chapter Selector for ${clickable.hostname}?",
+                        text = stringResource(R.string.clickables_add_next_question, clickable.hostname),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = ruleName,
                         onValueChange = { ruleName = it },
-                        label = { Text("Rule Name") },
+                        label = { Text(stringResource(R.string.settings_next_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = selector,
                         onValueChange = { selector = it },
-                        label = { Text("CSS Selector") },
+                        textStyle = LocalTextStyle.current.ltr(),
+                        label = { Text(stringResource(R.string.settings_css_selector)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = domain,
                         onValueChange = { domain = it },
-                        label = { Text("Target Domain (or blank for global)") },
+                        textStyle = LocalTextStyle.current.ltr(),
+                        label = { Text(stringResource(R.string.clickables_domain)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -259,12 +265,12 @@ fun BrowserDialogs(
                         viewModel.confirmAddNextSelector(ruleName, selector, domain)
                     }
                 ) {
-                    Text("Add Target")
+                    Text(stringResource(R.string.clickables_add_target))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.dismissAddNextSelectorDialog() }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

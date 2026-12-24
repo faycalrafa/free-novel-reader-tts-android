@@ -4,12 +4,14 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.util.Log
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.repository.FileIdentityDeduplicator
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.data.repository.UserPreferencesBackup
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -51,17 +53,18 @@ data class ExistingConfigsReport(
         get() {
             val parts = mutableListOf<String>()
             if (preferencesBackup != null) {
-                parts.add("Custom Settings & Voice Options")
+                parts.add(AppText.get(R.string.data_restore_settings))
             }
             if (detectedNovelsCount > 0) {
-                parts.add("$detectedNovelsCount Novel Playlists")
+                parts.add(AppText.plural(R.plurals.data_restore_novels, detectedNovelsCount, detectedNovelsCount))
             } else if (loadedFolderPaths.isNotEmpty()) {
-                parts.add("${loadedFolderPaths.size} Loaded Folders")
+                parts.add(AppText.plural(R.plurals.data_restore_folders, loadedFolderPaths.size, loadedFolderPaths.size))
             }
             if (progressFiles.isNotEmpty()) {
-                parts.add("${progressFiles.size} Reading Progress Records")
+                parts.add(AppText.plural(R.plurals.data_restore_progress, progressFiles.size, progressFiles.size))
             }
-            return if (parts.isEmpty()) "Saved configuration files" else parts.joinToString(", ")
+            return parts.reduceOrNull { list, part -> AppText.get(R.string.data_restore_and, list, part) }
+                ?: AppText.get(R.string.data_restore_files)
         }
 }
 

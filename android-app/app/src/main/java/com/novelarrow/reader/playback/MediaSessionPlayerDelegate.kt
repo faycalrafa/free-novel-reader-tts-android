@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlin.math.abs
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -138,13 +139,13 @@ internal object MediaSessionPlayerDelegate {
             )
             .build(),
         CommandButton.Builder()
-            .setDisplayName("-1 ¶")
+            .setDisplayName(AppText.get(R.string.playback_command_back))
             .setIconResId(android.R.drawable.ic_media_rew)
             .setSessionCommand(SessionCommand(NovelAudioPlaybackService.ACTION_PREV_PARA, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build(),
         CommandButton.Builder()
-            .setDisplayName("+1 ¶")
+            .setDisplayName(AppText.get(R.string.playback_command_forward))
             .setIconResId(android.R.drawable.ic_media_ff)
             .setSessionCommand(SessionCommand(NovelAudioPlaybackService.ACTION_NEXT_PARA, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)

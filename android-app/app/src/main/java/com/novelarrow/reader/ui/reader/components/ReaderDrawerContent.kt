@@ -78,11 +78,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.export.FileFusionManager
 import com.novelarrow.reader.data.model.BrowserTab
@@ -109,7 +111,7 @@ fun LibraryDrawerContent(
     onDeleteChapter: (Chapter, deleteFromDisk: Boolean) -> Unit = { _, _ -> },
     onMoveChapter: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
     onToggleChapterReadStatus: (Chapter) -> Unit = {},
-    onAddFolder: () -> Unit,
+    onAddToLibrary: () -> Unit,
     onRefreshFolders: () -> Unit,
     onOpenBrowser: (createNewTab: Boolean) -> Unit,
     onSelectTab: (String) -> Unit = {},
@@ -168,24 +170,24 @@ fun LibraryDrawerContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Library",
+                text = stringResource(R.string.reader_library),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
             Row {
                 IconButton(onClick = onOpenAudioStudio) {
-                    Icon(Icons.Default.Audiotrack, contentDescription = "Text to MP3")
+                    Icon(Icons.Default.Audiotrack, contentDescription = stringResource(R.string.reader_text_to_mp3))
                 }
                 IconButton(onClick = onOpenArchive) {
-                    Icon(Icons.Default.Archive, contentDescription = "Archived Novels")
+                    Icon(Icons.Default.Archive, contentDescription = stringResource(R.string.reader_archived_novels))
                 }
-                IconButton(onClick = onAddFolder) {
-                    Icon(Icons.Default.FolderOpen, contentDescription = "Import Folder")
+                IconButton(onClick = onAddToLibrary) {
+                    Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.reader_add_to_library))
                 }
                 IconButton(onClick = onRefreshFolders) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh linked folders")
+                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.reader_refresh_folders))
                 }
                 IconButton(onClick = onCloseDrawer) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                 }
             }
         }
@@ -195,12 +197,12 @@ fun LibraryDrawerContent(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("Library (${novels.size})") }
+                text = { Text(stringResource(R.string.reader_library_count, novels.size)) }
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("Chapters (${chapters.size})") }
+                text = { Text(stringResource(R.string.reader_chapters_count, chapters.size)) }
             )
         }
 
@@ -221,7 +223,7 @@ fun LibraryDrawerContent(
                 onDeleteNovelRequest = {
                     novelToDelete = it
                 },
-                onAddFolder = onAddFolder,
+                onAddToLibrary = onAddToLibrary,
                 onOpenHistory = onOpenHistory,
                 onOpenDownloads = onOpenDownloads,
                 onNewTab = onNewTab,
@@ -266,19 +268,19 @@ fun LibraryDrawerContent(
             ) {
                 Icon(
                     Icons.Default.Settings,
-                    contentDescription = "Settings",
+                    contentDescription = stringResource(R.string.common_settings),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Settings",
+                        text = stringResource(R.string.common_settings),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Toolbar, TTS, CSS & Preferences",
+                        text = stringResource(R.string.reader_settings_note),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             fontSize = 11.sp
@@ -304,7 +306,7 @@ fun LibraryDrawerContent(
             ) {
                 Icon(
                     Icons.Default.Info,
-                    contentDescription = "About App",
+                    contentDescription = stringResource(R.string.reader_about),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
@@ -312,13 +314,13 @@ fun LibraryDrawerContent(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "About BookReader",
+                            text = stringResource(R.string.reader_about),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(
-                        text = "v$installedVersionName",
+                        text = stringResource(R.string.reader_version, installedVersionName),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -331,7 +333,7 @@ fun LibraryDrawerContent(
                 ) {
                     Icon(
                         Icons.Default.BugReport,
-                        contentDescription = "Developer Logs",
+                        contentDescription = stringResource(R.string.reader_dev_logs),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -376,15 +378,15 @@ fun LibraryDrawerContent(
                 chapters = novelChapters,
                 onDismiss = { sharingNovel = null },
                 onFuseAndShare = {
-                    Toast.makeText(context, "Fusing novel chapters in background...", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.reader_fusing), Toast.LENGTH_SHORT).show()
                     AudioExportService.startFuseNovel(context, novelToShare.id)
                 },
                 onZipAndShare = {
-                    Toast.makeText(context, "Zipping novel folder in background...", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.reader_zipping), Toast.LENGTH_SHORT).show()
                     AudioExportService.startZipNovel(context, novelToShare.id)
                 },
                 onAudifyAndShare = { start, end, speed, splitMode ->
-                    Toast.makeText(context, "Audifying novel in background...", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.reader_audifying), Toast.LENGTH_SHORT).show()
                     AudioExportService.startExportNovel(
                         context = context,
                         novelId = novelToShare.id,
@@ -407,14 +409,14 @@ fun LibraryDrawerContent(
                     val rawFile = File(chapToShare.fileUri)
                     if (rawFile.exists()) {
                         val shareIntent = FileFusionManager.createShareIntent(context, rawFile, "text/*")
-                        context.startActivity(Intent.createChooser(shareIntent, "Share chapter"))
+                        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.reader_share_chapter)))
                     } else {
-                        Toast.makeText(context, "Chapter file not found on disk", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.reader_chapter_file_missing), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onAudifyAndShare = { speed ->
                     val novId = currentNovel?.id ?: chapToShare.novelId
-                    Toast.makeText(context, "Exporting chapter...", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.reader_exporting_chapter), Toast.LENGTH_SHORT).show()
                     AudioExportService.startExportNovel(
                         context = context,
                         novelId = novId,

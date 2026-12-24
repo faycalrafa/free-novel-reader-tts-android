@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.FolderOpen
@@ -30,10 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
@@ -44,7 +47,7 @@ import com.novelarrow.reader.theme.hairlineBorder
 fun EmptyState(
     novels: List<Novel>,
     lastActiveNovelId: String? = null,
-    onOpenFolder: () -> Unit,
+    onAddToLibrary: () -> Unit,
     onLoadSampleNovel: () -> Unit,
     onResumeNovel: (Novel) -> Unit,
     onOpenDrawer: () -> Unit,
@@ -54,13 +57,14 @@ fun EmptyState(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_app_icon_round),
-            contentDescription = "BookReader Icon",
+            contentDescription = stringResource(R.string.reader_app_icon),
             modifier = Modifier.size(96.dp)
         )
 
@@ -75,17 +79,16 @@ fun EmptyState(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Pick a root folder on your device. Every subfolder becomes its own playlist with individually tracked progress and offline text-to-speech.",
+            text = stringResource(R.string.reader_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            modifier = Modifier.padding(horizontal = 16.dp),
-            lineHeight = 20.sp
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onOpenFolder,
+            onClick = onAddToLibrary,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
@@ -93,7 +96,7 @@ fun EmptyState(
         ) {
             Icon(Icons.Default.FolderOpen, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Set root folder")
+            Text(stringResource(R.string.reader_add_to_library))
         }
 
         if (novels.isEmpty()) {
@@ -108,7 +111,7 @@ fun EmptyState(
             ) {
                 Icon(Icons.Default.Science, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Try Sample: Quantum Mechanics")
+                Text(stringResource(R.string.reader_try_sample))
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -122,7 +125,7 @@ fun EmptyState(
             ) {
                 Icon(Icons.Default.Language, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Browse & Download Web Novels")
+                Text(stringResource(R.string.reader_browse_web_novels))
             }
         }
 
@@ -137,7 +140,7 @@ fun EmptyState(
             ) {
                 Icon(Icons.Default.Book, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Open Library (${novels.size})")
+                Text(stringResource(R.string.reader_open_library, novels.size))
             }
         }
 
@@ -167,7 +170,7 @@ fun EmptyState(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "CONTINUE READING (WEB NOVEL)",
+                            text = stringResource(R.string.reader_continue_web),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold
@@ -176,13 +179,19 @@ fun EmptyState(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = session.novelTitle.ifBlank { session.chapterTitle.ifBlank { "Web Novel" } },
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        text = session.novelTitle.ifBlank { session.chapterTitle.ifBlank { stringResource(R.string.reader_web_novel) } },
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val chapterTitle = session.chapterTitle.ifBlank { stringResource(R.string.reader_chapter) }
+                    val paragraph = session.paragraphIndex + 1
                     Text(
-                        text = "${session.chapterTitle.ifBlank { "Chapter" }} • Paragraph ${session.paragraphIndex + 1}${if (session.totalParagraphs > 0) " of ${session.totalParagraphs}" else ""}",
+                        text = if (session.totalParagraphs > 0) {
+                            stringResource(R.string.reader_web_position_of, chapterTitle, paragraph, session.totalParagraphs)
+                        } else {
+                            stringResource(R.string.reader_web_position, chapterTitle, paragraph)
+                        },
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -193,7 +202,7 @@ fun EmptyState(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Resume")
+                        Text(stringResource(R.string.reader_resume))
                     }
                 }
             }
@@ -217,7 +226,7 @@ fun EmptyState(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "CONTINUE READING",
+                        text = stringResource(R.string.reader_continue),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
@@ -226,11 +235,15 @@ fun EmptyState(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = lastNovel.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content)
                     )
+                    val hasChapterTitle = isPlayingActive && activeProgress.novelId == lastNovel.id && activeProgress.chapterTitle.isNotBlank()
                     Text(
-                        text = "Chapter ${effectiveChapterIndex + 1} / ${lastNovel.chapterCount}" +
-                            if (isPlayingActive && activeProgress.novelId == lastNovel.id && activeProgress.chapterTitle.isNotBlank()) " • ${activeProgress.chapterTitle}" else "",
+                        text = if (hasChapterTitle) {
+                            stringResource(R.string.reader_chapter_position_titled, effectiveChapterIndex + 1, lastNovel.chapterCount, activeProgress.chapterTitle)
+                        } else {
+                            stringResource(R.string.reader_chapter_position, effectiveChapterIndex + 1, lastNovel.chapterCount)
+                        },
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -241,7 +254,7 @@ fun EmptyState(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Resume")
+                        Text(stringResource(R.string.reader_resume))
                     }
                 }
             }

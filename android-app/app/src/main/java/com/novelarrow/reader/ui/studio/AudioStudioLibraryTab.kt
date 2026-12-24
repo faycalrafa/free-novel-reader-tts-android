@@ -17,9 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioLibraryContent
 import com.novelarrow.reader.data.export.FileFusionManager
 import com.novelarrow.reader.data.model.Novel
@@ -72,13 +74,13 @@ internal fun AudioStudioLibraryTab(
 
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "No Audio Files Found",
+                text = stringResource(R.string.studio_empty),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Convert novels and chapters to MP3 audio files to listen offline anytime with natural Text-to-Speech.",
+                text = stringResource(R.string.studio_empty_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -92,7 +94,7 @@ internal fun AudioStudioLibraryTab(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Generate Audio", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.studio_generate), fontWeight = FontWeight.SemiBold)
             }
         }
     } else {
@@ -144,7 +146,7 @@ internal fun AudioStudioLibraryTab(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Audio Folders (${orderedFolders.size})",
+                            text = stringResource(R.string.studio_folders, orderedFolders.size),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -169,7 +171,7 @@ internal fun AudioStudioLibraryTab(
                         if (folderItem.files.isEmpty()) {
                             item(key = "empty_${folderItem.folder.absolutePath}") {
                                 Text(
-                                    text = "No audio tracks in this folder",
+                                    text = stringResource(R.string.studio_folder_empty),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp)
@@ -200,10 +202,10 @@ internal fun AudioStudioLibraryTab(
                                     onShare = {
                                         try {
                                             val shareIntent = FileFusionManager.createShareIntent(context, fileItem.file, "audio/mpeg")
-                                            context.startActivity(Intent.createChooser(shareIntent, "Share Audio Track"))
+                                            context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.studio_share_track)))
                                         } catch (e: Exception) {
                                             AppLogger.e("AudioStudio", "Failed to share audio file: ${fileItem.file.absolutePath}", e)
-                                            Toast.makeText(context, "Failed to share audio file", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.studio_share_failed), Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                     onDelete = {
@@ -212,14 +214,14 @@ internal fun AudioStudioLibraryTab(
                                                 AudioPlaybackCoordinator.stop()
                                             }
                                             if (fileItem.file.exists() && fileItem.file.delete()) {
-                                                Toast.makeText(context, "Track deleted", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(R.string.studio_track_deleted), Toast.LENGTH_SHORT).show()
                                                 onRefreshLibrary()
                                             } else {
-                                                Toast.makeText(context, "Could not delete file", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(R.string.studio_delete_failed), Toast.LENGTH_SHORT).show()
                                             }
                                         } catch (e: Exception) {
                                             AppLogger.e("AudioStudio", "Error deleting file: ${fileItem.file.absolutePath}", e)
-                                            Toast.makeText(context, "Error deleting file: ${e.message}", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.studio_delete_failed), Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                     modifier = Modifier.padding(start = 16.dp)
@@ -245,7 +247,7 @@ internal fun AudioStudioLibraryTab(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Standalone Tracks (${libraryContent.standaloneFiles.size})",
+                            text = stringResource(R.string.studio_standalone, libraryContent.standaloneFiles.size),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -276,10 +278,10 @@ internal fun AudioStudioLibraryTab(
                         onShare = {
                             try {
                                 val shareIntent = FileFusionManager.createShareIntent(context, fileItem.file, "audio/mpeg")
-                                context.startActivity(Intent.createChooser(shareIntent, "Share Audio Track"))
+                                context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.studio_share_track)))
                             } catch (e: Exception) {
                                 AppLogger.e("AudioStudio", "Failed to share audio file: ${fileItem.file.absolutePath}", e)
-                                Toast.makeText(context, "Failed to share audio file", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.studio_share_failed), Toast.LENGTH_SHORT).show()
                             }
                         },
                         onDelete = {
@@ -288,14 +290,14 @@ internal fun AudioStudioLibraryTab(
                                 AudioPlaybackCoordinator.stop()
                                 }
                                 if (fileItem.file.exists() && fileItem.file.delete()) {
-                                    Toast.makeText(context, "Track deleted", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.studio_track_deleted), Toast.LENGTH_SHORT).show()
                                     onRefreshLibrary()
                                 } else {
-                                    Toast.makeText(context, "Could not delete file", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.studio_delete_failed), Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
                                 AppLogger.e("AudioStudio", "Error deleting file: ${fileItem.file.absolutePath}", e)
-                                Toast.makeText(context, "Error deleting file: ${e.message}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.studio_delete_failed), Toast.LENGTH_SHORT).show()
                             }
                         }
                     )

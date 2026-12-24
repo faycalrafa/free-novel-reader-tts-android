@@ -31,12 +31,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 
 @Composable
 fun IncomingLinkShareDialog(
@@ -57,7 +61,7 @@ fun IncomingLinkShareDialog(
                 Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (showSpeedPickerForMp3) "Audify Webpage to MP3" else "Shared Web Link",
+                    text = if (showSpeedPickerForMp3) stringResource(R.string.dialogs_link_audio_title) else stringResource(R.string.dialogs_link_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -67,7 +71,7 @@ fun IncomingLinkShareDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = url,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.ltr(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.primary
@@ -87,8 +91,8 @@ fun IncomingLinkShareDialog(
                             Icon(Icons.Default.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Open in Browser", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Read, view live userscripts, or listen with interactive TTS", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.dialogs_link_open), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_link_open_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -107,8 +111,8 @@ fun IncomingLinkShareDialog(
                             Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Save Frozen HTML Snapshot", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Downloads clean offline HTML snapshot to library", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.dialogs_link_save), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_link_save_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -124,15 +128,15 @@ fun IncomingLinkShareDialog(
                             Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Save to MP3 Audio", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Extracts novel text body and audifies directly into an MP3 file", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.dialogs_link_audio), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(stringResource(R.string.dialogs_link_audio_note), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Select Reading Speed: ${String.format("%.2f", speechRate)}x", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.dialogs_speed_select, speedText(speechRate)), style = MaterialTheme.typography.bodySmall)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -141,7 +145,7 @@ fun IncomingLinkShareDialog(
                             FilterChip(
                                 selected = kotlin.math.abs(speechRate - r) < 0.05f,
                                 onClick = { speechRate = r },
-                                label = { Text("${r}x") }
+                                label = { Text(stringResource(R.string.common_speed, "$r")) }
                             )
                         }
                     }
@@ -163,18 +167,18 @@ fun IncomingLinkShareDialog(
                         onSaveAsMp3(url, speechRate)
                     }
                 ) {
-                    Text("Audify to MP3")
+                    Text(stringResource(R.string.dialogs_audify))
                 }
             }
         },
         dismissButton = {
             if (showSpeedPickerForMp3) {
                 TextButton(onClick = { showSpeedPickerForMp3 = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Back")
+                    Text(stringResource(R.string.common_back))
                 }
             } else {
                 TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                    Text("Dismiss")
+                    Text(stringResource(R.string.common_dismiss))
                 }
             }
         }
@@ -197,7 +201,7 @@ fun IncomingTextShareDialog(
                 Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Audify Shared Text to MP3?",
+                    text = stringResource(R.string.dialogs_text_audio_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -205,13 +209,13 @@ fun IncomingTextShareDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "\"${text.take(150)}${if (text.length > 150) "..." else ""}\"",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "\"${text.take(150)}${if (text.length > 150) "…" else ""}\"",
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("Select Reading Speed: ${String.format("%.2f", speechRate)}x", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.dialogs_speed_select, speedText(speechRate)), style = MaterialTheme.typography.bodySmall)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -220,7 +224,7 @@ fun IncomingTextShareDialog(
                         FilterChip(
                             selected = kotlin.math.abs(speechRate - r) < 0.05f,
                             onClick = { speechRate = r },
-                            label = { Text("${r}x") }
+                            label = { Text(stringResource(R.string.common_speed, "$r")) }
                         )
                     }
                 }
@@ -240,12 +244,12 @@ fun IncomingTextShareDialog(
                     onSaveAsMp3(text, speechRate)
                 }
             ) {
-                Text("Create MP3")
+                Text(stringResource(R.string.dialogs_text_audio_create))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

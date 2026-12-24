@@ -1,6 +1,8 @@
 package com.novelarrow.reader.ui.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.detectEditorLanguage
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
 import com.novelarrow.reader.ui.common.code.CodeEditorDialog
@@ -36,7 +38,7 @@ fun ReaderDialogs(
     if (uiState.showRawEditor && uiState.rawChapterContent != null) {
         val chapter = uiState.rawEditorChapter
         CodeEditorDialog(
-            title = chapter?.title ?: "Raw Chapter Code",
+            title = chapter?.displayTitle ?: stringResource(R.string.reader_raw_code),
             initialContent = uiState.rawChapterContent,
             language = chapter?.detectEditorLanguage() ?: "html",
             onDismiss = { viewModel.dismissRawEditor() },

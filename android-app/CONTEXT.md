@@ -6,7 +6,7 @@ The speech engine app is a separate module with its own contract, [`phonon/CONTE
 
 ## Public interfaces
 
-- `MainActivity` — `AppScreen` navigation host, `ON_RESUME` lifecycle hook, share intents (`ACTION_SEND`), hardware volume key dispatch.
+- `MainActivity` — `AppScreen` navigation host, `ON_RESUME` lifecycle hook, share and "Open with" intents for text, links and book files, hardware volume key dispatch.
 - `AudioPlaybackCoordinator` — the only owner of playback; every screen, notification, tile and car control calls it.
 - `NovelAudioPlaybackService` — Media3 `MediaLibraryService`: media session, playback notification with the drawn paragraph card, Android Auto browse tree, `ExoPlayer` (`handleAudioFocus = false`).
 - `QuickToolbarForegroundService` — second notification with quick controls.
@@ -19,12 +19,12 @@ The speech engine app is a separate module with its own contract, [`phonon/CONTE
 
 | Package | Holds |
 |---|---|
-| `data` | Models, Room, repositories, parsing, downloads, export, backup, updates |
+| `data` | Models, Room, repositories, parsing, book import, downloads, export, backup, updates |
 | `ambient` | Animated scenes, drawn on a plain `Canvas`; used by `playback` and `ui` |
 | `playback` | Speech, media session, notifications, Android Auto |
 | `browser.engine` | All injected JavaScript and the page bridge |
 | `theme`, `ui` | Colours and shapes; ViewModels, delegates and Compose screens |
-| `util` | Logging, permissions |
+| `util` | Logging, permissions, interface language, text direction |
 
 ## Data and state
 
@@ -42,6 +42,7 @@ The speech engine app is a separate module with its own contract, [`phonon/CONTE
 - Zero Context leaks: ViewModels must not hold `Activity`, `View`, or `WebView`; send one-off WebView commands via `Channel<BrowserAction>`.
 - Thread isolation: all file I/O, JSON parsing, DOM extraction, and Room access must run on `Dispatchers.IO`; never block the Main thread.
 - Near logging: use `AppLogger` (`com.novelarrow.reader.util.AppLogger`) at every failure site; zero empty `catch` blocks. Errors and fatal crashes persist 48h across restarts via `PersistentErrorLogStore` (`error_crash_logs_48h.jsonl`); live non-error logs stay 60m.
+- Interface texts live in `res/values/` and `res/values-ar/`. Every new text goes to both languages; `UiTextTest` checks it.
 - Signing integrity: both `debug` and `release` buildTypes MUST sign with `android-app/app/keystore/release.keystore` (alias `novelarrow`).
 - No raw multi-line JavaScript strings in ViewModels or Composables; keep JS in `WebScriptInjector` / `WebContentExtractor`.
 

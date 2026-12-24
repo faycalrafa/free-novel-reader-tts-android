@@ -54,16 +54,102 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-zip-compressed-fb2" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/rtf" />
+                <data android:mimeType="application/xhtml+xml" />
+                <data android:mimeType="text/rtf" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-compressed-tar" />
+            </intent-filter>
+            <!-- Unknown types only by file name. pathPattern stops at the first dot; pathSuffix needs Android 12. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.pdf" />
+                <data android:pathPattern=".*\\.epub" />
+                <data android:pathPattern=".*\\.mobi" />
+                <data android:pathPattern=".*\\.azw" />
+                <data android:pathPattern=".*\\.azw3" />
+                <data android:pathPattern=".*\\.prc" />
+                <data android:pathPattern=".*\\.fb2" />
+                <data android:pathPattern=".*\\.fb2\\.zip" />
+                <data android:pathPattern=".*\\.docx" />
+                <data android:pathPattern=".*\\.odt" />
+                <data android:pathPattern=".*\\.rtf" />
+                <data android:pathPattern=".*\\.md" />
+                <data android:pathPattern=".*\\.markdown" />
+                <data android:pathPattern=".*\\.txt" />
+                <data android:pathPattern=".*\\.zip" />
+                <data android:pathPattern=".*\\.gz" />
+                <data android:pathPattern=".*\\.tgz" />
+                <data android:pathSuffix=".pdf" tools:targetApi="31" />
+                <data android:pathSuffix=".epub" tools:targetApi="31" />
+                <data android:pathSuffix=".mobi" tools:targetApi="31" />
+                <data android:pathSuffix=".azw" tools:targetApi="31" />
+                <data android:pathSuffix=".azw3" tools:targetApi="31" />
+                <data android:pathSuffix=".prc" tools:targetApi="31" />
+                <data android:pathSuffix=".fb2" tools:targetApi="31" />
+                <data android:pathSuffix=".fb2.zip" tools:targetApi="31" />
+                <data android:pathSuffix=".docx" tools:targetApi="31" />
+                <data android:pathSuffix=".odt" tools:targetApi="31" />
+                <data android:pathSuffix=".rtf" tools:targetApi="31" />
+                <data android:pathSuffix=".md" tools:targetApi="31" />
+                <data android:pathSuffix=".markdown" tools:targetApi="31" />
+                <data android:pathSuffix=".txt" tools:targetApi="31" />
+                <data android:pathSuffix=".zip" tools:targetApi="31" />
+                <data android:pathSuffix=".gz" tools:targetApi="31" />
+                <data android:pathSuffix=".tgz" tools:targetApi="31" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-zip-compressed-fb2" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/rtf" />
+                <data android:mimeType="application/xhtml+xml" />
+                <data android:mimeType="text/rtf" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-compressed-tar" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
 
         <activity
             android:name=".ui.browser.DocumentationActivity"
             android:exported="false"
-            android:label="Userscript Documentation"
+            android:label="@string/scripts_docs"
             android:theme="@style/Theme.BookReader" />
 
         <service
@@ -104,7 +190,7 @@
         <service
             android:name=".playback.BookReaderTileService"
             android:icon="@drawable/ic_tile_play"
-            android:label="Resume Reading"
+            android:label="@string/playback_tile"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>

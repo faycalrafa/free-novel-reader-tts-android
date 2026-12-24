@@ -1,5 +1,6 @@
 package com.novelarrow.reader.data.parser
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.ContentSelectorRule
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.model.PronunciationRule
@@ -8,6 +9,7 @@ import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.data.model.RuleType
 import com.novelarrow.reader.data.model.SkipRule
 import com.novelarrow.reader.data.model.SkipWord
+import com.novelarrow.reader.util.AppText
 
 data class ParseResult(
     val paragraphs: List<Paragraph>,
@@ -201,7 +203,7 @@ object ChapterParser {
                     ruleType = RuleType.SKIP_WORD,
                     charsFiltered = chars,
                     enabled = true,
-                    details = "$chars characters removed"
+                    details = AppText.plural(R.plurals.browser_rule_removed, chars, chars)
                 )
             }
         }
@@ -215,7 +217,7 @@ object ChapterParser {
                     ruleType = RuleType.PRONUNCIATION,
                     charsFiltered = chars,
                     enabled = true,
-                    details = "$chars characters replaced"
+                    details = AppText.plural(R.plurals.data_rule_replaced, chars, chars)
                 )
             }
         }
@@ -423,7 +425,7 @@ object ChapterParser {
                     ruleType = RuleType.SKIP_WORD,
                     charsFiltered = chars,
                     enabled = true,
-                    details = "$chars characters removed"
+                    details = AppText.plural(R.plurals.browser_rule_removed, chars, chars)
                 )
             }
         }
@@ -437,7 +439,7 @@ object ChapterParser {
                     ruleType = RuleType.PRONUNCIATION,
                     charsFiltered = chars,
                     enabled = true,
-                    details = "$chars characters modified"
+                    details = AppText.plural(R.plurals.data_rule_replaced, chars, chars)
                 )
             }
         }

@@ -6,7 +6,9 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.novelarrow.reader.MainActivity
+import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,9 +71,9 @@ class BookReaderTileService : TileService() {
         val tile = qsTile ?: return
         val isPlaying = AudioPlaybackCoordinator.isPlayingState.value
         tile.state = if (isPlaying) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = if (isPlaying) "Playing: BookReader" else "Resume: BookReader"
+        tile.label = AppText.get(if (isPlaying) R.string.playback_tile_playing else R.string.playback_tile_paused)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (isPlaying) "Playing now" else "Tap to resume"
+            tile.subtitle = AppText.get(if (isPlaying) R.string.playback_tile_playing_note else R.string.playback_tile_paused_note)
         }
         tile.updateTile()
     }

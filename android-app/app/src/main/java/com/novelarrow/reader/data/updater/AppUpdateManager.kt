@@ -8,6 +8,9 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import android.util.Log
+import com.novelarrow.reader.R
+import com.novelarrow.reader.util.AppText
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -33,7 +36,7 @@ data class UpdateInfo(
         get() {
             if (apkSize <= 0) return ""
             val mb = apkSize.toDouble() / (1024.0 * 1024.0)
-            return "%.1f MB".format(mb)
+            return AppText.get(R.string.browser_size_mb, "%.1f".format(Locale.US, mb))
         }
 }
 
@@ -91,18 +94,18 @@ object AppUpdateManager {
 
                 val errorMessage = when {
                     responseCode == HttpURLConnection.HTTP_NOT_FOUND ->
-                        "No releases found for this repository."
+                        AppText.get(R.string.data_update_no_releases)
                     responseCode == 403 && (errorBody.contains("rate limit", ignoreCase = true) || errorBody.contains("API rate limit", ignoreCase = true)) ->
-                        "GitHub API rate limit exceeded. Please try again later."
+                        AppText.get(R.string.data_update_rate_limit)
                     else ->
-                        "GitHub API error ($responseCode): ${connection.responseMessage}"
+                        AppText.get(R.string.data_update_server_error, responseCode, connection.responseMessage.orEmpty())
                 }
                 return@withContext CheckUpdateResult.Error(errorMessage)
             }
 
             val responseJson = connection.inputStream.bufferedReader().use { it.readText() }
             val release = parseReleaseJson(responseJson, repoOwner, repoName)
-                ?: return@withContext CheckUpdateResult.Error("Could not parse release data from GitHub.")
+                ?: return@withContext CheckUpdateResult.Error(AppText.get(R.string.data_update_unreadable))
 
             Log.d(TAG, "Found latest release: ${release.tagName}, APK: ${release.apkName}")
 
@@ -113,16 +116,16 @@ object AppUpdateManager {
             }
 
             if (release.downloadUrl.isBlank()) {
-                return@withContext CheckUpdateResult.Error("Latest release (${release.tagName}) does not contain an APK asset.")
+                return@withContext CheckUpdateResult.Error(AppText.get(R.string.data_update_no_apk, release.tagName))
             }
 
             CheckUpdateResult.UpdateAvailable(release)
         } catch (e: java.net.UnknownHostException) {
             Log.e(TAG, "UnknownHostException checking update: ${e.message}")
-            CheckUpdateResult.Error("Cannot reach GitHub. Check your internet connection or verify data access is allowed in device settings.", e)
+            CheckUpdateResult.Error(AppText.get(R.string.data_update_offline), e)
         } catch (e: Exception) {
             Log.e(TAG, "Exception checking update: [${e::class.java.name}] ${e.message}")
-            CheckUpdateResult.Error(e.message ?: "Failed to connect to GitHub releases.", e)
+            CheckUpdateResult.Error(AppText.get(R.string.data_update_failed), e)
         }
     }
 
@@ -145,7 +148,7 @@ object AppUpdateManager {
             }
             val tagName = json.optString("tag_name", "").ifBlank { return null }
             val name = json.optString("name", "").ifBlank { tagName }
-            val body = json.optString("body", "").ifBlank { "Performance improvements and bug fixes." }
+            val body = json.optString("body", "").ifBlank { AppText.get(R.string.data_update_no_notes) }
             val htmlUrl = json.optString("html_url", "https://github.com/$repoOwner/$repoName/releases/tag/$tagName")
 
             val assets = json.optJSONArray("assets")
@@ -372,10 +375,10 @@ object AppUpdateManager {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            pInfo.versionName ?: "5.2.0"
+            pInfo.versionName ?: "5.3.0"
         } catch (e: Exception) {
             Log.w(TAG, "Failed retrieving package info for version: ${e.message}", e)
-            "5.2.0"
+            "5.3.0"
         }
     }
 

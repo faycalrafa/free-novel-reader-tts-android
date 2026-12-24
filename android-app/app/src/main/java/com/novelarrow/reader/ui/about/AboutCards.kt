@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Language
@@ -34,6 +32,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.theme.ltr
+import androidx.compose.material3.LocalTextStyle
+import com.novelarrow.reader.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+
+private const val TAG = "AboutCards"
+private const val REPOSITORY = "faycalrafa/free-novel-reader-tts-android"
 
 @Composable
 internal fun AboutLanguageCard() {
@@ -60,14 +66,13 @@ internal fun AboutLanguageCard() {
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "App Language",
+                    text = stringResource(R.string.about_language),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Active Language Option (English)
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
@@ -78,55 +83,21 @@ internal fun AboutLanguageCard() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "English (US)",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                            Text(
-                                text = "Current interface language",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primary
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Active",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            )
-                        }
-                    }
+                    Icon(Icons.Outlined.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.about_language_current),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Additional interface languages are planned and will be added in upcoming updates.",
+                text = stringResource(R.string.about_language_note),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
@@ -159,7 +130,7 @@ internal fun AboutUpdatesCard(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Software Updates",
+                    text = stringResource(R.string.about_updates),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -167,7 +138,7 @@ internal fun AboutUpdatesCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Installed: v$installedVersionName • Target: faycalrafa/free-novel-reader-tts-android",
+                text = stringResource(R.string.about_updates_installed, installedVersionName, REPOSITORY),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -187,7 +158,7 @@ internal fun AboutUpdatesCard(
                     if (isCheckingUpdate) {
                         AppLoadingIndicator(modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Checking...")
+                        Text(stringResource(R.string.about_updates_checking))
                     } else {
                         Icon(
                             Icons.Default.Refresh,
@@ -195,7 +166,7 @@ internal fun AboutUpdatesCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Check for Updates")
+                        Text(stringResource(R.string.about_updates_check))
                     }
                 }
 
@@ -211,7 +182,7 @@ internal fun AboutUpdatesCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Install APK")
+                        Text(stringResource(R.string.about_updates_install))
                     }
                 }
             }
@@ -229,7 +200,7 @@ internal fun AboutUpdatesCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Save update-latest.apk to Path...")
+                Text(stringResource(R.string.about_updates_save))
             }
         }
     }
@@ -262,7 +233,7 @@ internal fun AboutAuthorCard() {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Author: Faycal Rafa",
+                    text = stringResource(R.string.about_author),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -278,14 +249,14 @@ internal fun AboutAuthorCard() {
                 onClick = {
                     val repoIntent = Intent(
                         Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/faycalrafa/free-novel-reader-tts-android")
+                        Uri.parse("https://github.com/$REPOSITORY")
                     ).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     }
                     try {
                         context.startActivity(repoIntent)
                     } catch (e: Exception) {
-                        // Handle no browser
+                        AppLogger.w(TAG, "No app opened the repository page: ${e.message}", e)
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
@@ -300,7 +271,7 @@ internal fun AboutAuthorCard() {
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("GitHub: faycalrafa/free-novel-reader-tts-android")
+                Text("GitHub: $REPOSITORY", style = LocalTextStyle.current.ltr())
             }
         }
     }

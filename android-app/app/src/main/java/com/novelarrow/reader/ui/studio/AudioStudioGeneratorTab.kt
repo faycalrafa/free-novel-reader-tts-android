@@ -14,16 +14,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.playback.AudioExportService
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.theme.hairlineBorder
-import java.util.Locale
+import com.novelarrow.reader.ui.common.speedText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,13 +99,13 @@ internal fun AudioStudioGeneratorTab(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Export Complete!",
+                                text = stringResource(R.string.studio_complete),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Saved ${success.files.size} file(s) into Downloads/BookReader.",
+                            text = pluralStringResource(R.plurals.studio_saved, success.files.size, success.files.size),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -108,7 +113,7 @@ internal fun AudioStudioGeneratorTab(
                             onClick = onSwitchToLibrary,
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Text("View in Audio Library")
+                            Text(stringResource(R.string.studio_view_library))
                         }
                     }
                 }
@@ -124,25 +129,13 @@ internal fun AudioStudioGeneratorTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Book,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "1. Select Novel / Folder",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
+                    StepTitle(Icons.Default.Book, stringResource(R.string.studio_step_novel))
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     if (novels.isEmpty()) {
                         Text(
-                            text = "No novels found in library. Import a folder first.",
+                            text = stringResource(R.string.studio_no_novels),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -152,7 +145,8 @@ internal fun AudioStudioGeneratorTab(
                             onExpandedChange = { novelDropdownExpanded = it }
                         ) {
                             OutlinedTextField(
-                                value = selectedNovel?.title ?: "Select novel",
+                                value = selectedNovel?.title ?: stringResource(R.string.studio_select_novel),
+                                textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
                                 onValueChange = {},
                                 readOnly = true,
                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = novelDropdownExpanded) },
@@ -173,12 +167,13 @@ internal fun AudioStudioGeneratorTab(
                                             Column {
                                                 Text(
                                                     novel.title,
+                                                    style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
                                                     fontWeight = FontWeight.SemiBold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
-                                                    "${novel.chapterCount} chapters",
+                                                    pluralStringResource(R.plurals.playback_chapters, novel.chapterCount, novel.chapterCount),
                                                     style = MaterialTheme.typography.bodySmall
                                                 )
                                             }
@@ -207,19 +202,7 @@ internal fun AudioStudioGeneratorTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Folder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "2. Chapter Range (${endChapterIndex - startChapterIndex + 1} selected)",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
+                    StepTitle(Icons.Default.Folder, stringResource(R.string.studio_step_range, endChapterIndex - startChapterIndex + 1))
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -228,7 +211,7 @@ internal fun AudioStudioGeneratorTab(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("From Chapter: ${startChapterIndex + 1}", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.studio_from, startChapterIndex + 1), style = MaterialTheme.typography.bodySmall)
                             Slider(
                                 value = startChapterIndex.toFloat(),
                                 onValueChange = {
@@ -238,7 +221,7 @@ internal fun AudioStudioGeneratorTab(
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("To Chapter: ${endChapterIndex + 1}", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.studio_to, endChapterIndex + 1), style = MaterialTheme.typography.bodySmall)
                             Slider(
                                 value = endChapterIndex.toFloat(),
                                 onValueChange = {
@@ -259,7 +242,7 @@ internal fun AudioStudioGeneratorTab(
                                 startChapterIndex = 0
                                 endChapterIndex = (totalChapters - 1).coerceAtLeast(0)
                             },
-                            label = { Text("All ($totalChapters)") }
+                            label = { Text(stringResource(R.string.studio_all, totalChapters)) }
                         )
                         FilterChip(
                             selected = startChapterIndex == 0 && endChapterIndex == 4.coerceAtMost(totalChapters - 1),
@@ -267,7 +250,7 @@ internal fun AudioStudioGeneratorTab(
                                 startChapterIndex = 0
                                 endChapterIndex = 4.coerceAtMost(totalChapters - 1)
                             },
-                            label = { Text("First 5") }
+                            label = { Text(stringResource(R.string.studio_first, 5)) }
                         )
                         FilterChip(
                             selected = startChapterIndex == 0 && endChapterIndex == 9.coerceAtMost(totalChapters - 1),
@@ -275,7 +258,7 @@ internal fun AudioStudioGeneratorTab(
                                 startChapterIndex = 0
                                 endChapterIndex = 9.coerceAtMost(totalChapters - 1)
                             },
-                            label = { Text("First 10") }
+                            label = { Text(stringResource(R.string.studio_first, 10)) }
                         )
                     }
                 }
@@ -291,19 +274,7 @@ internal fun AudioStudioGeneratorTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.LibraryMusic,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "3. MP3 Partition & Format",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
+                    StepTitle(Icons.Default.LibraryMusic, stringResource(R.string.studio_step_format))
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -314,23 +285,23 @@ internal fun AudioStudioGeneratorTab(
                         FilterChip(
                             selected = splitMode == AudioExportEngine.SplitMode.BY_CHAPTER,
                             onClick = { splitMode = AudioExportEngine.SplitMode.BY_CHAPTER },
-                            label = { Text("By Chapter") }
+                            label = { Text(stringResource(R.string.studio_by_chapter)) }
                         )
                         FilterChip(
                             selected = splitMode == AudioExportEngine.SplitMode.BY_MINUTES,
                             onClick = { splitMode = AudioExportEngine.SplitMode.BY_MINUTES },
-                            label = { Text("By Minutes") }
+                            label = { Text(stringResource(R.string.studio_by_minutes)) }
                         )
                         FilterChip(
                             selected = splitMode == AudioExportEngine.SplitMode.SINGLE_FILE,
                             onClick = { splitMode = AudioExportEngine.SplitMode.SINGLE_FILE },
-                            label = { Text("Single File") }
+                            label = { Text(stringResource(R.string.studio_single_file)) }
                         )
                     }
 
                     if (splitMode == AudioExportEngine.SplitMode.BY_MINUTES) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text("Max Duration: $maxMinutes minutes per MP3", style = MaterialTheme.typography.bodySmall)
+                        Text(pluralStringResource(R.plurals.studio_max_minutes, maxMinutes, maxMinutes), style = MaterialTheme.typography.bodySmall)
                         Slider(
                             value = maxMinutes.toFloat(),
                             onValueChange = { maxMinutes = it.toInt() },
@@ -340,14 +311,14 @@ internal fun AudioStudioGeneratorTab(
                     } else if (splitMode == AudioExportEngine.SplitMode.BY_CHAPTER) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Creates individual MP3 per chapter + an .m3u playlist file in Downloads/BookReader",
+                            text = stringResource(R.string.studio_by_chapter_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Creates one continuous large MP3 file for all selected chapters.",
+                            text = stringResource(R.string.studio_single_file_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -365,19 +336,7 @@ internal fun AudioStudioGeneratorTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Speed,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "4. Reading Speed: ${String.format(Locale.US, "%.2f", generatorSpeechRate)}x",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
+                    StepTitle(Icons.Default.Speed, stringResource(R.string.studio_step_speed, speedText(generatorSpeechRate)))
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -389,7 +348,7 @@ internal fun AudioStudioGeneratorTab(
                             FilterChip(
                                 selected = kotlin.math.abs(generatorSpeechRate - rate) < 0.05f,
                                 onClick = { generatorSpeechRate = rate },
-                                label = { Text("${rate}x") }
+                                label = { Text(stringResource(R.string.common_speed, "$rate")) }
                             )
                         }
                     }
@@ -413,19 +372,7 @@ internal fun AudioStudioGeneratorTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Audiotrack,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "5. Audio Format",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
+                    StepTitle(Icons.Default.Audiotrack, stringResource(R.string.studio_step_audio_format))
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -436,21 +383,21 @@ internal fun AudioStudioGeneratorTab(
                         FilterChip(
                             selected = exportAudioFormat == AudioExportEngine.AudioExportFormat.MP3,
                             onClick = { exportAudioFormat = AudioExportEngine.AudioExportFormat.MP3 },
-                            label = { Text("MP3 (Compressed)") }
+                            label = { Text(stringResource(R.string.studio_mp3)) }
                         )
                         FilterChip(
                             selected = exportAudioFormat == AudioExportEngine.AudioExportFormat.WAV,
                             onClick = { exportAudioFormat = AudioExportEngine.AudioExportFormat.WAV },
-                            label = { Text("WAV (Fast Export)") }
+                            label = { Text(stringResource(R.string.studio_wav)) }
                         )
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (exportAudioFormat == AudioExportEngine.AudioExportFormat.WAV) {
-                            "Lossless WAV bypasses MP3 encoding for near-instant rendering."
+                            stringResource(R.string.studio_wav_note)
                         } else {
-                            "MP3 compresses audio into smaller files, requiring an encoding step."
+                            stringResource(R.string.studio_mp3_note)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -486,7 +433,7 @@ internal fun AudioStudioGeneratorTab(
                 Icon(Icons.Default.Audiotrack, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Start Audio Conversion",
+                    text = stringResource(R.string.studio_start),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -495,5 +442,14 @@ internal fun AudioStudioGeneratorTab(
         item {
             Spacer(modifier = Modifier.height(80.dp))
         }
+    }
+}
+
+@Composable
+private fun StepTitle(icon: ImageVector, title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
     }
 }

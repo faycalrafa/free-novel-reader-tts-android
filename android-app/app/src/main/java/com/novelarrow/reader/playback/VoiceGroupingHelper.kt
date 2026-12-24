@@ -1,6 +1,8 @@
 package com.novelarrow.reader.playback
 
 import android.speech.tts.Voice
+import androidx.annotation.StringRes
+import com.novelarrow.reader.R
 
 /**
  * Utility helper for grouping TTS Voice models into language categories and extracting formatted metadata.
@@ -33,30 +35,32 @@ object VoiceGroupingHelper {
     }
 
     /**
-     * Formats voice quality constant into human-readable description.
+     * The name of a voice quality constant.
      */
-    fun formatQuality(quality: Int): String {
+    @StringRes
+    fun qualityRes(quality: Int): Int {
         return when (quality) {
-            Voice.QUALITY_VERY_HIGH -> "Very High"
-            Voice.QUALITY_HIGH -> "High"
-            Voice.QUALITY_NORMAL -> "Standard"
-            Voice.QUALITY_LOW -> "Low"
-            Voice.QUALITY_VERY_LOW -> "Very Low"
-            else -> "Standard"
+            Voice.QUALITY_VERY_HIGH -> R.string.playback_quality_very_high
+            Voice.QUALITY_HIGH -> R.string.playback_quality_high
+            Voice.QUALITY_NORMAL -> R.string.playback_quality_standard
+            Voice.QUALITY_LOW -> R.string.playback_quality_low
+            Voice.QUALITY_VERY_LOW -> R.string.playback_quality_very_low
+            else -> R.string.playback_quality_standard
         }
     }
 
     /**
-     * Formats voice latency constant into human-readable description.
+     * The name of a voice latency constant.
      */
-    fun formatLatency(latency: Int): String {
+    @StringRes
+    fun latencyRes(latency: Int): Int {
         return when (latency) {
-            Voice.LATENCY_VERY_LOW -> "Ultra Low Latency"
-            Voice.LATENCY_LOW -> "Low Latency"
-            Voice.LATENCY_NORMAL -> "Normal Latency"
-            Voice.LATENCY_HIGH -> "High Latency"
-            Voice.LATENCY_VERY_HIGH -> "Very High Latency"
-            else -> "Normal Latency"
+            Voice.LATENCY_VERY_LOW -> R.string.playback_latency_very_low
+            Voice.LATENCY_LOW -> R.string.playback_latency_low
+            Voice.LATENCY_NORMAL -> R.string.playback_latency_normal
+            Voice.LATENCY_HIGH -> R.string.playback_latency_high
+            Voice.LATENCY_VERY_HIGH -> R.string.playback_latency_very_high
+            else -> R.string.playback_latency_normal
         }
     }
 }

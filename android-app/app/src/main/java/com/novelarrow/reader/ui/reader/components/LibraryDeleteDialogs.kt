@@ -7,8 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.theme.dialogHairline
@@ -26,14 +28,14 @@ internal fun NovelDeleteDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Remove Folder",
+                text = stringResource(R.string.dialogs_remove_novel),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Are you sure you want to remove \"${novel.title}\" from the library?",
+                    text = stringResource(R.string.dialogs_remove_novel_question, novel.title),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
@@ -49,7 +51,7 @@ internal fun NovelDeleteDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Delete files from device storage as well",
+                        text = stringResource(R.string.dialogs_remove_novel_files),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (deleteFilesFromDisk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     )
@@ -64,12 +66,12 @@ internal fun NovelDeleteDialog(
                     containerColor = if (deleteFilesFromDisk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             ) {
-                Text("Delete")
+                Text(stringResource(R.string.common_delete))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -88,14 +90,14 @@ internal fun ChapterDeleteDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Delete Chapter",
+                text = stringResource(R.string.reader_delete_chapter),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Are you sure you want to remove \"${chapter.title}\" from this playlist?",
+                    text = stringResource(R.string.dialogs_delete_chapter_question, chapter.displayTitle),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
@@ -111,7 +113,7 @@ internal fun ChapterDeleteDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Delete file from device storage as well",
+                        text = stringResource(R.string.dialogs_delete_chapter_file),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (deleteChapterFromDisk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     )
@@ -126,12 +128,12 @@ internal fun ChapterDeleteDialog(
                     containerColor = if (deleteChapterFromDisk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             ) {
-                Text("Delete")
+                Text(stringResource(R.string.common_delete))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

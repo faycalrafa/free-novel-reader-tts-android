@@ -33,10 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Paragraph
+import com.novelarrow.reader.theme.ParagraphDirection
+import com.novelarrow.reader.theme.forParagraph
 import com.novelarrow.reader.theme.readingColumn
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
@@ -90,7 +95,7 @@ fun BrowserReaderView(
             ) {
                 AppLoadingIndicator(modifier = Modifier.size(48.dp))
                 Text(
-                    text = "Extracting clean chapter text...",
+                    text = stringResource(R.string.browser_extracting),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
@@ -109,7 +114,8 @@ fun BrowserReaderView(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            textDirection = TextDirection.Content
                         ),
                         modifier = Modifier
                             .readingColumn()
@@ -129,60 +135,63 @@ fun BrowserReaderView(
                     label = "highlight_anim"
                 )
 
-                Box(
-                    modifier = Modifier
-                        .readingColumn()
-                        .padding(vertical = 4.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(backgroundColor)
-                        .clickable { onParagraphClick(index) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        if (isCurrent) {
-                            Box(
+                val textToDisplay = paragraph.spokenText.ifBlank { paragraph.rawText }
+
+                ParagraphDirection(textToDisplay) {
+                    Box(
+                        modifier = Modifier
+                            .readingColumn()
+                            .padding(vertical = 4.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(backgroundColor)
+                            .clickable { onParagraphClick(index) }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            if (isCurrent) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .width(3.dp)
+                                        .height(20.dp)
+                                        .background(LocalAppTokens.current.readerHighlightBar, RoundedCornerShape(2.dp))
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+
+                            // Small paragraph number displayed to the left of each paragraph
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
+                                ),
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                                 modifier = Modifier
-                                    .padding(top = 4.dp)
-                                    .width(3.dp)
-                                    .height(20.dp)
-                                    .background(LocalAppTokens.current.readerHighlightBar, RoundedCornerShape(2.dp))
+                                    .width(28.dp)
+                                    .padding(top = if (paragraph.isHeading) 4.dp else 3.dp)
                             )
+
                             Spacer(modifier = Modifier.width(6.dp))
+
+                            Text(
+                                text = textToDisplay,
+                                style = (if (paragraph.isHeading) {
+                                    MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 28.sp
+                                    )
+                                } else {
+                                    MaterialTheme.typography.bodyLarge.copy(
+                                        fontSize = 16.sp,
+                                        lineHeight = 26.sp
+                                    )
+                                }).forParagraph(textToDisplay, paragraph.isHeading),
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-
-                        // Small paragraph number displayed to the left of each paragraph
-                        Text(
-                            text = "${index + 1}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
-                            ),
-                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                            modifier = Modifier
-                                .width(28.dp)
-                                .padding(top = if (paragraph.isHeading) 4.dp else 3.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        val textToDisplay = paragraph.spokenText.ifBlank { paragraph.rawText }
-                        Text(
-                            text = textToDisplay,
-                            style = if (paragraph.isHeading) {
-                                MaterialTheme.typography.titleMedium.copy(
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 28.sp
-                                )
-                            } else {
-                                MaterialTheme.typography.bodyLarge.copy(
-                                    fontSize = 16.sp,
-                                    lineHeight = 26.sp
-                                )
-                            },
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f)
-                        )
                     }
                 }
             }
@@ -199,7 +208,7 @@ fun BrowserReaderView(
                         AppLoadingIndicator(modifier = Modifier.size(32.dp))
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "Loading next chapter...",
+                            stringResource(R.string.browser_loading_next),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
@@ -210,7 +219,7 @@ fun BrowserReaderView(
                         ) {
                             Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Next Chapter")
+                            Text(stringResource(R.string.model_button_next_chapter))
                         }
                     }
                 }

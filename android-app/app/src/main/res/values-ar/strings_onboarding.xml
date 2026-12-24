@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome">مرحبًا بك في BookReader</string>
+    <string name="onboarding_welcome_note">اقرأ رواياتك من الجهاز أو الويب، أو استمع إليها بأصوات طبيعية.</string>
+    <string name="onboarding_folders">قوائم من مجلداتك</string>
+    <string name="onboarding_folders_note">اختر أي مجلد على جهازك. يصبح كل مجلد فرعي قائمة مرتبة تلقائيًا.</string>
+    <string name="onboarding_audio">القراءة الصوتية في الخلفية</string>
+    <string name="onboarding_audio_note">استمع وتحكم من شاشة القفل، واضبط السرعة، واختر الصوت، وتابع الفقرة المميَّزة.</string>
+    <string name="onboarding_progress">تقدمك محفوظ</string>
+    <string name="onboarding_progress_note">يُحفظ تقدم القراءة وتفضيلاتك، فلا تفقد مكانك أبدًا.</string>
+    <string name="onboarding_notifications">التحكم من الإشعارات</string>
+    <string name="onboarding_notifications_note">يتيح لك إذن الإشعارات التحكم في القراءة من شريط الإشعارات وشاشة القفل، ويخبرك عند انتهاء تنزيل الروايات.</string>
+    <string name="onboarding_notifications_granted">إذن الإشعارات ممنوح</string>
+    <string name="onboarding_notifications_granted_note">أزرار التحكم وإشعارات الفصول تعمل.</string>
+    <string name="onboarding_notifications_needed">إذن الإشعارات مطلوب</string>
+    <string name="onboarding_notifications_needed_note">فعّل الإشعارات للتحكم في القراءة والشاشة مقفلة.</string>
+    <string name="onboarding_notifications_allow">السماح بالإشعارات</string>
+    <string name="onboarding_notifications_active">الإشعارات مفعّلة</string>
+    <string name="onboarding_storage">التخزين والنسخ الاحتياطي</string>
+    <string name="onboarding_storage_note">يتيح إذن التخزين لتطبيق BookReader تحميل الفصول من \u2066Downloads/NovelReader\u2069 وحفظ ملفات إعداد مخفية (\u2066.novelreader_preferences.json\u2069 و\u2066.progress.json\u2069)، فيبقى تقدمك بعد التحديث أو إعادة التثبيت.</string>
+    <string name="onboarding_storage_granted">إذن التخزين ممنوح</string>
+    <string name="onboarding_storage_granted_note">يمكن الوصول إلى مجلدات الروايات ونسخ التقدم الاحتياطية.</string>
+    <string name="onboarding_storage_needed">إذن التخزين مطلوب</string>
+    <string name="onboarding_storage_needed_note">امنح إذن التخزين لتحميل فصولك والحفاظ على تقدمك عند إعادة التثبيت.</string>
+    <string name="onboarding_storage_allow">السماح بالوصول إلى التخزين</string>
+    <string name="onboarding_storage_ready">التخزين جاهز</string>
+    <string name="onboarding_start">ابدأ</string>
+</resources>

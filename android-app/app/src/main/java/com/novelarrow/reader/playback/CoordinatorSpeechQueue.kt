@@ -2,9 +2,11 @@ package com.novelarrow.reader.playback
 
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -183,7 +185,7 @@ internal class CoordinatorSpeechQueue(
         if (autoNextChapterProvider() && emptyChapterCount < MAX_EMPTY_CHAPTERS) {
             onChapterAdvanceNeeded()
         } else {
-            showToast("This chapter has no readable text")
+            showToast(AppText.get(R.string.playback_no_text))
             onPauseRequested()
         }
     }
@@ -337,7 +339,7 @@ internal class CoordinatorSpeechQueue(
         consecutiveErrorCount++
         if (consecutiveErrorCount >= 3) {
             AppLogger.e(TAG, "Stopping playback: encountered $consecutiveErrorCount consecutive TTS errors (last error: $error)")
-            showToast("Playback stopped due to recurring TTS error: $error")
+            showToast(AppText.get(R.string.playback_speech_failed, error))
             onPauseRequested()
             consecutiveErrorCount = 0
             return

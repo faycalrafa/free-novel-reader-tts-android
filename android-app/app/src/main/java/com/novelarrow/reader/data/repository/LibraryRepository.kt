@@ -5,8 +5,10 @@ import android.net.Uri
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -252,9 +254,18 @@ class LibraryRepository(private val context: Context) {
 
     suspend fun commitBatch(novelTitle: String? = null) = webDownloader.commitBatch(novelTitle)
 
+    /** Adds the chapters that an import wrote to the download folder of [title] and returns the stored novel. */
+    suspend fun addImportedBook(title: String): Novel? {
+        webDownloader.commitBatch(title)
+        return getNovels(includeArchived = true).firstOrNull { it.title == title }
+    }
+
+    /** Runs [block] while no scan looks at the download folders, which would store a half-written book. */
+    suspend fun <T> withoutScans(block: suspend () -> T): T = ScanGate.exclusive(block)
+
     suspend fun scanDownloadedWebNovels(
         forceFullRescan: Boolean = false
-    ): List<Novel> = webDownloader.scanDownloadedWebNovels(forceFullRescan)
+    ): List<Novel> = ScanGate.scan { webDownloader.scanDownloadedWebNovels(forceFullRescan) }
 
     suspend fun createAndLoadSampleNovel(): Novel = webDownloader.createAndLoadSampleNovel()
 
@@ -280,12 +291,14 @@ class LibraryRepository(private val context: Context) {
     suspend fun refreshEntireLibrary(
         forceFullRescan: Boolean = false,
         onProgress: (current: Int, total: Int, currentItemName: String) -> Unit = { _, _, _ -> }
-    ): List<Novel> = refreshScanner.refreshEntireLibrary(
-        rootScanner = rootScanner,
-        webDownloader = webDownloader,
-        onProgress = onProgress,
-        forceFullRescan = forceFullRescan
-    )
+    ): List<Novel> = ScanGate.scan {
+        refreshScanner.refreshEntireLibrary(
+            rootScanner = rootScanner,
+            webDownloader = webDownloader,
+            onProgress = onProgress,
+            forceFullRescan = forceFullRescan
+        )
+    }
 
     suspend fun deleteChapter(
         novelId: String,
@@ -344,4 +357,31 @@ class LibraryRepository(private val context: Context) {
     }
 
     fun isSupported(fileName: String?): Boolean = SafTreeScanner.isSupported(fileName)
+}
+
+/** Scans may run side by side, but not while an import writes its files. Shared by all repositories. */
+private object ScanGate {
+    private const val IMPORTING = -1
+    private val scans = MutableStateFlow(0)
+
+    suspend fun <T> scan(block: suspend () -> T): T {
+        while (true) {
+            val running = scans.first { it != IMPORTING }
+            if (scans.compareAndSet(running, running + 1)) break
+        }
+        try {
+            return block()
+        } finally {
+            scans.update { it - 1 }
+        }
+    }
+
+    suspend fun <T> exclusive(block: suspend () -> T): T {
+        while (!scans.compareAndSet(0, IMPORTING)) scans.first { it == 0 }
+        try {
+            return block()
+        } finally {
+            scans.value = 0
+        }
+    }
 }

@@ -18,6 +18,38 @@ object WebContentExtractor {
 
     private const val TAG = "WebContentExtractor"
 
+    /** JavaScript lists for [LABEL_JS]: the whole label of a link to the next or previous page. */
+    internal const val NEXT_LABELS_JS = "['التالي', 'التالية', 'الفصل التالي', 'الصفحة التالية', 'الجزء التالي']"
+    internal const val PREV_LABELS_JS = "['السابق', 'السابقة', 'الفصل السابق', 'الصفحة السابقة', 'الجزء السابق']"
+
+    /** `hasLabel(el, labels)`: the text, title or aria-label is one of the labels. Often only an icon is visible. */
+    internal val LABEL_JS = """
+        function hasLabel(el, labels) {
+            return [el.innerText || el.textContent, el.getAttribute('title'), el.getAttribute('aria-label')].some(function(t) {
+                return labels.indexOf((t || '').replace(/\s+/g, ' ').trim()) !== -1;
+            });
+        }
+    """.trimIndent()
+
+    /** `visibleMatches(selector)`: at most 10 matches, without those in closed dialogs, tabs and menus. */
+    private val VISIBLE_MATCHES_JS = """
+        function hasVisibleBox(el) {
+            var cs = window.getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            // Such an element never has a box of its own, its children do.
+            if (cs.display === 'contents') return Array.from(el.children).some(hasVisibleBox);
+            return el.getClientRects().length !== 0;
+        }
+        function visibleMatches(selector) {
+            try {
+                return Array.from(document.querySelectorAll(selector)).slice(0, 10).filter(hasVisibleBox);
+            } catch(e) {
+                console.warn('[WebContentExtractor] Content selector failed: ' + selector, e);
+                return [];
+            }
+        }
+    """.trimIndent()
+
     fun buildContentExtractionScript(
         contentSelector: String,
         ignoredSelectors: List<String>,
@@ -43,6 +75,8 @@ object WebContentExtractor {
         val safeIgnoredArray = JSONArray(ignoredSelectors).toString()
         return """
             (function() {
+                $VISIBLE_MATCHES_JS
+                $LABEL_JS
                 try {
                     var candidateSelectors = $safeSelectorsArray;
                     var userIgnored = $safeIgnoredArray;
@@ -61,46 +95,8 @@ object WebContentExtractor {
                         }
                     }
 
-                    // 1. Container selection from multiple prioritized selectors first
-                    var container = null;
+                    var container = document.body;
                     var matchedSelector = null;
-                    for (var s = 0; s < candidateSelectors.length; s++) {
-                        var sel = candidateSelectors[s];
-                        if (sel && sel.length > 0) {
-                            try {
-                                var cand = document.querySelector(sel);
-                                if (cand) {
-                                    container = cand;
-                                    matchedSelector = sel;
-                                    break;
-                                }
-                            } catch(e) {
-                                console.warn('[WebContentExtractor] Content selector failed: ' + sel, e);
-                            }
-                        }
-                    }
-                    if (!container) {
-                        var candidates = [
-                            '#chapter-content', '#content', '.chapter-content', '.entry-content',
-                            '.post-content', '.read-content', '.reading-content', '.chapter-c',
-                            '.text-left', 'article', '.content', '#chapter_content', '.novel-content',
-                            'main', '.chapter-container', '#read-area'
-                        ];
-                        for (var c = 0; c < candidates.length; c++) {
-                            try {
-                                var cand = document.querySelector(candidates[c]);
-                                if (cand && cand.querySelectorAll('p').length >= 2) {
-                                    container = cand;
-                                    matchedSelector = candidates[c];
-                                    break;
-                                }
-                            } catch(candErr) {
-                                console.warn('[WebContentExtractor] Fallback candidate selector failed: ' + candidates[c], candErr);
-                            }
-                        }
-                    }
-                    if (!container) container = document.body;
-
                     var ignoredStats = {};
                     function isIgnored(el) {
                         if (!el || el === container) return false;
@@ -126,7 +122,7 @@ object WebContentExtractor {
                         return false;
                     }
 
-                    var navRegex = /^(<|«|<<)?\s*(prev|previous|back|next|forward)\s*(chapter|chap|page|part)?\s*(>|»|>>)?$|^(next|prev|previous)\s*[|•/»>]\s*(next|prev|previous|index|home)$|^(table of contents|index|contents|all chapters|chapter list)$/i;
+                    var navRegex = /^(<|«|<<)?\s*(prev|previous|back|next|forward)\s*(chapter|chap|page|part)?\s*(>|»|>>)?$|^(next|prev|previous)\s*[|•/»>]\s*(next|prev|previous|index|home)$|^(table of contents|index|contents|all chapters|chapter list)$|^((الفصل|الصفحة)\s+)?(التالي|التالية|السابق|السابقة)$|^الفهرس$/i;
 
                     function extractFrom(container, useFilters) {
                         var allNodes = Array.from(container.querySelectorAll('p, div, li, blockquote, h1, h2, h3, h4, h5, h6'));
@@ -165,12 +161,41 @@ object WebContentExtractor {
                         return { paras: paras, elements: elements };
                     }
 
-                    var containerFilteredChars = 0;
-                    if (container !== document.body) {
-                        var totalBodyChars = (document.body.textContent || '').length;
-                        var containerChars = (container.textContent || '').length;
-                        containerFilteredChars = containerChars;
+                    // 1. The first container with readable text: the user's selectors, usual places, whole page
+                    var res = null;
+                    var tried = [];
+                    function tryContainers(selectors, minParagraphTags, isEnough) {
+                        for (var s = 0; s < selectors.length && !res; s++) {
+                            var matches = selectors[s] ? visibleMatches(selectors[s]) : [];
+                            for (var m = 0; m < matches.length && !res; m++) {
+                                if (tried.indexOf(matches[m]) !== -1) continue;
+                                if (matches[m].querySelectorAll('p').length < minParagraphTags) continue;
+                                container = matches[m];
+                                tried.push(container);
+                                ignoredStats = {};
+                                var found = extractFrom(container, true);
+                                if (isEnough(found.paras)) {
+                                    res = found;
+                                    matchedSelector = selectors[s];
+                                }
+                            }
+                        }
                     }
+                    tryContainers(candidateSelectors, 0, function(paras) { return paras.length >= 1; });
+                    tryContainers([
+                        '#chapter-content', '#content', '.chapter-content', '.entry-content',
+                        '.post-content', '.read-content', '.reading-content', '.chapter-c',
+                        '.text-left', 'article', '.content', '#chapter_content', '.novel-content',
+                        'main', '.chapter-container', '#read-area'
+                    ], 2, function(paras) {
+                        return paras.length >= 2 || paras.join('').length >= 200;
+                    });
+                    if (!res) {
+                        container = document.body;
+                        ignoredStats = {};
+                        res = extractFrom(container, true);
+                    }
+                    var containerFilteredChars = container === document.body ? 0 : (container.textContent || '').length;
 
                     // 2. Heading
                     var heading = '';
@@ -180,8 +205,7 @@ object WebContentExtractor {
                     }
                     if (!heading) heading = (document.title || '').trim();
 
-                    // 3. Elements extraction with filters inside container
-                    var res = extractFrom(container, true);
+                    // 3. Paragraphs of the kept container
                     var paras = res.paras;
                     var elements = res.elements;
 
@@ -211,6 +235,17 @@ object WebContentExtractor {
                                 }
                             }
                         } catch(e) {}
+                    }
+                    if (!detectedNextUrl) {
+                        var labelled = Array.from(document.querySelectorAll('a, button'));
+                        for (var n = 0; n < labelled.length; n++) {
+                            if (!hasLabel(labelled[n], $NEXT_LABELS_JS)) continue;
+                            var link = labelled[n].closest('a') || labelled[n].querySelector('a');
+                            if (link && link.href.indexOf('http') === 0 && link.href.split('#')[0] !== location.href.split('#')[0]) {
+                                detectedNextUrl = link.href;
+                                break;
+                            }
+                        }
                     }
                     if (!detectedNextUrl) {
                         var cList = Array.from(document.querySelectorAll('a'));
@@ -308,18 +343,15 @@ object WebContentExtractor {
         val safeSelector = JSONObject.quote(customSelector.trim())
         return """
             (function() {
+                $VISIBLE_MATCHES_JS
                 try {
                     var sel = $safeSelector;
-                    var el = sel ? document.querySelector(sel) : null;
-                    if (!el) {
-                        var candidates = ['article', '.chapter-content', '.entry-content', '#chapter-content', '#content', '.content', 'main', '.text-left', '#chapter-c'];
-                        for (var i = 0; i < candidates.length; i++) {
-                            var found = document.querySelector(candidates[i]);
-                            if (found && (found.innerText || '').length > 200) {
-                                el = found;
-                                break;
-                            }
-                        }
+                    var el = sel ? visibleMatches(sel)[0] : null;
+                    var candidates = ['article', '.chapter-content', '.entry-content', '#chapter-content', '#content', '.content', 'main', '.text-left', '#chapter-c'];
+                    for (var i = 0; i < candidates.length && !el; i++) {
+                        el = visibleMatches(candidates[i]).find(function(found) {
+                            return (found.innerText || '').length > 200;
+                        });
                     }
                     if (el) {
                         return el.outerHTML;

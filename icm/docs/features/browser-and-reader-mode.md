@@ -18,6 +18,8 @@ place (live reading), show it as clean text (reading mode), and go on to the nex
 - **Live reading.** A script from `WebContentExtractor` returns title, paragraphs and the address of the next
   chapter as JSON. `ChapterParser` applies the same filters as for files. The coordinator speaks them as
   source `BROWSER`, and a script highlights the paragraph in the page. A tap on a paragraph seeks.
+- **Hidden parts.** A part of the page that is not visible is never taken as the text, even if its name fits a selector
+  such as `#content` (shamela.ws has one). Next links are also found by their Arabic text.
 - **Reading mode** shows the same paragraphs in `BrowserReaderView` instead of the page.
 - **Next page.** At the end of a page `clickNextChapter` loads the address found earlier, or runs a script
   that tries the user's selectors and then usual "next" links. After the page has settled for 500 ms,

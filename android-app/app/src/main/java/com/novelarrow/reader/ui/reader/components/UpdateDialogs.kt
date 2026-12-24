@@ -29,13 +29,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.updater.UpdateInfo
 import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.ltr
 import java.io.File
 
 @Composable
@@ -65,7 +68,7 @@ fun UpdateAvailableDialog(
         title = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Update Available",
+                    text = stringResource(R.string.dialogs_update_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center
                 )
@@ -76,7 +79,7 @@ fun UpdateAvailableDialog(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
-                    ),
+                    ).ltr(),
                     textAlign = TextAlign.Center
                 )
             }
@@ -88,7 +91,7 @@ fun UpdateAvailableDialog(
                     .padding(vertical = 4.dp)
             ) {
                 Text(
-                    text = "Release Notes:",
+                    text = stringResource(R.string.dialogs_update_notes),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -107,8 +110,7 @@ fun UpdateAvailableDialog(
                         item {
                             Text(
                                 text = updateInfo.body,
-                                style = MaterialTheme.typography.bodySmall,
-                                lineHeight = 18.sp,
+                                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -135,11 +137,11 @@ fun UpdateAvailableDialog(
                     if (downloadedApk != null && downloadedApk.exists()) {
                         Icon(Icons.Default.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Install Now")
+                        Text(stringResource(R.string.dialogs_update_install))
                     } else {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Download & Install")
+                        Text(stringResource(R.string.dialogs_update_download))
                     }
                 }
                 OutlinedButton(
@@ -149,14 +151,14 @@ fun UpdateAvailableDialog(
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save APK to Downloads...")
+                    Text(stringResource(R.string.dialogs_update_save_apk))
                 }
                 TextButton(
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onDismiss
                 ) {
-                    Text("Later")
+                    Text(stringResource(R.string.common_later))
                 }
             }
         },
@@ -188,7 +190,7 @@ fun UpdateDownloadingDialog(
         },
         title = {
             Text(
-                text = "Downloading Update",
+                text = stringResource(R.string.dialogs_update_downloading),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center
             )
@@ -220,9 +222,9 @@ fun UpdateDownloadingDialog(
                 val totMb = totalBytes.toDouble() / (1024.0 * 1024.0)
                 val percent = (progress * 100).toInt()
                 val progressText = if (totalBytes > 0) {
-                    "%.1f MB / %.1f MB (%d%%)".format(dlMb, totMb, percent)
+                    stringResource(R.string.dialogs_update_progress, dlMb, totMb, percent)
                 } else {
-                    "%.1f MB downloaded...".format(dlMb)
+                    stringResource(R.string.dialogs_update_progress_unknown, dlMb)
                 }
                 Text(
                     text = progressText,
@@ -234,7 +236,7 @@ fun UpdateDownloadingDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onCancel, shape = MaterialTheme.shapes.small) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_icon">BookReader icon</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_intro">An offline novel reader and audio player featuring native text-to-speech, interactive web reading, customizable parsing filters, background playback, and quick toolbar controls.</string>
+    <string name="about_history">Version History &amp; Changes</string>
+    <string name="about_history_note">All changes, from the latest version back to v1.0.0.</string>
+    <string name="about_history_open">View Full Changelog</string>
+    <string name="about_history_order">Release Log (Newest to Oldest)</string>
+    <string name="about_history_order_note">Full history of architectural updates, new features, and fixes since v1.0.0.</string>
+    <string name="about_history_latest">Latest</string>
+    <string name="about_language">App Language</string>
+    <string name="about_language_current">English</string>
+    <string name="about_language_note">You can change the language in Settings.</string>
+    <string name="about_updates">Software Updates</string>
+    <string name="about_updates_installed">Installed: v%1$s • Source: %2$s</string>
+    <string name="about_updates_checking">Checking…</string>
+    <string name="about_updates_check">Check for Updates</string>
+    <string name="about_updates_install">Install APK</string>
+    <string name="about_updates_save">Save update-latest.apk to…</string>
+    <string name="about_logs">Developer &amp; Diagnostic Logs</string>
+    <string name="about_logs_note">Inspect real-time system and application logs from the last 60 minutes, export diagnostics, or view error stack traces.</string>
+    <string name="about_logs_open">View Running Logs (Last 60m)</string>
+    <string name="about_guide_replay">Replay Setup &amp; Permission Guide</string>
+    <string name="about_author">Author: Faycal Rafa</string>
+    <string name="about_guide_failed">The guide could not be opened.</string>
+    <string name="logs_summary">60m logs • 48h errors/crashes • %1$d/%2$d</string>
+    <string name="logs_dump">Capture system log</string>
+    <string name="logs_copy_all">Copy all logs</string>
+    <string name="logs_copied_all">All logs copied to clipboard</string>
+    <string name="logs_share">Share logs</string>
+    <string name="logs_clear">Clear logs</string>
+    <string name="logs_cleared">Logs cleared</string>
+    <string name="logs_search_hint">Filter by tag, message, or error…</string>
+    <string name="logs_filter_all">All (%1$d)</string>
+    <string name="logs_filter_errors">Errors (%1$d)</string>
+    <string name="logs_filter_warnings">Warnings (%1$d)</string>
+    <string name="logs_filter_info">Info (%1$d)</string>
+    <string name="logs_filter_debug">Debug (%1$d)</string>
+    <string name="logs_empty">No logs captured (60m live / 48h errors &amp; crashes)</string>
+    <string name="logs_no_match">No logs match the current filter</string>
+    <string name="logs_empty_note">Live logs kept 1h; errors &amp; crashes persisted 48h. Tap Refresh to dump system logcat.</string>
+    <string name="logs_copy">Copy log</string>
+    <string name="logs_copied">Log copied</string>
+    <string name="logs_trace_show">Show Stack Trace</string>
+    <string name="logs_trace_hide">Hide Stack Trace</string>
+    <plurals name="logs_captured">
+        <item quantity="one">Captured %1$d system log line</item>
+        <item quantity="other">Captured %1$d system log lines</item>
+    </plurals>
+</resources>

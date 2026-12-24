@@ -6,3 +6,5 @@
 -dontwarn java.awt.**
 # Keeps crash reports readable.
 -keepattributes SourceFile,LineNumberTable
+# jump3r refers to desktop sound classes that Android does not have.
+-dontwarn javax.sound.**

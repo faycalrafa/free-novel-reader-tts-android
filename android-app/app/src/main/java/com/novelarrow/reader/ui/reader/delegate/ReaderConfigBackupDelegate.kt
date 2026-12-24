@@ -3,6 +3,7 @@ package com.novelarrow.reader.ui.reader.delegate
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.backup.BackupRestoreManager
 import com.novelarrow.reader.data.backup.ExistingConfigsReport
 import com.novelarrow.reader.data.model.Novel
@@ -12,6 +13,7 @@ import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.data.repository.UserPreferencesBackup
 import com.novelarrow.reader.ui.reader.ReaderUiState
+import com.novelarrow.reader.util.AppText
 import com.novelarrow.reader.util.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +71,7 @@ class ReaderConfigBackupDelegate(
                 it.copy(
                     novels = novels,
                     isLoading = false,
-                    toastMessage = "Restored preferences and reading progress."
+                    toastMessage = AppText.get(R.string.reader_backup_restored)
                 )
             }
             if (target != null) {
@@ -96,7 +98,7 @@ class ReaderConfigBackupDelegate(
             uiState.update {
                 it.copy(
                     isLoading = false,
-                    toastMessage = "Saved backup files deleted. Starting fresh."
+                    toastMessage = AppText.get(R.string.reader_backup_deleted)
                 )
             }
             loadInitialLibrary()

@@ -2,6 +2,7 @@ package com.novelarrow.phonon.engine
 
 import android.content.Context
 import android.util.Log
+import com.novelarrow.phonon.R
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -26,7 +27,7 @@ object ModelFiles {
         val files = list(context, ASSETS)
         // An asset stream reports its whole length before anything is read.
         val needed = files.sumOf { path -> assets.open(path).use { it.available().toLong() } }
-        if (root.usableSpace < needed + SPARE) throw IOException("Not enough free storage")
+        if (root.usableSpace < needed + SPARE) throw UserError(R.string.not_enough_storage, "Not enough free storage")
 
         val partial = File(root, "$id.partial")
         for (path in files) {

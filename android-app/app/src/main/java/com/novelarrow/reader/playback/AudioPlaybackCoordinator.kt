@@ -8,11 +8,13 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.HardwareButtonAction
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -139,12 +141,12 @@ object AudioPlaybackCoordinator {
     private fun onAudioFilePlaybackStarted(file: File, index: Int, playlist: List<File>) {
         navigator.beginSession()
         navigator.currentSource = PlaybackSource.AUDIO_FILE
-        val albumName = file.parentFile?.name ?: "Audio Studio"
+        val albumName = file.parentFile?.name ?: AppText.get(R.string.reader_audio_studio)
         navigator.currentNovelTitle = albumName
         navigator.currentChapterTitle = file.nameWithoutExtension
         navigator.currentParagraphIndex = index
         navigator.totalParagraphsCount = playlist.size
-        navigator.currentProgressText = "Track ${index + 1}/${playlist.size} • ${file.name}"
+        navigator.progressText = PositionText.track(index, playlist.size, file.name)
 
         _playbackProgressState.update {
             it.copy(
@@ -461,6 +463,15 @@ object AudioPlaybackCoordinator {
     fun getInstalledTtsEngines(): List<TextToSpeech.EngineInfo> = voiceEngine.getInstalledTtsEngines()
     fun switchTtsEngine(enginePackage: String?, onComplete: ((Boolean) -> Unit)? = null) = voiceEngine.switchTtsEngine(enginePackage, onComplete)
     fun getAvailableVoices(): List<Voice> = voiceEngine.getAvailableVoices()
+
+    /** The interface language changed: shows the texts of the player again. */
+    fun refreshTexts() {
+        if (navigator.currentSource == PlaybackSource.BROWSER) {
+            navigator.currentNovelTitle = AppText.get(R.string.playback_web_reading)
+            _playbackProgressState.update { it.copy(novelTitle = navigator.currentNovelTitle) }
+        }
+        updateServiceState()
+    }
 
     private fun updateServiceState() {
         if (Looper.myLooper() != Looper.getMainLooper()) {

@@ -38,6 +38,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.novelarrow.reader.data.export.FileFusionManager
+import com.novelarrow.reader.data.importer.BookImports
 import com.novelarrow.reader.data.repository.BackgroundPersistenceQueue
 import com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager
 import com.novelarrow.reader.playback.AudioExportService
@@ -48,9 +49,15 @@ import com.novelarrow.reader.playback.QuickToolbarNotificationManager
 import com.novelarrow.reader.theme.BookReaderTheme
 import com.novelarrow.reader.theme.applyThemedSystemBars
 import com.novelarrow.reader.ui.browser.BrowserSession
+import com.novelarrow.reader.ui.importer.AddToLibraryDialog
+import com.novelarrow.reader.ui.importer.BookImportHost
+import com.novelarrow.reader.ui.importer.bookUris
+import com.novelarrow.reader.ui.importer.rememberArchivePicker
+import com.novelarrow.reader.ui.importer.rememberBookPicker
 import com.novelarrow.reader.ui.onboarding.OnboardingSlideshow
 import com.novelarrow.reader.ui.reader.ReaderViewModel
 import com.novelarrow.reader.ui.reader.components.LibraryDrawerContent
+import com.novelarrow.reader.util.AppLanguage
 import com.novelarrow.reader.util.AppLogger
 import com.novelarrow.reader.util.PermissionUtils
 import kotlinx.coroutines.launch
@@ -66,14 +73,28 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_RESUME_PLAYBACK = "extra_resume_playback"
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.override(this)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         checkCssSelectorIntent(intent)
-        handleIncomingShareIntent(intent)
+        if (!importBooks(intent)) handleIncomingShareIntent(intent)
         if (intent.getBooleanExtra(EXTRA_RESUME_PLAYBACK, false)) {
             AudioPlaybackCoordinator.restoreLastHearingSession(autoPlay = true)
         }
+    }
+
+    /** Starts the import of the files in [intent] and forgets them, so that rotation does not import again. */
+    private fun importBooks(intent: Intent): Boolean {
+        val uris = bookUris(intent)
+        if (uris.isEmpty()) return false
+        BookImports.start(this, uris, intent.type)
+        setIntent(Intent(this, MainActivity::class.java))
+        return true
     }
 
     private fun handleIncomingShareIntent(intent: Intent?) {
@@ -110,7 +131,9 @@ class MainActivity : ComponentActivity() {
         }
 
         checkCssSelectorIntent(intent)
-        handleIncomingShareIntent(intent)
+        // Recreated or reopened from the recent apps, the activity gets its first intent again.
+        val isRepeated = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (isRepeated || !importBooks(intent)) handleIncomingShareIntent(intent)
 
         setContent {
             val viewModel: ReaderViewModel = viewModel()
@@ -177,7 +200,7 @@ class MainActivity : ComponentActivity() {
                 AudioExportService.directShareEvent.collect { req ->
                     try {
                         val shareIntent = FileFusionManager.createShareIntent(this@MainActivity, req.file, req.mimeType)
-                        startActivity(Intent.createChooser(shareIntent, "Share ${req.title}"))
+                        startActivity(Intent.createChooser(shareIntent, getString(R.string.dialogs_share_named, req.title)))
                     } catch (e: Exception) {
                         AppLogger.e(TAG, "Failed to launch direct share chooser: ${e.message}", e)
                     }
@@ -228,6 +251,10 @@ class MainActivity : ComponentActivity() {
             ) { uri ->
                 uri?.let { viewModel.scanRootFolder(it) }
             }
+
+            val openBook = rememberBookPicker()
+            val openArchive = rememberArchivePicker()
+            var showAddToLibrary by rememberSaveable { mutableStateOf(false) }
 
             val saveApkLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")
@@ -301,7 +328,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onMoveChapter = { from, to -> viewModel.moveChapter(from, to) },
                                     onToggleChapterReadStatus = { chapter -> viewModel.toggleChapterReadStatus(chapter) },
-                                    onAddFolder = { folderPickerLauncher.launch(null) },
+                                    onAddToLibrary = { showAddToLibrary = true },
                                     onRefreshFolders = { viewModel.refreshLinkedFolders() },
                                     onOpenBrowser = { createNewTab ->
                                         if (createNewTab) browserViewModel.openNewTab()
@@ -365,7 +392,7 @@ class MainActivity : ComponentActivity() {
                                 browserUiState = browserUiState,
                                 navigateToSubScreen = navigateToSubScreen,
                                 subScreenSourceScreen = subScreenSourceScreen,
-                                folderPickerLauncher = folderPickerLauncher,
+                                onAddToLibrary = { showAddToLibrary = true },
                                 saveApkLauncher = saveApkLauncher,
                                 onOpenDrawer = { scope.launch { drawerState.open() } },
                                 onReplayOnboarding = {
@@ -398,6 +425,23 @@ class MainActivity : ComponentActivity() {
                                 onOpenDevLogs = { currentScreen = AppScreen.DEV_LOGS }
                             )
 
+                            if (showAddToLibrary) {
+                                AddToLibraryDialog(
+                                    onBook = openBook,
+                                    onArchive = openArchive,
+                                    onFolder = { folderPickerLauncher.launch(null) },
+                                    onDismiss = { showAddToLibrary = false }
+                                )
+                            }
+
+                            BookImportHost(
+                                onOpenNovel = { novel ->
+                                    viewModel.selectNovel(novel)
+                                    currentScreen = AppScreen.READER
+                                    scope.launch { drawerState.close() }
+                                }
+                            )
+
                             IncomingShareDialogs(
                                 context = context,
                                 scope = scope,
@@ -412,7 +456,7 @@ class MainActivity : ComponentActivity() {
                                 onSaveFrozenHtml = { url ->
                                     browserViewModel.openNewTab(url)
                                     currentScreen = AppScreen.BROWSER
-                                    Toast.makeText(context, "Opening page to save frozen HTML", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.dialogs_link_saving), Toast.LENGTH_SHORT).show()
                                 }
                             )
                         }

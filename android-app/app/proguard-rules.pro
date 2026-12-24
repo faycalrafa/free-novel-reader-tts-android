@@ -5,6 +5,9 @@
 -dontwarn javax.sound.**
 -dontwarn java.awt.**
 
+# PDFBox's decoder for JPEG 2000 pictures is an optional library. Books are read for their text only.
+-dontwarn com.gemalto.jp2.**
+
 # Page scripts call these methods by name through addJavascriptInterface (BrowserBridge).
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;

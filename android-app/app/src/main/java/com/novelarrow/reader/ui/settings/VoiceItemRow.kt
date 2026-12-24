@@ -15,11 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.playback.VoiceGroupingHelper
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.util.AppLanguage
 
 @Composable
 internal fun VoiceItemRow(
@@ -30,9 +34,10 @@ internal fun VoiceItemRow(
     onSelect: () -> Unit,
     onTogglePreview: () -> Unit
 ) {
-    val country = voice.locale?.displayCountry?.ifBlank { voice.locale?.country.orEmpty() }.orEmpty()
-    val qualityDesc = VoiceGroupingHelper.formatQuality(voice.quality)
-    val latencyDesc = VoiceGroupingHelper.formatLatency(voice.latency)
+    val countryLocale = AppLanguage.displayLocale(LocalConfiguration.current.locales[0])
+    val country = voice.locale?.getDisplayCountry(countryLocale)?.ifBlank { voice.locale?.country.orEmpty() }.orEmpty()
+    val qualityDesc = stringResource(VoiceGroupingHelper.qualityRes(voice.quality))
+    val latencyDesc = stringResource(VoiceGroupingHelper.latencyRes(voice.latency))
     val isOffline = !voice.isNetworkConnectionRequired
 
     Card(
@@ -105,7 +110,7 @@ internal fun VoiceItemRow(
                     )
 
                     Text(
-                        text = if (isOffline) "Offline" else "Network",
+                        text = if (isOffline) stringResource(R.string.settings_voice_offline) else stringResource(R.string.settings_voice_network),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isOffline) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
                     )
@@ -124,7 +129,7 @@ internal fun VoiceItemRow(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "Speaking preview sample...",
+                            text = stringResource(R.string.settings_voice_previewing),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -144,14 +149,14 @@ internal fun VoiceItemRow(
                 if (isPreviewing) {
                     Icon(
                         Icons.Default.Stop,
-                        contentDescription = "Stop Voice Preview",
+                        contentDescription = stringResource(R.string.settings_voice_preview_stop),
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(24.dp)
                     )
                 } else {
                     Icon(
                         Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Play Voice Preview",
+                        contentDescription = stringResource(R.string.settings_voice_preview_play),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )

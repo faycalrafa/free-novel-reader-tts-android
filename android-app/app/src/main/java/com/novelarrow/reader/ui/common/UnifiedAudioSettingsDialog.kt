@@ -19,18 +19,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.SkipRule
 import com.novelarrow.reader.data.model.SkipWord
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -96,7 +99,7 @@ fun UnifiedAudioSettingsDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Quick Audio Settings",
+                    text = stringResource(R.string.dialogs_audio_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
@@ -114,11 +117,15 @@ fun UnifiedAudioSettingsDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Speech Speed: ${"%.2f".format(speechRate)}x",
+                            stringResource(R.string.dialogs_audio_speed, speedText(speechRate)),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = if (speechRate <= 0.52f) "0.5x" else if (speechRate >= 1.98f) "2.0x" else "",
+                            text = when {
+                                speechRate <= 0.52f -> stringResource(R.string.common_speed, "0.5")
+                                speechRate >= 1.98f -> stringResource(R.string.common_speed, "2.0")
+                                else -> ""
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -149,7 +156,7 @@ fun UnifiedAudioSettingsDialog(
                                 modifier = Modifier.clickable { onSpeechRateChange(rate) }
                             ) {
                                 Text(
-                                    text = "${rate}x",
+                                    text = stringResource(R.string.common_speed, "$rate"),
                                     fontSize = 11.sp,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
@@ -166,7 +173,7 @@ fun UnifiedAudioSettingsDialog(
                 // Speech Pitch Slider
                 item {
                     Text(
-                        "Voice Pitch: ${"%.2f".format(speechPitch)}x",
+                        stringResource(R.string.dialogs_audio_pitch, speedText(speechPitch)),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Slider(
@@ -191,7 +198,7 @@ fun UnifiedAudioSettingsDialog(
                             Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                "Sleep Timer",
+                                stringResource(R.string.reader_sleep_timer),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
@@ -199,7 +206,7 @@ fun UnifiedAudioSettingsDialog(
                             val mins = sleepTimerRemainingSeconds / 60
                             val secs = sleepTimerRemainingSeconds % 60
                             Text(
-                                text = "${mins}m ${secs}s left",
+                                text = stringResource(R.string.dialogs_sleep_left, mins, secs),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold
@@ -215,7 +222,8 @@ fun UnifiedAudioSettingsDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf(0 to "Off", 15 to "15m", 30 to "30m", 45 to "45m", 60 to "60m").forEach { (mins, label) ->
+                        listOf(0, 15, 30, 45, 60).forEach { mins ->
+                            val label = if (mins == 0) stringResource(R.string.reader_off) else stringResource(R.string.reader_minutes_short, mins)
                             val isSelected = sleepTimerMinutes == mins
                             Surface(
                                 shape = MaterialTheme.shapes.small,
@@ -249,11 +257,11 @@ fun UnifiedAudioSettingsDialog(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    "Sound Cues & Alerts",
+                                    stringResource(R.string.dialogs_audio_cues),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
-                                    "Bip on chapter change, chimes on timer stop & completion",
+                                    stringResource(R.string.dialogs_audio_cues_note),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
@@ -270,7 +278,7 @@ fun UnifiedAudioSettingsDialog(
                 // Section: 1-Tap Direct Full Routes
                 item {
                     Text(
-                        text = "ADVANCED SETTINGS",
+                        text = stringResource(R.string.dialogs_audio_advanced),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -283,8 +291,8 @@ fun UnifiedAudioSettingsDialog(
                 item {
                     SettingsNavigationRow(
                         icon = Icons.Default.RecordVoiceOver,
-                        title = "Voice Engine & Language Selection",
-                        subtitle = "Select favorite voices for English, Arabic, and French",
+                        title = stringResource(R.string.dialogs_audio_voice),
+                        subtitle = stringResource(R.string.dialogs_audio_voice_note),
                         onClick = {
                             onDismiss()
                             onNavigateToVoiceEngine?.invoke()
@@ -296,8 +304,8 @@ fun UnifiedAudioSettingsDialog(
                 item {
                     SettingsNavigationRow(
                         icon = Icons.Default.Translate,
-                        title = "Pronunciation Rules",
-                        subtitle = "Replace specific names, honorifics, and glossary terms",
+                        title = stringResource(R.string.settings_pronunciation_title),
+                        subtitle = stringResource(R.string.dialogs_audio_pronunciation_note),
                         badge = if (pronunciationRules.isNotEmpty()) "${pronunciationRules.size}" else null,
                         onClick = {
                             onDismiss()
@@ -310,8 +318,8 @@ fun UnifiedAudioSettingsDialog(
                 item {
                     SettingsNavigationRow(
                         icon = Icons.Default.FilterList,
-                        title = "Skip Words",
-                        subtitle = "Omit unwanted phrases, emojis, or sound effects from speech",
+                        title = stringResource(R.string.dialogs_audio_skip_words),
+                        subtitle = stringResource(R.string.dialogs_audio_skip_words_note),
                         badge = if (skipWords.isNotEmpty()) "${skipWords.size}" else null,
                         onClick = {
                             onDismiss()
@@ -324,8 +332,8 @@ fun UnifiedAudioSettingsDialog(
                 item {
                     SettingsNavigationRow(
                         icon = Icons.Default.FilterList,
-                        title = "Header & Footer Skips",
-                        subtitle = "Automatically skip author notes, translator messages, and boilerplate",
+                        title = stringResource(R.string.settings_skips_title),
+                        subtitle = stringResource(R.string.settings_skips_entry_note),
                         badge = if (headerSkipRules.isNotEmpty() || footerSkipRules.isNotEmpty()) "${headerSkipRules.size + footerSkipRules.size}" else null,
                         onClick = {
                             onDismiss()
@@ -338,8 +346,8 @@ fun UnifiedAudioSettingsDialog(
                 item {
                     SettingsNavigationRow(
                         icon = Icons.Default.Code,
-                        title = "CSS Content Selectors",
-                        subtitle = "Configure prioritized multiple CSS selectors per site or folder",
+                        title = stringResource(R.string.settings_content_title),
+                        subtitle = stringResource(R.string.settings_content_entry_note),
                         onClick = {
                             onDismiss()
                             onNavigateToContentSelector?.invoke()
@@ -351,8 +359,8 @@ fun UnifiedAudioSettingsDialog(
                 item {
                     SettingsNavigationRow(
                         icon = Icons.Default.FilterList,
-                        title = "Ignored Elements Selectors",
-                        subtitle = "CSS selectors for ads, headers, nav, comments, or scripts to ignore",
+                        title = stringResource(R.string.dialogs_audio_ignored),
+                        subtitle = stringResource(R.string.dialogs_audio_ignored_note),
                         onClick = {
                             onDismiss()
                             onNavigateToIgnoredSelectors?.invoke()
@@ -366,11 +374,15 @@ fun UnifiedAudioSettingsDialog(
                 onClick = onDismiss,
                 shape = MaterialTheme.shapes.small
             ) {
-                Text("Done")
+                Text(stringResource(R.string.common_done))
             }
         }
     )
 }
+
+/** A speed or pitch with two decimals, such as "1.25x". */
+@Composable
+internal fun speedText(rate: Float): String = stringResource(R.string.common_speed, "%.2f".format(Locale.US, rate))
 
 @Composable
 private fun SettingsNavigationRow(

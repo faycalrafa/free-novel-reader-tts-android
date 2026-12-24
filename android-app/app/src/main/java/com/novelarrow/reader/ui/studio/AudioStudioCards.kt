@@ -27,9 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioFileItem
 import com.novelarrow.reader.data.export.AudioFolderItem
 import com.novelarrow.reader.playback.AudioExportService
@@ -58,7 +62,7 @@ internal fun ExportProgressCard(
                     AppLoadingIndicator(modifier = Modifier.size(22.dp))
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Audifying in Progress",
+                        text = stringResource(R.string.studio_running),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
@@ -86,14 +90,14 @@ internal fun ExportProgressCard(
                 ) {
                     if (runningState.totalChapters > 0) {
                         Text(
-                            text = "Chapter ${runningState.currentChapter} / ${runningState.totalChapters}",
+                            text = stringResource(R.string.reader_chapter_short, runningState.currentChapter, runningState.totalChapters),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                     if (runningState.totalParagraphs > 0) {
                         Text(
-                            text = "Paragraph ${runningState.currentParagraph} / ${runningState.totalParagraphs}",
+                            text = stringResource(R.string.reader_paragraph_short, runningState.currentParagraph, runningState.totalParagraphs),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -118,7 +122,7 @@ internal fun ExportProgressCard(
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text("Hide", maxLines = 1)
+                    Text(stringResource(R.string.studio_hide), maxLines = 1)
                 }
                 Button(
                     onClick = onCancel,
@@ -126,7 +130,7 @@ internal fun ExportProgressCard(
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text("Cancel", maxLines = 1)
+                    Text(stringResource(R.string.common_cancel), maxLines = 1)
                 }
             }
         }
@@ -174,13 +178,13 @@ internal fun FolderAudioCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = folder.name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${folder.fileCount} tracks • ${folder.formattedSize}",
+                    text = pluralStringResource(R.plurals.studio_folder_info, folder.fileCount, folder.fileCount, folder.formattedSize),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -189,7 +193,7 @@ internal fun FolderAudioCard(
             IconButton(onClick = onPlayFolder) {
                 Icon(
                     Icons.Default.PlayArrow,
-                    contentDescription = "Play folder",
+                    contentDescription = stringResource(R.string.studio_play_folder),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
@@ -198,7 +202,7 @@ internal fun FolderAudioCard(
             IconButton(onClick = onToggleExpand) {
                 Icon(
                     if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (isExpanded) "Collapse folder" else "Expand folder",
+                    contentDescription = if (isExpanded) stringResource(R.string.studio_collapse_folder) else stringResource(R.string.studio_expand_folder),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
@@ -257,13 +261,13 @@ internal fun FileAudioCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = file.name,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${file.formattedSize} • MP3",
+                        text = stringResource(R.string.studio_file_info, file.formattedSize, "MP3"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -272,7 +276,7 @@ internal fun FileAudioCard(
                 IconButton(onClick = onPlayFile) {
                     Icon(
                         if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlayingThis) "Pause file" else "Play file",
+                        contentDescription = if (isPlayingThis) stringResource(R.string.studio_pause_file) else stringResource(R.string.studio_play_file),
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(24.dp)
                     )
@@ -303,7 +307,7 @@ internal fun FileAudioCard(
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Share", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.common_share), style = MaterialTheme.typography.labelMedium)
                         }
 
                         Spacer(modifier = Modifier.width(4.dp))
@@ -316,7 +320,7 @@ internal fun FileAudioCard(
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Delete", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.common_delete), style = MaterialTheme.typography.labelMedium)
                         }
 
                         Spacer(modifier = Modifier.width(4.dp))
@@ -327,7 +331,7 @@ internal fun FileAudioCard(
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Close actions",
+                                contentDescription = stringResource(R.string.studio_close_actions),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )

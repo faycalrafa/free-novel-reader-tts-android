@@ -10,16 +10,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +44,7 @@ internal fun ClickableActionSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Configure Clickable Target",
+                text = stringResource(R.string.clickables_configure),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
 
@@ -52,14 +56,14 @@ internal fun ClickableActionSheet(
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
                         text = element.text.ifBlank { element.selector },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content)
                     )
                     Text(
                         text = element.selector,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
-                        )
+                        ).ltr()
                     )
                 }
             }
@@ -92,11 +96,12 @@ internal fun ClickableActionSheet(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            "Add to Next Chapter Selectors",
+                            stringResource(R.string.clickables_as_next),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            "Auto-clicks this button during reading & batch scraping (bound to ${currentDomain.ifBlank { "current site" }})",
+                            if (currentDomain.isBlank()) stringResource(R.string.clickables_as_next_note_current)
+                            else stringResource(R.string.clickables_as_next_note, currentDomain),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -123,11 +128,12 @@ internal fun ClickableActionSheet(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            "Add Shortcut to Browser Navbar",
+                            stringResource(R.string.clickables_as_shortcut),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            "Places a dedicated one-tap button in top bar when visiting ${currentDomain.ifBlank { "this site" }}",
+                            if (currentDomain.isBlank()) stringResource(R.string.clickables_as_shortcut_note_current)
+                            else stringResource(R.string.clickables_as_shortcut_note, currentDomain),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -152,14 +158,15 @@ internal fun NavbarShortcutDialog(
     var selectedIcon by remember { mutableStateOf("Mouse") }
     var isDomainScoped by remember { mutableStateOf(currentDomain.isNotBlank()) }
 
+    // The first value is the stored name.
     val iconOptions = listOf(
-        "Mouse" to Icons.Default.Mouse,
-        "Next" to Icons.Default.SkipNext,
-        "Star" to Icons.Default.Star,
-        "Play" to Icons.Default.PlayArrow,
-        "Link" to Icons.Default.Link,
-        "Bookmark" to Icons.Default.Bookmark,
-        "Code" to Icons.Default.Code
+        Triple("Mouse", R.string.shortcuts_icon_mouse, Icons.Default.Mouse),
+        Triple("Next", R.string.shortcuts_icon_next, Icons.Default.SkipNext),
+        Triple("Star", R.string.shortcuts_icon_star, Icons.Default.Star),
+        Triple("Play", R.string.shortcuts_icon_play, Icons.Default.PlayArrow),
+        Triple("Link", R.string.shortcuts_icon_link, Icons.Default.Link),
+        Triple("Bookmark", R.string.shortcuts_icon_bookmark, Icons.Default.Bookmark),
+        Triple("Code", R.string.shortcuts_icon_code, Icons.Default.Code)
     )
 
     Dialog(onDismissRequest = onDismiss) {
@@ -176,20 +183,20 @@ internal fun NavbarShortcutDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Create Navbar Shortcut",
+                    stringResource(R.string.shortcuts_create),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
                     value = shortcutName,
                     onValueChange = { shortcutName = it },
-                    label = { Text("Button Label / Tooltip") },
+                    label = { Text(stringResource(R.string.shortcuts_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
-                    "Choose Navbar Icon:",
+                    stringResource(R.string.shortcuts_icon),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
 
@@ -198,7 +205,7 @@ internal fun NavbarShortcutDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    iconOptions.forEach { (name, icon) ->
+                    iconOptions.forEach { (name, labelRes, icon) ->
                         val isSelected = selectedIcon == name
                         Surface(
                             shape = MaterialTheme.shapes.medium,
@@ -218,13 +225,13 @@ internal fun NavbarShortcutDialog(
                             ) {
                                 Icon(
                                     imageVector = icon,
-                                    contentDescription = name,
+                                    contentDescription = null,
                                     tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = name,
+                                    text = stringResource(labelRes),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -242,9 +249,9 @@ internal fun NavbarShortcutDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Bound to this site only", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.shortcuts_this_site), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            if (isDomainScoped && currentDomain.isNotBlank()) "Visible on $currentDomain" else "Visible globally across all websites",
+                            if (isDomainScoped && currentDomain.isNotBlank()) stringResource(R.string.shortcuts_visible_on, currentDomain) else stringResource(R.string.shortcuts_visible_all),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -261,7 +268,7 @@ internal fun NavbarShortcutDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = {
@@ -274,7 +281,7 @@ internal fun NavbarShortcutDialog(
                         )
                         onCreate(shortcut)
                     }, shape = MaterialTheme.shapes.small) {
-                        Text("Create & View")
+                        Text(stringResource(R.string.shortcuts_create_view))
                     }
                 }
             }

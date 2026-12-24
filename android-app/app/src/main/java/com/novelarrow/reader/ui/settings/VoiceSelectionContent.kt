@@ -1,6 +1,7 @@
 package com.novelarrow.reader.ui.settings
 
 import android.speech.tts.Voice
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -21,18 +22,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.novelarrow.reader.R
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.SupportedLanguage
 import com.novelarrow.reader.playback.VoiceGroupingHelper
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.util.AppLanguage
 
 @Composable
 internal fun VoiceSelectionContent(
@@ -55,14 +61,14 @@ internal fun VoiceSelectionContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeCount++ }
     val installedEngines = remember(resumeCount) { AudioPlaybackCoordinator.getInstalledTtsEngines() }
     val activeEnginePkg = AudioPlaybackCoordinator.getActiveTtsEngine() ?: AudioPlaybackCoordinator.getDefaultTtsEngine()
-    val activeEngineLabel = installedEngines.firstOrNull { it.name == activeEnginePkg }?.label ?: activeEnginePkg ?: "Built-in System TTS"
+    val activeEngineLabel = installedEngines.firstOrNull { it.name == activeEnginePkg }?.label ?: activeEnginePkg ?: stringResource(R.string.settings_voice_builtin_engine)
     var showEngineDialog by remember { mutableStateOf(false) }
 
     if (showEngineDialog) {
         AlertDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { showEngineDialog = false },
-            title = { Text("Select Text-to-Speech Engine", fontWeight = FontWeight.SemiBold) },
+            title = { Text(stringResource(R.string.settings_voice_select_engine), fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     installedEngines.forEach { engine ->
@@ -96,7 +102,7 @@ internal fun VoiceSelectionContent(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showEngineDialog = false }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -113,15 +119,19 @@ internal fun VoiceSelectionContent(
         VoiceGroupingHelper.getVoicesForLanguage(availableVoices, selectedLanguage)
     }
 
+    val languageName = stringResource(selectedLanguage.nameRes())
+    val systemDefault = stringResource(R.string.settings_voice_system_default, languageName)
+    val countryLocale = AppLanguage.displayLocale(LocalConfiguration.current.locales[0])
+
     // Filter by search query if active
-    val filteredVoices = remember(languageVoices, searchQuery) {
+    val filteredVoices = remember(languageVoices, searchQuery, countryLocale) {
         if (searchQuery.isBlank()) {
             languageVoices
         } else {
             val query = searchQuery.trim()
             languageVoices.filter { voice ->
                 voice.name.contains(query, ignoreCase = true) ||
-                voice.locale?.displayCountry?.contains(query, ignoreCase = true) == true ||
+                voice.locale?.getDisplayCountry(countryLocale)?.contains(query, ignoreCase = true) == true ||
                 voice.locale?.toLanguageTag()?.contains(query, ignoreCase = true) == true
             }
         }
@@ -166,13 +176,15 @@ internal fun VoiceSelectionContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Active Engine: $activeEngineLabel",
+                                text = stringResource(R.string.settings_voice_active_engine, activeEngineLabel),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${availableVoices.size} voices available",
+                                text = pluralStringResource(
+                                    R.plurals.settings_voice_count_available, availableVoices.size, availableVoices.size
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -190,7 +202,7 @@ internal fun VoiceSelectionContent(
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Switch Engine", fontSize = 12.sp)
+                                Text(stringResource(R.string.settings_voice_switch_engine), fontSize = 12.sp)
                             }
                         }
                         OutlinedButton(
@@ -201,7 +213,7 @@ internal fun VoiceSelectionContent(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("System TTS Settings", fontSize = 12.sp)
+                            Text(stringResource(R.string.settings_voice_system_settings), fontSize = 12.sp)
                         }
                     }
                 }
@@ -233,7 +245,7 @@ internal fun VoiceSelectionContent(
                     onClick = { onSelectLanguage(lang) },
                     text = {
                         Text(
-                            text = lang.displayName,
+                            text = stringResource(lang.nameRes()),
                             fontWeight = if (selectedIndex == index) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -249,7 +261,7 @@ internal fun VoiceSelectionContent(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // System Default Option for this language
-            if (searchQuery.isBlank() || "system default".contains(searchQuery.trim(), ignoreCase = true)) {
+            if (searchQuery.isBlank() || systemDefault.contains(searchQuery.trim(), ignoreCase = true)) {
                 item(key = "system_default_${selectedLanguage.code}") {
                     Card(
                         shape = MaterialTheme.shapes.medium,
@@ -280,11 +292,11 @@ internal fun VoiceSelectionContent(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "System Default (${selectedLanguage.displayName})",
+                                    text = systemDefault,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
-                                    text = "Dynamically routes to Android's default voice for ${selectedLanguage.displayName}",
+                                    text = stringResource(R.string.settings_voice_system_default_note, languageName),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -315,9 +327,9 @@ internal fun VoiceSelectionContent(
                             )
                             Text(
                                 text = if (searchQuery.isNotBlank()) {
-                                    "No ${selectedLanguage.displayName} voices matching \"$searchQuery\""
+                                    stringResource(R.string.settings_voice_no_match, languageName, searchQuery)
                                 } else {
-                                    "No installed voices found for ${selectedLanguage.displayName} on this device"
+                                    stringResource(R.string.settings_voice_none, languageName)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -334,7 +346,7 @@ internal fun VoiceSelectionContent(
                             .padding(top = 4.dp, bottom = 4.dp)
                     ) {
                         Text(
-                            text = "AVAILABLE ${selectedLanguage.displayName.uppercase()} VOICES",
+                            text = stringResource(R.string.settings_voice_available, languageName.uppercase()),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -347,7 +359,7 @@ internal fun VoiceSelectionContent(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                         ) {
                             Text(
-                                text = "${filteredVoices.size} ${if (filteredVoices.size == 1) "voice" else "voices"}",
+                                text = pluralStringResource(R.plurals.settings_voice_count, filteredVoices.size, filteredVoices.size),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -380,4 +392,11 @@ internal fun VoiceSelectionContent(
             }
         }
     }
+}
+
+@StringRes
+private fun SupportedLanguage.nameRes(): Int = when (this) {
+    SupportedLanguage.ENGLISH -> R.string.settings_voice_language_english
+    SupportedLanguage.ARABIC -> R.string.settings_voice_language_arabic
+    SupportedLanguage.FRENCH -> R.string.settings_voice_language_french
 }

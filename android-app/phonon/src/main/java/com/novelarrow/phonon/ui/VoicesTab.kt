@@ -32,11 +32,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.novelarrow.phonon.R
+import com.novelarrow.phonon.engine.AppLanguage
 import com.novelarrow.phonon.engine.PhononVoice
 import java.util.Locale
 
@@ -54,17 +58,21 @@ fun filterVoices(
     return voices.filter {
         it.isCharacter == isCharacters &&
             (isCharacters || language == null || it.language == language) &&
-            (it.name.contains(wanted, ignoreCase = true) || it.description.contains(wanted, ignoreCase = true))
+            listOf(it.name, it.description, it.descriptionAr).any { text -> text.contains(wanted, ignoreCase = true) }
     }
 }
 
-internal fun languageName(locale: Locale): String = locale.getDisplayLanguage(Locale.ENGLISH)
+internal fun languageName(locale: Locale, display: Locale): String = locale.getDisplayLanguage(display)
+
+/** The language of the screen's texts, for names of languages and countries. */
+@Composable
+internal fun displayLocale(): Locale = AppLanguage.displayLocale(LocalConfiguration.current.locales[0])
 
 /** English and French first, then the others by name. */
-private fun languages(voices: List<PhononVoice>): List<Pair<String, String>> = voices
+private fun languages(voices: List<PhononVoice>, display: Locale): List<Pair<String, String>> = voices
     .filter { !it.isCharacter }
     .distinctBy { it.language }
-    .map { it.language to languageName(it.locale) }
+    .map { it.language to languageName(it.locale, display) }
     .sortedWith(compareBy({ listOf("en", "fr").indexOf(it.first).let { at -> if (at < 0) 2 else at } }, { it.second }))
 
 private const val CHARACTERS = "characters" // no language code is this long
@@ -79,7 +87,7 @@ fun VoicesTab(
     val playing by preview.playing.collectAsStateWithLifecycle()
     var chosen by rememberSaveable { mutableStateOf("en") }
     var query by rememberSaveable { mutableStateOf("") }
-    val languages = languages(voices)
+    val languages = languages(voices, displayLocale())
     val isCharacters = chosen == CHARACTERS
     // The chosen language goes away when its pack is removed.
     val language = if (languages.any { it.first == chosen }) chosen else languages.firstOrNull()?.first
@@ -97,20 +105,20 @@ fun VoicesTab(
                     label = { Text(name) },
                 )
             }
-            FilterChip(selected = isCharacters, onClick = { chosen = CHARACTERS }, label = { Text("Characters") })
+            FilterChip(selected = isCharacters, onClick = { chosen = CHARACTERS }, label = { Text(stringResource(R.string.characters)) })
         }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            placeholder = { Text("Search voices") },
+            placeholder = { Text(stringResource(R.string.search_voices)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = if (query.isEmpty()) {
                 null
             } else {
                 {
                     IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
                     }
                 }
             },
@@ -118,13 +126,13 @@ fun VoicesTab(
             shape = MaterialTheme.shapes.large,
         )
         Text(
-            "The marked voice is used when an app does not ask for a particular one.",
+            stringResource(R.string.default_voice_hint),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (shown.isEmpty()) {
-            Text("No voice found.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.no_voice_found), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.name }) { voice ->
@@ -162,11 +170,19 @@ private fun VoiceRow(
             Column(Modifier.padding(start = 16.dp)) {
                 Text(voice.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 // Pack voices have no gender or description, and Arabic has no country.
+                val display = displayLocale()
+                val gender = when (voice.gender) {
+                    "female" -> stringResource(R.string.gender_female)
+                    "male" -> stringResource(R.string.gender_male)
+                    else -> ""
+                }
                 val details = listOf(
-                    voice.locale.getDisplayCountry(Locale.ENGLISH).ifEmpty { languageName(voice.locale) },
-                    voice.gender.replaceFirstChar { it.uppercase(Locale.ROOT) },
+                    voice.locale.getDisplayCountry(display).ifEmpty { languageName(voice.locale, display) },
+                    gender,
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
-                listOf(details, voice.description).filter { it.isNotEmpty() }.forEach {
+                val description = voice.descriptionAr.takeIf { display.language == "ar" && it.isNotEmpty() }
+                    ?: voice.description
+                listOf(details, description).filter { it.isNotEmpty() }.forEach {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
@@ -180,7 +196,11 @@ private fun VoiceRow(
         IconButton(onClick = onPlay) {
             Icon(
                 if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                contentDescription = if (isPlaying) "Stop sample" else "Play sample of ${voice.name}",
+                contentDescription = if (isPlaying) {
+                    stringResource(R.string.stop_sample)
+                } else {
+                    stringResource(R.string.play_sample, voice.name)
+                },
             )
         }
     }

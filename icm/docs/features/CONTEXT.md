@@ -14,6 +14,7 @@ with `res/` are under `android-app/app/src/main/`. Every page has the same seven
 |---|---|
 | [`library-and-progress.md`](library-and-progress.md) | Folder import, scans, Room storage, reading progress, archive |
 | [`chapter-parsing-and-filters.md`](chapter-parsing-and-filters.md) | File to paragraphs, selectors, skips, pronunciation |
+| [`book-import.md`](book-import.md) | PDF, EPUB and other books as novels |
 | [`reader-view.md`](reader-view.md) | Reader screen, dock, how it follows the player |
 | [`playback-engine.md`](playback-engine.md) | Coordinator, sessions, speech queue, interruptions |
 | [`gapless-chapters.md`](gapless-chapters.md) | Preloading and queueing the next chapter, chapter changes |
@@ -46,6 +47,7 @@ with `res/` are under `android-app/app/src/main/`. Every page has the same seven
 | [`code-editor.md`](code-editor.md) | Native editor for chapters, page source and scripts |
 | [`audio-studio-export.md`](audio-studio-export.md) | Text to MP3 or WAV, fusion, zip, audio library |
 | [`settings-and-themes.md`](settings-and-themes.md) | Settings files, shared speech settings, Dark and Light |
+| [`arabic-and-languages.md`](arabic-and-languages.md) | Interface language, Arabic layout, font and reading |
 | [`backup-and-restore.md`](backup-and-restore.md) | Hidden backup files and restore after reinstall |
 | [`app-updates.md`](app-updates.md) | GitHub release check, version order, installer |
 | [`logging-and-diagnostics.md`](logging-and-diagnostics.md) | Logs, crash capture, reading a shrunk stack trace |

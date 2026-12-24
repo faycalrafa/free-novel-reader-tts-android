@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome">Welcome to BookReader</string>
+    <string name="onboarding_welcome_note">High-performance offline &amp; web novel reader with natural Text-to-Speech audiobooks.</string>
+    <string name="onboarding_folders">Dynamic Folder Playlists</string>
+    <string name="onboarding_folders_note">Point to any folder on your device. Every subfolder is automatically indexed as an ordered audiobook playlist.</string>
+    <string name="onboarding_audio">Background Audio &amp; TTS</string>
+    <string name="onboarding_audio_note">Listen hands-free with lockscreen controls, speech rate tuning, voice selection, and paragraph highlighting.</string>
+    <string name="onboarding_progress">Safe Progress Sync</string>
+    <string name="onboarding_progress_note">Your reading progress and preferences are safely preserved so you never lose your place.</string>
+    <string name="onboarding_notifications">Background Controls &amp; Updates</string>
+    <string name="onboarding_notifications_note">Notification access lets you control playback from your notification bar and lock screen, and notifies you when novel downloads finish.</string>
+    <string name="onboarding_notifications_granted">Notification Permission Granted</string>
+    <string name="onboarding_notifications_granted_note">Media controls and chapter notifications are fully active.</string>
+    <string name="onboarding_notifications_needed">Notification Permission Needed</string>
+    <string name="onboarding_notifications_needed_note">Enable notifications to control audiobooks while your screen is locked.</string>
+    <string name="onboarding_notifications_allow">Allow Notifications</string>
+    <string name="onboarding_notifications_active">Notifications Active</string>
+    <string name="onboarding_storage">Storage &amp; Reinstall Backup</string>
+    <string name="onboarding_storage_note">Storage access allows BookReader to load your novel chapters from Downloads/NovelReader and save hidden configuration files (.novelreader_preferences.json and .progress.json) so your reading progress survives app updates and reinstalls.</string>
+    <string name="onboarding_storage_granted">Storage Access Granted</string>
+    <string name="onboarding_storage_granted_note">Novel folders and persistent progress backups are accessible.</string>
+    <string name="onboarding_storage_needed">Storage Access Required</string>
+    <string name="onboarding_storage_needed_note">Grant storage access to load your chapters and protect your reading progress across reinstalls.</string>
+    <string name="onboarding_storage_allow">Allow Storage Access</string>
+    <string name="onboarding_storage_ready">Storage Access Ready</string>
+    <string name="onboarding_start">Get Started</string>
+</resources>

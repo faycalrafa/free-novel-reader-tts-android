@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.SkipWord
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
@@ -53,7 +55,7 @@ internal fun SkipWordCard(
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
                 ) {
                     Text(
-                        text = if (word.exactMatch) "Exact Word" else "Substring",
+                        text = if (word.exactMatch) stringResource(R.string.settings_exact_word) else stringResource(R.string.settings_substring),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -75,7 +77,7 @@ internal fun SkipWordCard(
                 ) {
                     Icon(
                         Icons.Default.Edit,
-                        contentDescription = "Edit word",
+                        contentDescription = stringResource(R.string.settings_skip_words_edit_item),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -86,7 +88,7 @@ internal fun SkipWordCard(
                 ) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Delete word",
+                        contentDescription = stringResource(R.string.settings_skip_words_delete_item),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.error
                     )

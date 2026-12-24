@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +40,7 @@ class AudioExportService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        notifications.createChannel()
+        AudioExportNotifications.createChannel(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -65,7 +67,7 @@ class AudioExportService : Service() {
                 val audioFormat = try { AudioExportEngine.AudioExportFormat.valueOf(formatStr) } catch (_: Exception) { AudioExportEngine.AudioExportFormat.MP3 }
                 val directShare = intent.getBooleanExtra(EXTRA_DIRECT_SHARE, false)
 
-                startJob("Preparing export...") { exportNovel(novelId, startChap, endChap, splitMode, maxMinutes, speed, audioFormat, directShare) }
+                startJob(AppText.get(R.string.playback_export_preparing)) { exportNovel(novelId, startChap, endChap, splitMode, maxMinutes, speed, audioFormat, directShare) }
             }
             ACTION_EXPORT_TEXT -> {
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: "Shared_Text"
@@ -75,15 +77,15 @@ class AudioExportService : Service() {
                 val audioFormat = try { AudioExportEngine.AudioExportFormat.valueOf(formatStr) } catch (_: Exception) { AudioExportEngine.AudioExportFormat.WAV }
                 val directShare = intent.getBooleanExtra(EXTRA_DIRECT_SHARE, false)
 
-                startJob("Audifying text...") { exportText(title, text, speed, audioFormat, directShare) }
+                startJob(AppText.get(R.string.playback_export_text_starting)) { exportText(title, text, speed, audioFormat, directShare) }
             }
             ACTION_FUSE_NOVEL -> {
                 val novelId = intent.getStringExtra(EXTRA_NOVEL_ID) ?: return START_NOT_STICKY
-                startJob("Fusing chapters...") { fuseNovel(novelId) }
+                startJob(AppText.get(R.string.playback_export_fuse_starting)) { fuseNovel(novelId) }
             }
             ACTION_ZIP_NOVEL -> {
                 val novelId = intent.getStringExtra(EXTRA_NOVEL_ID) ?: return START_NOT_STICKY
-                startJob("Zipping novel...") { zipNovel(novelId) }
+                startJob(AppText.get(R.string.playback_export_zip_starting)) { zipNovel(novelId) }
             }
         }
 

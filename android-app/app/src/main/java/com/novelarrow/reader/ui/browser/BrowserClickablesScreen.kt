@@ -16,15 +16,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import java.util.UUID
 
 data class ClickableElement(
@@ -103,7 +106,7 @@ fun BrowserClickablesScreen(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
                                     singleLine = true,
-                                    textStyle = TextStyle(
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
                                         color = MaterialTheme.colorScheme.onSurface,
                                         fontSize = 14.sp
                                     ),
@@ -112,7 +115,7 @@ fun BrowserClickablesScreen(
                                         Box(contentAlignment = Alignment.CenterStart) {
                                             if (searchQuery.isEmpty()) {
                                                 Text(
-                                                    "Search clickables (e.g. Next, Chap, >)",
+                                                    stringResource(R.string.clickables_search),
                                                     fontSize = 13.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                                 )
@@ -127,7 +130,7 @@ fun BrowserClickablesScreen(
                                         onClick = { searchQuery = "" },
                                         modifier = Modifier.size(20.dp)
                                     ) {
-                                        Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(14.dp))
+                                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear), modifier = Modifier.size(14.dp))
                                     }
                                 }
                             }
@@ -136,12 +139,12 @@ fun BrowserClickablesScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onOpenShortcutsManager) {
-                        Icon(Icons.Default.Star, contentDescription = "Manage Shortcuts")
+                        Icon(Icons.Default.Star, contentDescription = stringResource(R.string.shortcuts_manage))
                     }
                 }
             )
@@ -163,12 +166,12 @@ fun BrowserClickablesScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Page Clickables (${filteredList.size} found)",
+                        text = stringResource(R.string.clickables_found, filteredList.size),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Tap to configure target",
+                        text = stringResource(R.string.clickables_tap),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -184,7 +187,7 @@ fun BrowserClickablesScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (searchQuery.isNotBlank()) "No matching clickable elements found" else "No clickables detected on this page yet",
+                            text = if (searchQuery.isNotBlank()) stringResource(R.string.clickables_no_match) else stringResource(R.string.clickables_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -224,8 +227,8 @@ fun BrowserClickablesScreen(
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = item.text.ifBlank { "(empty text)" },
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    text = item.text.ifBlank { stringResource(R.string.clickables_no_text) },
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -240,7 +243,7 @@ fun BrowserClickablesScreen(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
+                                ).ltr(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -248,7 +251,7 @@ fun BrowserClickablesScreen(
                             if (item.href.isNotBlank()) {
                                 Text(
                                     text = item.href,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp).ltr(),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

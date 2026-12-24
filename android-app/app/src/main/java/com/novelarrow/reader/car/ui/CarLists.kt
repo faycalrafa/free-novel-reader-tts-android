@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,10 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.car.CarInput
 import com.novelarrow.reader.car.CarNavigator
 import com.novelarrow.reader.car.CarPage
@@ -61,30 +66,31 @@ internal fun CarMenuPage(services: CarServices, navigator: CarNavigator, progres
     CarList(input) {
         item {
             val title = if (progress.source == PlaybackSource.READER) progress.novelTitle else progress.chapterTitle
-            CarRow("Continue", title, Icons.Outlined.PlayArrow) {
+            val nothing = stringResource(R.string.playback_no_chapter)
+            CarRow(stringResource(R.string.car_continue), if (progress.source == PlaybackSource.NONE) title.ifBlank { nothing } else title, Icons.Outlined.PlayArrow) {
                 if (!progress.isPlaying) services.togglePlayPause()
                 navigator.open(if (progress.source == PlaybackSource.BROWSER) CarPage.Web else CarPage.Reader)
             }
         }
-        item { CarRow("Library", "All novels", Icons.AutoMirrored.Outlined.MenuBook) { navigator.open(CarPage.Library) } }
-        item { CarRow("Browser tabs", "Read an open web page", Icons.Outlined.Language) { navigator.open(CarPage.Tabs) } }
-        item { CarRow("Audio Studio", "Exported audio files", Icons.Outlined.Headphones) { navigator.open(CarPage.Audio) } }
+        item { CarRow(stringResource(R.string.reader_library), stringResource(R.string.car_library_note), Icons.AutoMirrored.Outlined.MenuBook) { navigator.open(CarPage.Library) } }
+        item { CarRow(stringResource(R.string.car_tabs), stringResource(R.string.car_tabs_note), Icons.Outlined.Language) { navigator.open(CarPage.Tabs) } }
+        item { CarRow(stringResource(R.string.reader_audio_studio), stringResource(R.string.car_audio_note), Icons.Outlined.Headphones) { navigator.open(CarPage.Audio) } }
     }
 }
 
 @Composable
 internal fun CarLibraryPage(services: CarServices, navigator: CarNavigator, progress: PlaybackProgress, input: CarInput) {
     val novels by produceState<List<Novel>?>(null) { value = services.novels() }
-    val shown = novels ?: return CarMessage("Loading library…")
-    if (shown.isEmpty()) return CarMessage("No novels yet. Add a folder in BookReader on the phone.")
+    val shown = novels ?: return CarMessage(stringResource(R.string.car_loading_library))
+    if (shown.isEmpty()) return CarMessage(stringResource(R.string.car_library_empty))
     CarList(input) {
         itemsIndexed(shown, key = { _, novel -> novel.id }) { _, novel ->
             CarRow(
                 title = novel.title,
-                subtitle = "Ch. ${novel.currentChapterIndex + 1} / ${novel.chapterCount}",
+                subtitle = stringResource(R.string.reader_chapter_short, novel.currentChapterIndex + 1, novel.chapterCount),
                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                 isCurrent = novel.id == progress.novelId,
-                trailing = { CarPill("Chapters", { navigator.open(CarPage.Chapters(novel.id, novel.title)) }) }
+                trailing = { CarPill(stringResource(R.string.car_chapters), { navigator.open(CarPage.Chapters(novel.id, novel.title)) }) }
             ) {
                 services.playNovel(novel.id)
                 navigator.showReader()
@@ -98,8 +104,8 @@ internal fun CarChaptersPage(
     services: CarServices, navigator: CarNavigator, page: CarPage.Chapters, progress: PlaybackProgress, input: CarInput
 ) {
     val chapters by produceState<List<Chapter>?>(null, page.novelId) { value = services.chapters(page.novelId) }
-    val shown = chapters ?: return CarMessage("Loading chapters…")
-    if (shown.isEmpty()) return CarMessage("This novel has no chapters")
+    val shown = chapters ?: return CarMessage(stringResource(R.string.car_loading_chapters))
+    if (shown.isEmpty()) return CarMessage(stringResource(R.string.car_no_chapters))
     val current = if (page.novelId == progress.novelId) progress.chapterIndex.coerceIn(shown.indices) else -1
     val list = remember(page.novelId) { LazyListState((current - 1).coerceAtLeast(0)) }
     val scope = rememberCoroutineScope()
@@ -108,7 +114,7 @@ internal fun CarChaptersPage(
         CarList(input, list) {
             itemsIndexed(shown, key = { _, chapter -> chapter.id }) { index, chapter ->
                 CarRow(
-                    title = shortChapterTitle(page.title, chapter.title),
+                    title = shortChapterTitle(page.title, chapter.displayTitle),
                     subtitle = null,
                     number = index + 1,
                     isCurrent = index == current,
@@ -130,7 +136,7 @@ private fun JumpRail(all: ChapterRange, onJump: (Int) -> Unit) {
     val parts = ChapterJump.split(shown)
     if (parts.isEmpty() && shown == all) return
     Column(Modifier.width(132.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(4.dp)) {
-        if (shown != all) RailButton("All", Modifier.weight(1f)) { shown = all }
+        if (shown != all) RailButton(stringResource(R.string.car_all), Modifier.weight(1f)) { shown = all }
         parts.forEach { part ->
             RailButton("${part.first + 1}", Modifier.weight(1f)) {
                 onJump(part.first)
@@ -151,8 +157,8 @@ private fun RailButton(label: String, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 internal fun CarAudioPage(services: CarServices, navigator: CarNavigator, input: CarInput) {
     val content by produceState<AudioLibraryContent?>(null) { value = services.audio() }
-    val shown = content ?: return CarMessage("Looking for audio files…")
-    if (shown.isEmpty) return CarMessage("No exported audio yet")
+    val shown = content ?: return CarMessage(stringResource(R.string.car_loading_audio))
+    if (shown.isEmpty) return CarMessage(stringResource(R.string.car_no_audio))
     fun play(files: List<AudioFileItem>, index: Int) {
         services.playAudio(files, index)
         navigator.showReader()
@@ -160,7 +166,7 @@ internal fun CarAudioPage(services: CarServices, navigator: CarNavigator, input:
     CarList(input) {
         shown.folders.forEach { folder ->
             item(key = folder.folder.path) {
-                CarRow(folder.name, "${folder.fileCount} files", Icons.Outlined.Folder) { if (folder.files.isNotEmpty()) play(folder.files, 0) }
+                CarRow(folder.name, pluralStringResource(R.plurals.car_files, folder.fileCount, folder.fileCount), Icons.Outlined.Folder) { if (folder.files.isNotEmpty()) play(folder.files, 0) }
             }
             itemsIndexed(folder.files, key = { _, file -> file.file.path }) { index, file ->
                 CarRow(file.name, file.formattedSize, number = index + 1) { play(folder.files, index) }
@@ -197,7 +203,7 @@ private fun CarList(input: CarInput, state: LazyListState = rememberLazyListStat
 
 @Composable
 private fun DoneMark() = Icon(
-    Icons.Outlined.Check, contentDescription = "Read", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)
+    Icons.Outlined.Check, contentDescription = stringResource(R.string.reader_chapter_read), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)
 )
 
 @Composable
@@ -212,6 +218,8 @@ private fun CarRow(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Titles of the user keep their own direction.
+    val style = LocalTextStyle.current.copy(textDirection = TextDirection.Content)
     Row(
         Modifier
             .fillMaxWidth()
@@ -227,11 +235,11 @@ private fun CarRow(
         if (number != null) Text("$number", fontSize = 18.sp, color = scheme.onSurfaceVariant, modifier = Modifier.width(64.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                title, fontSize = 21.sp, fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                title, style = style, fontSize = 21.sp, fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (isMuted && !isCurrent) scheme.onSurfaceVariant else scheme.onBackground,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            if (!subtitle.isNullOrBlank()) Text(subtitle, fontSize = 17.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!subtitle.isNullOrBlank()) Text(subtitle, style = style, fontSize = 17.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }

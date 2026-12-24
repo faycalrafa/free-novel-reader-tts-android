@@ -22,7 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.hairlineBorder
 
 @Composable
@@ -54,7 +56,7 @@ fun BrowserOverflowMenu(
         if (overflowedVisibleItems.isNotEmpty()) {
             overflowedVisibleItems.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(item.title) },
+                    text = { Text(item.label()) },
                     leadingIcon = {
                         Icon(
                             item.icon,
@@ -74,7 +76,7 @@ fun BrowserOverflowMenu(
 
         // Dedicated Reorder Buttons option
         DropdownMenuItem(
-            text = { Text("Reorder Buttons") },
+            text = { Text(stringResource(R.string.browser_menu_reorder)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.DragHandle,
@@ -91,7 +93,7 @@ fun BrowserOverflowMenu(
 
         // History option
         DropdownMenuItem(
-            text = { Text("Browsing History") },
+            text = { Text(stringResource(R.string.reader_browsing_history)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.History,
@@ -108,7 +110,7 @@ fun BrowserOverflowMenu(
 
         // Downloads option
         DropdownMenuItem(
-            text = { Text("Downloads") },
+            text = { Text(stringResource(R.string.browser_menu_downloads)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.CloudDownload,
@@ -124,7 +126,7 @@ fun BrowserOverflowMenu(
         )
 
         DropdownMenuItem(
-            text = { Text(if (preventRedirects) "Prevent Redirects: ON" else "Prevent Redirects: OFF") },
+            text = { Text(if (preventRedirects) stringResource(R.string.browser_menu_redirects_on) else stringResource(R.string.browser_menu_redirects_off)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.Security,
@@ -143,7 +145,7 @@ fun BrowserOverflowMenu(
 
         // Secondary browser features
         DropdownMenuItem(
-            text = { Text("Inspect Page Clickables") },
+            text = { Text(stringResource(R.string.browser_button_inspect)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.FindInPage,
@@ -159,7 +161,7 @@ fun BrowserOverflowMenu(
         )
 
         DropdownMenuItem(
-            text = { Text("Manage Navbar Shortcuts") },
+            text = { Text(stringResource(R.string.browser_menu_shortcuts)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.Star,
@@ -175,7 +177,7 @@ fun BrowserOverflowMenu(
         )
 
         DropdownMenuItem(
-            text = { Text("View Raw HTML") },
+            text = { Text(stringResource(R.string.browser_menu_html)) },
             leadingIcon = {
                 Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(20.dp))
             },
@@ -187,7 +189,7 @@ fun BrowserOverflowMenu(
 
         if (onNextSelectorClicked != null) {
             DropdownMenuItem(
-                text = { Text("Next Chapter Selectors") },
+                text = { Text(stringResource(R.string.browser_menu_next)) },
                 leadingIcon = {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
                 },
@@ -200,7 +202,7 @@ fun BrowserOverflowMenu(
 
         if (onIgnoredSelectorsClicked != null) {
             DropdownMenuItem(
-                text = { Text("Ignored Elements Filter") },
+                text = { Text(stringResource(R.string.browser_menu_ignored)) },
                 leadingIcon = {
                     Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(20.dp))
                 },
@@ -212,7 +214,7 @@ fun BrowserOverflowMenu(
         }
 
         DropdownMenuItem(
-            text = { Text("Extensions & Userscripts") },
+            text = { Text(stringResource(R.string.browser_button_extensions)) },
             leadingIcon = {
                 Icon(
                     Icons.Default.Extension,
@@ -228,7 +230,7 @@ fun BrowserOverflowMenu(
         )
 
         DropdownMenuItem(
-            text = { Text("Browser Settings") },
+            text = { Text(stringResource(R.string.browser_settings)) },
             leadingIcon = {
                 Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(20.dp))
             },
@@ -240,7 +242,7 @@ fun BrowserOverflowMenu(
 
         if (onDevLogsClicked != null) {
             DropdownMenuItem(
-                text = { Text("Developer Logs") },
+                text = { Text(stringResource(R.string.reader_dev_logs)) },
                 leadingIcon = {
                     Icon(
                         Icons.Default.BugReport,

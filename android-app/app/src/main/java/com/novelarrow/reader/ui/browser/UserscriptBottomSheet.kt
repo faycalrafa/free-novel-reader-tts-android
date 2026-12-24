@@ -16,13 +16,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.userscript.UserscriptEntity
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import java.net.URI
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +72,7 @@ fun UserscriptBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        "Extensions & Userscripts",
+                        stringResource(R.string.browser_button_extensions),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
@@ -83,7 +86,7 @@ fun UserscriptBottomSheet(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
+                        ).ltr(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -95,7 +98,7 @@ fun UserscriptBottomSheet(
 
             // Active Scripts Section
             Text(
-                "Active On This Site (${activeScripts.size})",
+                stringResource(R.string.scripts_active, activeScripts.size),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -110,7 +113,7 @@ fun UserscriptBottomSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "No userscripts configured for this site yet.",
+                        stringResource(R.string.scripts_active_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier.padding(14.dp)
@@ -144,7 +147,7 @@ fun UserscriptBottomSheet(
                                     ) {
                                         Text(
                                             text = script.name,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold).ltr(),
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -153,7 +156,7 @@ fun UserscriptBottomSheet(
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                         ) {
                                             Text(
-                                                text = "v${script.version}",
+                                                text = stringResource(R.string.reader_version, script.version),
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.SemiBold,
@@ -199,8 +202,8 @@ fun UserscriptBottomSheet(
             ) {
                 ExtensionActionItem(
                     icon = Icons.Default.Settings,
-                    title = "Manage Scripts",
-                    subtitle = "View, toggle, edit, or delete all installed scripts",
+                    title = stringResource(R.string.scripts_manage),
+                    subtitle = stringResource(R.string.scripts_manage_note),
                     onClick = {
                         onDismiss()
                         onManageScripts()
@@ -209,8 +212,8 @@ fun UserscriptBottomSheet(
 
                 ExtensionActionItem(
                     icon = Icons.Default.Add,
-                    title = "Create New Script",
-                    subtitle = "Open CodeMirror editor for this website",
+                    title = stringResource(R.string.scripts_create),
+                    subtitle = stringResource(R.string.scripts_create_note),
                     onClick = {
                         onDismiss()
                         onCreateScript()
@@ -219,8 +222,8 @@ fun UserscriptBottomSheet(
 
                 ExtensionActionItem(
                     icon = Icons.Default.Description,
-                    title = "Userscript Documentation",
-                    subtitle = "API reference, GM_notification guide, and examples",
+                    title = stringResource(R.string.scripts_docs),
+                    subtitle = stringResource(R.string.scripts_docs_note),
                     onClick = {
                         onDismiss()
                         onOpenDocs()

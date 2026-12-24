@@ -2,6 +2,8 @@ package com.novelarrow.phonon.engine
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
+import com.novelarrow.phonon.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -72,12 +74,17 @@ object PackDownloads {
         } catch (e: IOException) {
             // A timeout is also an InterruptedIOException, so the job says whether this was a cancel.
             Log.w(TAG, "Download of ${pack.code} stopped", e)
-            setIfActive(job, pack, PackState.Failed(e.message ?: "The download failed."))
+            val error = e as? UserError
+            val message = text(context, error?.messageRes ?: R.string.pack_download_failed, error?.args.orEmpty())
+            setIfActive(job, pack, PackState.Failed(message))
         } catch (e: RuntimeException) {
             Log.w(TAG, "Download of ${pack.code} failed", e)
-            setIfActive(job, pack, PackState.Failed("The download failed."))
+            setIfActive(job, pack, PackState.Failed(text(context, R.string.pack_download_failed)))
         }
     }
+
+    private fun text(context: Context, @StringRes id: Int, args: List<Any> = emptyList()): String =
+        AppLanguage.context(context).getString(id, *args.toTypedArray())
 
     @Synchronized
     fun cancel(pack: LanguagePack) {
@@ -102,7 +109,7 @@ object PackDownloads {
         delete(retired)
         if (folder.exists() && !folder.renameTo(retired)) {
             Log.w(TAG, "Could not remove $folder")
-            set(pack, PackState.Failed("Could not remove this language. Please try again."))
+            set(pack, PackState.Failed(text(context, R.string.pack_remove_failed)))
         } else {
             delete(retired)
             set(pack, PackState.NotInstalled)

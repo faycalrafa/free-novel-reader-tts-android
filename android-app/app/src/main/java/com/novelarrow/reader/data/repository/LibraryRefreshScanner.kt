@@ -4,11 +4,13 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.util.FileSchemeUtils
 import com.novelarrow.reader.data.util.ProgressDebouncer
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,6 +43,7 @@ internal class LibraryRefreshScanner(
             .filter { !it.isWebNovel && it.rootTreeUri.isNotBlank() }
             .map { it.rootTreeUri }
             .distinct()
+            .let { it - TwinNovelMerger.insideNovelReaderRoots(context, it) }
 
         AppLogger.i(TAG, "Refreshing linked folders (forceFullRescan=$forceFullRescan). Found ${distinctRootUris.size} root folders to check: $distinctRootUris")
 
@@ -72,7 +75,9 @@ internal class LibraryRefreshScanner(
         val refreshedActiveNovels = reloadedNovels.filter { !it.isArchived }
 
         // For any novels not covered by the distinct root scans (e.g. rootTreeUri is blank), do per-novel scan
-        val novelsToRefresh = refreshedActiveNovels.filter { it.rootTreeUri !in distinctRootUris && !it.isWebNovel }
+        val otherNovels = refreshedActiveNovels.filter { it.rootTreeUri !in distinctRootUris && !it.isWebNovel }
+        val coveredByWebScan = TwinNovelMerger.insideNovelReaderRoots(context, otherNovels.map { it.rootTreeUri }.distinct())
+        val novelsToRefresh = otherNovels.filter { it.rootTreeUri !in coveredByWebScan }
 
         if (novelsToRefresh.isEmpty()) {
             AppLogger.i(TAG, "Refresh complete across all linked root folders. Active=${refreshedActiveNovels.size}, changed=$totalChangedCount")
@@ -255,7 +260,7 @@ internal class LibraryRefreshScanner(
             }
             deduplicated.filter { !it.isArchived }
         }
-        debouncer.report(totalFilesToScan, totalFilesToScan, "Refresh complete!")
+        debouncer.report(totalFilesToScan, totalFilesToScan, AppText.get(R.string.data_scan_complete))
         deduplicatedNovels
     }
 

@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -55,6 +56,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.flatFabElevation
 import com.novelarrow.reader.theme.panelEdge
 import com.novelarrow.reader.ui.common.AppLoadingIndicator
@@ -192,7 +194,7 @@ fun AudioStudioScreen(
                         IconButton(onClick = { currentMode = AudioStudioMode.LIBRARY }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back to Audio Library",
+                                contentDescription = stringResource(R.string.studio_back),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -200,7 +202,7 @@ fun AudioStudioScreen(
                         IconButton(onClick = onOpenDrawer) {
                             Icon(
                                 Icons.Default.Menu,
-                                contentDescription = "Navigation Menu",
+                                contentDescription = stringResource(R.string.common_library_menu),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -208,7 +210,7 @@ fun AudioStudioScreen(
 
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (currentMode == AudioStudioMode.GENERATOR) "Audio Generator" else "Audio Studio",
+                        text = stringResource(if (currentMode == AudioStudioMode.GENERATOR) R.string.studio_generator else R.string.reader_audio_studio),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
@@ -221,7 +223,7 @@ fun AudioStudioScreen(
                             } else {
                                 Icon(
                                     Icons.Default.Refresh,
-                                    contentDescription = "Refresh Audio Library",
+                                    contentDescription = stringResource(R.string.studio_refresh),
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
@@ -230,7 +232,7 @@ fun AudioStudioScreen(
                         IconButton(onClick = { currentMode = AudioStudioMode.GENERATOR }) {
                             Icon(
                                 Icons.Default.Add,
-                                contentDescription = "Generate Audio",
+                                contentDescription = stringResource(R.string.studio_generate),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -252,7 +254,7 @@ fun AudioStudioScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Generate", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.studio_generate_short), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

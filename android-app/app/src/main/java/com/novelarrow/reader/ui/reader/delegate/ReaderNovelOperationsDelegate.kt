@@ -3,11 +3,13 @@ package com.novelarrow.reader.ui.reader.delegate
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.ui.reader.ReaderUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -30,7 +32,7 @@ class ReaderNovelOperationsDelegate(
                     scanProgress = 0f,
                     scanCurrentIndex = 0,
                     scanTotalItems = 0,
-                    scanCurrentItem = "Accessing folder..."
+                    scanCurrentItem = AppText.get(R.string.reader_accessing_folder)
                 )
             }
             try {
@@ -63,9 +65,9 @@ class ReaderNovelOperationsDelegate(
                         novels = novels,
                         isLibraryScanning = false,
                         toastMessage = if (novels.isNotEmpty()) {
-                            "Loaded ${novels.size} playlists from folder"
+                            AppText.plural(R.plurals.reader_folder_loaded, novels.size, novels.size)
                         } else {
-                            "No supported chapters found in selected folder."
+                            AppText.get(R.string.reader_folder_empty)
                         }
                     )
                 }
@@ -77,7 +79,7 @@ class ReaderNovelOperationsDelegate(
                 uiState.update {
                     it.copy(
                         isLibraryScanning = false,
-                        toastMessage = "Error importing folder: ${e.message}"
+                        toastMessage = AppText.get(R.string.reader_folder_failed, e.message ?: e.javaClass.simpleName)
                     )
                 }
             }
@@ -93,7 +95,7 @@ class ReaderNovelOperationsDelegate(
                 it.copy(
                     novels = novels,
                     isLoading = false,
-                    toastMessage = "Loaded sample: Introduction to Quantum Mechanics"
+                    toastMessage = AppText.get(R.string.reader_sample_loaded)
                 )
             }
             selectNovel(sampleNovel)
@@ -140,7 +142,7 @@ class ReaderNovelOperationsDelegate(
         scope.launch {
             val targetNovelTitle = uiState.value.novels.firstOrNull { it.id == novelId }?.title
                 ?: uiState.value.archivedNovels.firstOrNull { it.id == novelId }?.title
-                ?: "Folder"
+                ?: AppText.get(R.string.reader_folder)
 
             libraryRepository.deleteNovel(novelId, deleteFilesFromDisk)
 
@@ -157,7 +159,7 @@ class ReaderNovelOperationsDelegate(
                             archivedNovels = remainingArchived,
                             inspectedNovel = if (isInspected) null else it.inspectedNovel,
                             inspectedChapters = if (isInspected) emptyList() else it.inspectedChapters,
-                            toastMessage = "Removed folder: $targetNovelTitle"
+                            toastMessage = AppText.get(R.string.reader_folder_removed, targetNovelTitle)
                         )
                     }
                     selectNovel(nextNovel)
@@ -174,7 +176,7 @@ class ReaderNovelOperationsDelegate(
                             isPlaying = false,
                             inspectedNovel = null,
                             inspectedChapters = emptyList(),
-                            toastMessage = "Library is now empty."
+                            toastMessage = AppText.get(R.string.reader_library_empty)
                         )
                     }
                 }
@@ -185,7 +187,7 @@ class ReaderNovelOperationsDelegate(
                         archivedNovels = remainingArchived,
                         inspectedNovel = if (isInspected) null else it.inspectedNovel,
                         inspectedChapters = if (isInspected) emptyList() else it.inspectedChapters,
-                        toastMessage = "Removed folder: $targetNovelTitle"
+                        toastMessage = AppText.get(R.string.reader_folder_removed, targetNovelTitle)
                     )
                 }
             }
@@ -205,7 +207,7 @@ class ReaderNovelOperationsDelegate(
         scope.launch {
             libraryRepository.archiveNovel(novel.id)
             refreshLibrary()
-            uiState.update { it.copy(toastMessage = "Archived '${novel.title}'") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_archived, novel.title)) }
         }
     }
 
@@ -213,7 +215,7 @@ class ReaderNovelOperationsDelegate(
         scope.launch {
             libraryRepository.restoreNovel(novel.id)
             refreshLibrary(targetNovelId = novel.id)
-            uiState.update { it.copy(toastMessage = "Restored '${novel.title}' to library") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.reader_restored, novel.title)) }
         }
     }
 
@@ -242,7 +244,7 @@ class ReaderNovelOperationsDelegate(
                     scanProgress = 0f,
                     scanCurrentIndex = 0,
                     scanTotalItems = 0,
-                    scanCurrentItem = "Discovering library files..."
+                    scanCurrentItem = AppText.get(R.string.reader_discovering_library)
                 )
             }
             val novels = libraryRepository.refreshEntireLibrary(forceFullRescan = true) { current, total, name ->
@@ -262,7 +264,7 @@ class ReaderNovelOperationsDelegate(
                     novels = novels,
                     archivedNovels = archived,
                     isLibraryScanning = false,
-                    toastMessage = "Refreshed ${novels.size} novels"
+                    toastMessage = AppText.plural(R.plurals.reader_refreshed, novels.size, novels.size)
                 )
             }
             uiState.value.currentNovel?.let { cur ->

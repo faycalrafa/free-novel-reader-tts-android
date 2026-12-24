@@ -12,12 +12,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.ContentSelectorRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
+import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
 
@@ -67,10 +70,7 @@ internal fun ContentSelectorItemCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = rule.selector,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold
-                    ),
+                    style = CodeTextStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -87,9 +87,9 @@ internal fun ContentSelectorItemCard(
                         else -> Icons.Default.Public
                     }
                     val scopeLabel = when (rule.scopeType) {
-                        PronunciationScopeType.URL_PATTERN -> if (rule.scopePattern.isNotBlank()) "Site: ${rule.scopePattern}" else "All Sites"
-                        PronunciationScopeType.FOLDER -> if (rule.scopePattern.isNotBlank()) "Folder: ${rule.scopePattern}" else "All Folders"
-                        else -> "All Novels"
+                        PronunciationScopeType.URL_PATTERN -> if (rule.scopePattern.isNotBlank()) stringResource(R.string.settings_scope_site, rule.scopePattern) else stringResource(R.string.settings_scope_all_sites)
+                        PronunciationScopeType.FOLDER -> if (rule.scopePattern.isNotBlank()) stringResource(R.string.settings_scope_folder, rule.scopePattern) else stringResource(R.string.settings_scope_all_folders)
+                        else -> stringResource(R.string.settings_scope_all_novels)
                     }
 
                     Icon(
@@ -110,7 +110,7 @@ internal fun ContentSelectorItemCard(
             IconButton(onClick = onEdit) {
                 Icon(
                     Icons.Default.Edit,
-                    contentDescription = "Edit Selector",
+                    contentDescription = stringResource(R.string.settings_content_edit_item),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
@@ -120,7 +120,7 @@ internal fun ContentSelectorItemCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete Selector",
+                    contentDescription = stringResource(R.string.settings_content_delete_item),
                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                     modifier = Modifier.size(20.dp)
                 )

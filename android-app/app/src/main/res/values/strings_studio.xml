@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_generator">Audio Generator</string>
+    <string name="studio_back">Back to Audio Library</string>
+    <string name="studio_refresh">Refresh Audio Library</string>
+    <string name="studio_generate">Generate Audio</string>
+    <string name="studio_generate_short">Generate</string>
+    <string name="studio_empty">No Audio Files Found</string>
+    <string name="studio_empty_note">Convert novels and chapters to MP3 audio files to listen offline anytime with natural Text-to-Speech.</string>
+    <string name="studio_folders">Audio Folders (%1$d)</string>
+    <string name="studio_folder_empty">No audio tracks in this folder</string>
+    <string name="studio_standalone">Standalone Tracks (%1$d)</string>
+    <string name="studio_share_track">Share Audio Track</string>
+    <string name="studio_share_failed">Failed to share audio file</string>
+    <string name="studio_track_deleted">Track deleted</string>
+    <string name="studio_delete_failed">Could not delete file</string>
+    <string name="studio_running">Audifying in Progress</string>
+    <string name="studio_hide">Hide</string>
+    <string name="studio_play_folder">Play folder</string>
+    <string name="studio_collapse_folder">Collapse folder</string>
+    <string name="studio_expand_folder">Expand folder</string>
+    <string name="studio_play_file">Play file</string>
+    <string name="studio_pause_file">Pause file</string>
+    <string name="studio_file_info">%1$s • %2$s</string>
+    <string name="studio_close_actions">Close actions</string>
+    <string name="studio_complete">Export Complete!</string>
+    <string name="studio_view_library">View in Audio Library</string>
+    <string name="studio_step_novel">1. Select Novel / Folder</string>
+    <string name="studio_no_novels">No novels found in library. Import a folder first.</string>
+    <string name="studio_select_novel">Select novel</string>
+    <string name="studio_step_range">2. Chapter Range (%1$d selected)</string>
+    <string name="studio_from">From Chapter: %1$d</string>
+    <string name="studio_to">To Chapter: %1$d</string>
+    <string name="studio_all">All (%1$d)</string>
+    <string name="studio_first">First %1$d</string>
+    <string name="studio_step_format">3. MP3 Partition &amp; Format</string>
+    <string name="studio_by_chapter">By Chapter</string>
+    <string name="studio_by_minutes">By Minutes</string>
+    <string name="studio_single_file">Single File</string>
+    <string name="studio_by_chapter_note">Creates individual MP3 per chapter + an .m3u playlist file in Downloads/BookReader</string>
+    <string name="studio_single_file_note">Creates one continuous large MP3 file for all selected chapters.</string>
+    <string name="studio_step_speed">4. Reading Speed: %1$s</string>
+    <string name="studio_step_audio_format">5. Audio Format</string>
+    <string name="studio_mp3">MP3 (Compressed)</string>
+    <string name="studio_wav">WAV (Fast Export)</string>
+    <string name="studio_wav_note">Lossless WAV bypasses MP3 encoding for near-instant rendering.</string>
+    <string name="studio_mp3_note">MP3 compresses audio into smaller files, requiring an encoding step.</string>
+    <string name="studio_start">Start Audio Conversion</string>
+    <string name="archive_back">Back to Reader</string>
+    <string name="archive_empty">No Archived Novels</string>
+    <string name="archive_empty_note">Novels you archive from the Library Drawer will be kept safely here without deleting files or reading progress.</string>
+    <string name="archive_rename_title">Rename Novel</string>
+    <string name="archive_novel_title">Novel Title</string>
+    <string name="archive_delete_title">Permanently Delete?</string>
+    <string name="archive_delete_question">Are you sure you want to permanently delete \"%1$s\"?</string>
+    <string name="archive_delete_files">Also delete chapter files from storage</string>
+    <string name="archive_delete_confirm">Delete Permanently</string>
+    <string name="archive_restore">Restore</string>
+    <string name="archive_chapters">Chapters</string>
+    <string name="archive_chapters_count">Archived Chapters (%1$d)</string>
+    <string name="archive_chapters_empty">No chapters found.</string>
+    <string name="archive_completed">Completed</string>
+    <string name="archive_delete_chapter_title">Delete Chapter?</string>
+    <string name="archive_delete_chapter_question">Delete \"%1$s\" from this archived novel?</string>
+    <string name="archive_delete_chapter_file">Also delete file from storage</string>
+    <plurals name="studio_folder_info">
+        <item quantity="one">%1$d track • %2$s</item>
+        <item quantity="other">%1$d tracks • %2$s</item>
+    </plurals>
+    <plurals name="studio_saved">
+        <item quantity="one">Saved %1$d file into Downloads/BookReader.</item>
+        <item quantity="other">Saved %1$d files into Downloads/BookReader.</item>
+    </plurals>
+    <plurals name="studio_max_minutes">
+        <item quantity="one">Max Duration: %1$d minute per MP3</item>
+        <item quantity="other">Max Duration: %1$d minutes per MP3</item>
+    </plurals>
+    <plurals name="archive_position">
+        <item quantity="one">%1$d chapter • Progress: %2$d/%1$d</item>
+        <item quantity="other">%1$d chapters • Progress: %2$d/%1$d</item>
+    </plurals>
+</resources>

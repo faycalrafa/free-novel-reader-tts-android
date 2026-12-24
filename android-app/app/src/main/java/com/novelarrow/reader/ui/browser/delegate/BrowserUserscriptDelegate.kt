@@ -1,5 +1,6 @@
 package com.novelarrow.reader.ui.browser.delegate
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.WebScriptInjector
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.CustomToolbarButton
@@ -12,6 +13,7 @@ import com.novelarrow.reader.ui.browser.BrowserUiState
 import com.novelarrow.reader.ui.browser.ClickableElement
 import com.novelarrow.reader.ui.browser.LongPressedClickableInfo
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -97,11 +99,11 @@ class BrowserUserscriptDelegate(
                     it.copy(
                         showCodeMirrorEditor = false,
                         editingUserscript = null,
-                        toastMessage = "Saved ${saved.name} to Downloads/BookReader_Scripts"
+                        toastMessage = AppText.get(R.string.scripts_saved, saved.name)
                     )
                 }
             } catch (e: Exception) {
-                uiState.update { it.copy(toastMessage = "Failed to save script: ${e.message}") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.scripts_save_failed, e.message ?: e.javaClass.simpleName)) }
             }
         }
     }
@@ -116,7 +118,7 @@ class BrowserUserscriptDelegate(
         scope.launch {
             val success = userscriptRepository.deleteScript(id)
             if (success) {
-                uiState.update { it.copy(toastMessage = "Deleted script and physical file") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.scripts_deleted)) }
             }
         }
     }
@@ -125,9 +127,9 @@ class BrowserUserscriptDelegate(
         scope.launch {
             val success = userscriptRepository.renameScript(id, newName)
             if (success) {
-                uiState.update { it.copy(toastMessage = "Renamed script to $newName") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.scripts_renamed, newName)) }
             } else {
-                uiState.update { it.copy(toastMessage = "Failed to rename script") }
+                uiState.update { it.copy(toastMessage = AppText.get(R.string.scripts_rename_failed)) }
             }
         }
     }
@@ -135,7 +137,7 @@ class BrowserUserscriptDelegate(
     fun syncUserscriptsFromDisk() {
         scope.launch {
             val list = userscriptRepository.syncFromDisk()
-            uiState.update { it.copy(toastMessage = "Synced ${list.size} scripts from Downloads") }
+            uiState.update { it.copy(toastMessage = AppText.plural(R.plurals.scripts_synced, list.size, list.size)) }
         }
     }
 
@@ -178,7 +180,7 @@ class BrowserUserscriptDelegate(
                 it.copy(
                     longPressedClickable = null,
                     showAddNextSelectorDialog = false,
-                    toastMessage = "Added Next Chapter selector for $hostname"
+                    toastMessage = AppText.get(R.string.clickables_added_next, hostname)
                 )
             }
         }
@@ -269,7 +271,7 @@ class BrowserUserscriptDelegate(
     fun addNavbarShortcut(shortcut: BrowserNavbarShortcut) {
         scope.launch {
             settingsRepository.addNavbarShortcut(shortcut)
-            uiState.update { it.copy(toastMessage = "Added shortcut: ${shortcut.name}") }
+            uiState.update { it.copy(toastMessage = AppText.get(R.string.shortcuts_added, shortcut.name)) }
         }
     }
 

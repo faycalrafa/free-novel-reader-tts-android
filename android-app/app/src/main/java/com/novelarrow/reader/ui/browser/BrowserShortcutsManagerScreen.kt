@@ -16,15 +16,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,13 +46,13 @@ fun BrowserShortcutsManagerScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Navbar Shortcuts (${shortcuts.size})",
+                        text = stringResource(R.string.shortcuts_title, shortcuts.size),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 }
             )
@@ -84,7 +88,7 @@ fun BrowserShortcutsManagerScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Navbar shortcuts appear directly in the browser top bar when their bound website is open. Tap a shortcut's play icon to trigger its click immediately.",
+                            text = stringResource(R.string.shortcuts_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -101,7 +105,7 @@ fun BrowserShortcutsManagerScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No navbar shortcuts configured yet. Inspect page clickables from the browser 3-dot menu to add shortcuts.",
+                            text = stringResource(R.string.shortcuts_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -136,7 +140,7 @@ fun BrowserShortcutsManagerScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = shortcut.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -163,7 +167,7 @@ fun BrowserShortcutsManagerScreen(
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 11.sp
-                                    ),
+                                    ).ltr(),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                                 )
                             }
@@ -192,7 +196,7 @@ fun BrowserShortcutsManagerScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = if (shortcut.domain.isNotBlank()) shortcut.domain else "Global",
+                                            text = if (shortcut.domain.isNotBlank()) shortcut.domain else stringResource(R.string.shortcuts_global),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
                                         )
                                     }
@@ -205,7 +209,7 @@ fun BrowserShortcutsManagerScreen(
                                     ) {
                                         Icon(
                                             Icons.Default.PlayArrow,
-                                            contentDescription = "Test Click",
+                                            contentDescription = stringResource(R.string.shortcuts_test),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -216,7 +220,7 @@ fun BrowserShortcutsManagerScreen(
                                     ) {
                                         Icon(
                                             Icons.Default.Delete,
-                                            contentDescription = "Delete",
+                                            contentDescription = stringResource(R.string.common_delete),
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(16.dp)
                                         )

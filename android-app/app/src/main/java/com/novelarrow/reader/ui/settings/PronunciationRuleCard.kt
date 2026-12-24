@@ -13,8 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.PronunciationRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
 import com.novelarrow.reader.theme.appSwitchColors
@@ -58,7 +60,7 @@ internal fun PronunciationRuleCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = "is read as",
+                        contentDescription = stringResource(R.string.settings_pronunciation_read_as),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
@@ -100,7 +102,7 @@ internal fun PronunciationRuleCard(
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
                     ) {
                         Text(
-                            text = if (rule.exactMatch) "Exact Word" else "Substring",
+                            text = if (rule.exactMatch) stringResource(R.string.settings_exact_word) else stringResource(R.string.settings_substring),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -119,9 +121,17 @@ internal fun PronunciationRuleCard(
                         PronunciationScopeType.URL_PATTERN -> MaterialTheme.colorScheme.onSurface
                     }
                     val scopeLabel = when (rule.scopeType) {
-                        PronunciationScopeType.GLOBAL -> "Global"
-                        PronunciationScopeType.FOLDER -> "Folder: ${rule.scopePattern.ifBlank { "Any" }}"
-                        PronunciationScopeType.URL_PATTERN -> "URL: ${rule.scopePattern.ifBlank { "Any" }}"
+                        PronunciationScopeType.GLOBAL -> stringResource(R.string.settings_scope_global)
+                        PronunciationScopeType.FOLDER -> if (rule.scopePattern.isBlank()) {
+                            stringResource(R.string.settings_scope_any_folder)
+                        } else {
+                            stringResource(R.string.settings_scope_folder, rule.scopePattern)
+                        }
+                        PronunciationScopeType.URL_PATTERN -> if (rule.scopePattern.isBlank()) {
+                            stringResource(R.string.settings_scope_any_url)
+                        } else {
+                            stringResource(R.string.settings_scope_url, rule.scopePattern)
+                        }
                     }
 
                     Surface(
@@ -161,7 +171,7 @@ internal fun PronunciationRuleCard(
                     ) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Edit rule",
+                            contentDescription = stringResource(R.string.settings_pronunciation_edit_item),
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -172,7 +182,7 @@ internal fun PronunciationRuleCard(
                     ) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Delete rule",
+                            contentDescription = stringResource(R.string.settings_pronunciation_delete_item),
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.error
                         )

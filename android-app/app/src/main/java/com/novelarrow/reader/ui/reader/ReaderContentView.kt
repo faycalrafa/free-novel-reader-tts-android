@@ -31,12 +31,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.playback.AudioExportService
+import com.novelarrow.reader.theme.ParagraphDirection
+import com.novelarrow.reader.theme.forParagraph
 import com.novelarrow.reader.theme.readingColumn
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.hairlineBorder
@@ -105,57 +111,60 @@ fun ReaderContentView(
                     label = "marker_anim"
                 )
 
-                Box(
-                    modifier = Modifier
-                        .readingColumn()
-                        .padding(vertical = 4.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .paragraphHighlight(highlight, marker, tokens.readerHighlightBar)
-                        .combinedClickable(
-                            onClick = {
-                                if (isSelectionMode) {
+                val textToDisplay = paragraph.spokenText.ifBlank { paragraph.rawText }
+
+                ParagraphDirection(textToDisplay) {
+                    Box(
+                        modifier = Modifier
+                            .readingColumn()
+                            .padding(vertical = 4.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .paragraphHighlight(highlight, marker, tokens.readerHighlightBar)
+                            .combinedClickable(
+                                onClick = {
+                                    if (isSelectionMode) {
+                                        selectedIndices = if (isSelected) selectedIndices - index else selectedIndices + index
+                                    } else {
+                                        onParagraphClick(index)
+                                    }
+                                },
+                                onLongClick = {
                                     selectedIndices = if (isSelected) selectedIndices - index else selectedIndices + index
-                                } else {
-                                    onParagraphClick(index)
                                 }
-                            },
-                            onLongClick = {
-                                selectedIndices = if (isSelected) selectedIndices - index else selectedIndices + index
-                            }
-                        )
-                        .padding(end = 8.dp)
-                ) {
-                    // The check and the marker share a gutter every row reserves, so the text never moves.
-                    if (isSelected) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .size(GutterWidth)
-                                .padding(1.dp)
+                            )
+                            .padding(end = 8.dp)
+                    ) {
+                        // The check and the marker share a gutter every row reserves, so the text never moves.
+                        if (isSelected) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .size(GutterWidth)
+                                    .padding(1.dp)
+                            )
+                        }
+
+                        Text(
+                            text = textToDisplay,
+                            style = (if (paragraph.isHeading) {
+                                MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = (fontSizeSp + 4).sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = (fontSizeSp + 10).sp
+                                )
+                            } else {
+                                MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = fontSizeSp.sp,
+                                    lineHeight = (fontSizeSp * 1.6f).sp
+                                )
+                            }).forParagraph(textToDisplay, paragraph.isHeading),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.fillMaxWidth().padding(start = GutterWidth, top = 6.dp, bottom = 6.dp)
                         )
                     }
-
-                    val textToDisplay = paragraph.spokenText.ifBlank { paragraph.rawText }
-                    Text(
-                        text = textToDisplay,
-                        style = if (paragraph.isHeading) {
-                            MaterialTheme.typography.titleMedium.copy(
-                                fontSize = (fontSizeSp + 4).sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = (fontSizeSp + 10).sp
-                            )
-                        } else {
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = fontSizeSp.sp,
-                                lineHeight = (fontSizeSp * 1.6f).sp
-                            )
-                        },
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(start = GutterWidth, top = 6.dp, bottom = 6.dp)
-                    )
                 }
             }
 
@@ -181,7 +190,7 @@ fun ReaderContentView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${selectedIndices.size} selected",
+                        text = pluralStringResource(R.plurals.reader_selected, selectedIndices.size, selectedIndices.size),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.padding(horizontal = 6.dp)
                     )
@@ -189,7 +198,7 @@ fun ReaderContentView(
                         shape = MaterialTheme.shapes.small,
                         onClick = { selectedIndices = paragraphs.indices.toSet() }
                     ) {
-                        Text("Select All", fontSize = 12.sp)
+                        Text(stringResource(R.string.reader_select_all), fontSize = 12.sp)
                     }
                     IconButton(
                         onClick = {
@@ -198,34 +207,35 @@ fun ReaderContentView(
                                 .joinToString("\n\n")
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("Paragraphs", text))
-                            Toast.makeText(context, "${selectedIndices.size} paragraphs copied", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.resources.getQuantityString(R.plurals.reader_copied, selectedIndices.size, selectedIndices.size), Toast.LENGTH_SHORT).show()
                             selectedIndices = emptySet()
                         },
                         modifier = Modifier.size(36.dp)
                     ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy text", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.reader_copy_text), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = {
                             val text = selectedIndices.sorted()
                                 .mapNotNull { paragraphs.getOrNull(it)?.spokenText?.ifBlank { paragraphs[it].rawText } }
                                 .joinToString("\n\n")
+                            val exportName = "${chapterTitle}_selection"
                             AudioExportService.startExportText(
                                 context = context,
-                                title = "${chapterTitle}_selection",
+                                title = exportName,
                                 text = text,
                                 speed = speechRate,
                                 audioFormat = AudioExportEngine.AudioExportFormat.WAV,
                                 directShare = true
                             )
-                            Toast.makeText(context, "Exporting ${selectedIndices.size} paragraphs...", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.resources.getQuantityString(R.plurals.reader_exporting, selectedIndices.size, selectedIndices.size), Toast.LENGTH_SHORT).show()
                             selectedIndices = emptySet()
                         },
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             Icons.Default.Audiotrack,
-                            contentDescription = "Share as MP3",
+                            contentDescription = stringResource(R.string.reader_share_audio),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -234,7 +244,7 @@ fun ReaderContentView(
                         onClick = { selectedIndices = emptySet() },
                         modifier = Modifier.size(36.dp)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -245,7 +255,7 @@ fun ReaderContentView(
 internal const val HIGHLIGHT_MS = 350
 private val GutterWidth = 14.dp
 
-/** The highlight, and a marker bar that grows from its middle to the height of the paragraph. */
+/** The highlight, and a marker bar on the start side that grows from its middle to the height of the paragraph. */
 internal fun Modifier.paragraphHighlight(highlight: State<Color>, marker: State<Float>, bar: Color): Modifier = drawBehind {
     drawRect(highlight.value)
     val shown = marker.value
@@ -254,7 +264,10 @@ internal fun Modifier.paragraphHighlight(highlight: State<Color>, marker: State<
         val height = (size.height - 16.dp.toPx()).coerceAtLeast(width) * shown
         drawRoundRect(
             color = bar,
-            topLeft = Offset(4.dp.toPx(), (size.height - height) / 2f),
+            topLeft = Offset(
+                if (layoutDirection == LayoutDirection.Rtl) size.width - 4.dp.toPx() - width else 4.dp.toPx(),
+                (size.height - height) / 2f
+            ),
             size = Size(width, height),
             cornerRadius = CornerRadius(width / 2f),
             alpha = shown

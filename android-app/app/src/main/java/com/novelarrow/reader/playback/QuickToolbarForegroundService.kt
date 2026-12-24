@@ -20,6 +20,7 @@ import com.novelarrow.reader.R
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppErrorBus
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,7 +41,7 @@ class QuickToolbarForegroundService : Service() {
         super.onCreate()
         settingsRepo = SettingsRepository(applicationContext)
         AppLogger.i(TAG, "QuickToolbarForegroundService created")
-        createNotificationChannel()
+        createNotificationChannel(this)
 
         // Observe settings changes to update toolbar dynamically
         serviceScope.launch {
@@ -192,8 +193,8 @@ class QuickToolbarForegroundService : Service() {
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to start or update foreground toolbar: ${e.message}", e)
             AppErrorBus.postError(
-                title = "Toolbar Notification Error",
-                message = "Failed to render or start quick toolbar foreground service: ${e.message}",
+                title = AppText.get(R.string.playback_toolbar_error),
+                message = AppText.get(R.string.playback_toolbar_error_note, "${e.message}"),
                 throwable = e
             )
         }
@@ -254,6 +255,8 @@ class QuickToolbarForegroundService : Service() {
                 if (isPlaying) R.drawable.ic_toolbar_pause else R.drawable.ic_toolbar_play
             )
 
+            describe(R.id.btn_prev_chap, R.id.btn_play_pause, R.id.btn_next_chap, R.id.btn_site_next, R.id.btn_close)
+
             setViewVisibility(R.id.btn_speed, if (toolbarSettings.showSpeedButton) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.btn_sleep_timer, if (toolbarSettings.showSleepTimerButton) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.btn_prev_chap, if (toolbarSettings.showPrevChapButton) View.VISIBLE else View.GONE)
@@ -285,6 +288,8 @@ class QuickToolbarForegroundService : Service() {
                 if (isPlaying) R.drawable.ic_toolbar_pause else R.drawable.ic_toolbar_play
             )
 
+            describe(R.id.btn_prev_chap_exp, R.id.btn_play_pause_exp, R.id.btn_next_chap_exp, R.id.btn_site_next_exp, R.id.btn_close_exp)
+
             setViewVisibility(R.id.btn_speed_exp, if (toolbarSettings.showSpeedButton) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.btn_sleep_timer_exp, if (toolbarSettings.showSleepTimerButton) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.btn_prev_chap_exp, if (toolbarSettings.showPrevChapButton) View.VISIBLE else View.GONE)
@@ -314,8 +319,8 @@ class QuickToolbarForegroundService : Service() {
         } catch (t: Throwable) {
             AppLogger.e(TAG, "Local pre-inflation test failed for RemoteViews: ${t.message}", t)
             AppErrorBus.postError(
-                title = "Notification Layout Error",
-                message = "Quick reading toolbar failed local layout inflation: ${t.message}. Using safe fallback notification.",
+                title = AppText.get(R.string.playback_toolbar_layout_error),
+                message = AppText.get(R.string.playback_toolbar_layout_error_note, "${t.message}"),
                 throwable = t
             )
             useFallback = true
@@ -345,11 +350,20 @@ class QuickToolbarForegroundService : Service() {
             builder
                 .addAction(
                     if (isPlaying) R.drawable.ic_toolbar_pause else R.drawable.ic_toolbar_play,
-                    if (isPlaying) "Pause" else "Play",
+                    AppText.get(if (isPlaying) R.string.common_pause else R.string.common_play),
                     playPausePendingIntent
                 )
                 .build()
         }
+    }
+
+    /** The system fills the layouts in the phone's language, so the chosen one is set here. */
+    private fun RemoteViews.describe(previous: Int, playPause: Int, next: Int, siteNext: Int, close: Int) {
+        setContentDescription(previous, AppText.get(R.string.model_button_previous_chapter))
+        setContentDescription(playPause, AppText.get(R.string.model_button_play_pause))
+        setContentDescription(next, AppText.get(R.string.model_button_next_chapter))
+        setContentDescription(siteNext, AppText.get(R.string.playback_toolbar_site_next))
+        setContentDescription(close, AppText.get(R.string.playback_toolbar_close))
     }
 
     private fun createActionPendingIntent(context: Context, requestCode: Int, action: String): PendingIntent {
@@ -364,34 +378,6 @@ class QuickToolbarForegroundService : Service() {
 
     // buildToolbarNotification uses formatSpeed and AudioPlaybackCoordinator.formatSleepTimerForNotification()
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java) ?: return
-
-            // Delete obsolete low-importance channels if they exist
-            try {
-                manager.deleteNotificationChannel("novel_quick_toolbar_channel")
-                manager.deleteNotificationChannel("novel_quick_toolbar_channel_v2")
-                manager.deleteNotificationChannel("novel_quick_toolbar_channel_v3")
-            } catch (ignored: Exception) {}
-
-            val name = "Quick Reading Toolbar"
-            val desc = "Persistent reading controls toolbar in notification drawer"
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                name,
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = desc
-                setShowBadge(false)
-                setSound(null, null)
-                enableVibration(false)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            }
-            manager.createNotificationChannel(channel)
-        }
-    }
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
@@ -405,6 +391,37 @@ class QuickToolbarForegroundService : Service() {
         const val ACTION_START_OR_UPDATE = "com.novelarrow.reader.ACTION_START_OR_UPDATE_TOOLBAR"
         const val ACTION_STOP = "com.novelarrow.reader.ACTION_STOP_TOOLBAR"
         const val ACTION_RESTORE_TOOLBAR = "com.novelarrow.reader.ACTION_RESTORE_TOOLBAR"
+
+        /** Made again with the same id when the interface language changes: that renames it. */
+        fun createNotificationChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val manager = context.getSystemService(NotificationManager::class.java) ?: return
+
+                // Delete obsolete low-importance channels if they exist
+                try {
+                    manager.deleteNotificationChannel("novel_quick_toolbar_channel")
+                    manager.deleteNotificationChannel("novel_quick_toolbar_channel_v2")
+                    manager.deleteNotificationChannel("novel_quick_toolbar_channel_v3")
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Could not delete the old toolbar channels: ${e.message}", e)
+                }
+
+                val name = AppText.get(R.string.playback_toolbar_channel)
+                val desc = AppText.get(R.string.playback_toolbar_channel_note)
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    name,
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = desc
+                    setShowBadge(false)
+                    setSound(null, null)
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
 
         internal fun formatChapterProgress(
             chapterIndex: Int,
@@ -427,17 +444,13 @@ class QuickToolbarForegroundService : Service() {
         }
 
         internal fun formatSpeed(rate: Float): String {
-            return if (rate == rate.toInt().toFloat()) {
-                "${rate.toInt()}.0x"
-            } else {
-                val formatted = String.format(Locale.US, "%.2f", rate).trimEnd('0').trimEnd('.')
-                "${formatted}x"
-            }
+            val formatted = String.format(Locale.US, "%.2f", rate).trimEnd('0')
+            return AppText.get(R.string.common_speed, if (formatted.endsWith('.')) "${formatted}0" else formatted)
         }
 
         internal fun formatSleepTimer(mins: Int, remainingSecs: Int): String {
             return if (mins <= 0 || remainingSecs <= 0) {
-                "💤 Off"
+                AppText.get(R.string.playback_toolbar_timer_off)
             } else {
                 val m = remainingSecs / 60
                 val s = remainingSecs % 60

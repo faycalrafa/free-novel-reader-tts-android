@@ -2,6 +2,7 @@ package com.novelarrow.reader.ui.browser.delegate
 
 import android.app.Application
 import android.util.Log
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.WebContentExtractor
 import com.novelarrow.reader.browser.engine.WebScriptInjector
 import com.novelarrow.reader.data.browser.DomContentVerifier
@@ -11,6 +12,7 @@ import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioCueManager
 import com.novelarrow.reader.ui.browser.BrowserUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -178,7 +180,7 @@ class BrowserDownloadDelegate(
                     uiState.update {
                         it.copy(
                             isAutoLoopActive = false,
-                            toastMessage = if (!novelTitle.isNullOrBlank()) "Library synced: $novelTitle" else "Library synced"
+                            toastMessage = if (!novelTitle.isNullOrBlank()) AppText.get(R.string.browser_library_synced_novel, novelTitle) else AppText.get(R.string.browser_library_synced)
                         )
                     }
                 }
@@ -244,7 +246,7 @@ class BrowserDownloadDelegate(
                 downloadRemainingCount = loopCount,
                 downloadTotalCount = loopCount,
                 downloadCountdownSeconds = 0,
-                downloadStatus = "Starting download loop..."
+                downloadStatus = AppText.get(R.string.browser_batch_starting)
             )
         }
 
@@ -257,7 +259,7 @@ class BrowserDownloadDelegate(
         if (!state.isLoading && state.progress == 100) {
             triggerBatchDownloadSequence()
         } else {
-            uiState.update { it.copy(downloadStatus = "Waiting for page to fully load...") }
+            uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_wait_page)) }
         }
     }
 
@@ -280,9 +282,9 @@ class BrowserDownloadDelegate(
         uiState.update {
             it.copy(
                 isDownloading = false,
-                downloadStatus = "Stopped",
+                downloadStatus = AppText.get(R.string.browser_batch_stopped),
                 downloadCountdownSeconds = 0,
-                toastMessage = "Batch download stopped."
+                toastMessage = AppText.get(R.string.browser_batch_stopped_toast)
             )
         }
     }
@@ -292,7 +294,7 @@ class BrowserDownloadDelegate(
         if (lastBatchDownloadedUrl.isNotBlank() && url != lastBatchDownloadedUrl) {
             AppLogger.i(TAG, "onPageFinished: URL changed from '$lastBatchDownloadedUrl' to '$url'. Triggering download directly!")
             domVerificationJob?.cancel()
-            uiState.update { it.copy(downloadStatus = "New chapter URL loaded, downloading...") }
+            uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_new_page)) }
             triggerBatchDownloadSequence(isDomTransitionVerified = true)
             return
         }
@@ -304,7 +306,7 @@ class BrowserDownloadDelegate(
         domVerificationJob?.cancel()
         domVerificationJob = scope.launch {
             AppLogger.d(TAG, "Starting DOM content verification polling...")
-            uiState.update { it.copy(downloadStatus = "Verifying DOM transition...") }
+            uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_verifying)) }
 
             val timeoutMs = 20000L
             val pollIntervalMs = 700L
@@ -316,7 +318,7 @@ class BrowserDownloadDelegate(
                 if (!uiState.value.isDownloading) return@launch
 
                 if (uiState.value.isLoading) {
-                    uiState.update { it.copy(downloadStatus = "Loading page...") }
+                    uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_loading_page)) }
                     continue
                 }
 
@@ -358,19 +360,19 @@ class BrowserDownloadDelegate(
                 }
 
                 val elapsedSec = ((System.currentTimeMillis() - startTime) / 1000).toInt()
-                uiState.update { it.copy(downloadStatus = "Waiting for chapter content (${elapsedSec}s)...") }
+                uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_wait_content, elapsedSec)) }
             }
 
             if (!uiState.value.isDownloading) return@launch
 
             if (contentTransitioned) {
-                uiState.update { it.copy(downloadStatus = "New chapter detected, preparing download...") }
+                uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_new_chapter)) }
                 triggerBatchDownloadSequence(isDomTransitionVerified = true)
             } else {
                 AppLogger.w(TAG, "DOM transition verification timed out after 20s without content change.")
                 if (duplicatePageRetryCount < 2) {
                     duplicatePageRetryCount++
-                    uiState.update { it.copy(downloadStatus = "Retrying next chapter navigation (attempt $duplicatePageRetryCount)...") }
+                    uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_retry, duplicatePageRetryCount)) }
                     clickNextChapter()
                     startDomContentVerification()
                 } else {
@@ -378,8 +380,8 @@ class BrowserDownloadDelegate(
                     stopDownloadLoop()
                     uiState.update {
                         it.copy(
-                            downloadStatus = "Stopped: Content did not advance",
-                            toastMessage = "Batch download stopped: Page content did not transition."
+                            downloadStatus = AppText.get(R.string.browser_batch_stuck),
+                            toastMessage = AppText.get(R.string.browser_batch_stuck_toast)
                         )
                     }
                 }
@@ -398,7 +400,7 @@ class BrowserDownloadDelegate(
 
             if (!isDomTransitionVerified && lastBatchDownloadedUrl.isNotBlank() && currentUrl == lastBatchDownloadedUrl) {
                 AppLogger.d(TAG, "Page is still on last downloaded URL ($currentUrl). Waiting for navigation...")
-                uiState.update { it.copy(downloadStatus = "Waiting for next chapter...") }
+                uiState.update { it.copy(downloadStatus = AppText.get(R.string.browser_batch_wait_next)) }
                 startDomContentVerification()
                 return@launch
             }
@@ -432,7 +434,7 @@ class BrowserDownloadDelegate(
                     it.copy(
                         downloadRemainingCount = newRemaining,
                         downloadCurrentChapter = nextChapterNum,
-                        downloadStatus = "Chapter $chapterNum already exists, advancing to next..."
+                        downloadStatus = AppText.get(R.string.browser_batch_exists, chapterNum)
                     )
                 }
 
@@ -440,8 +442,8 @@ class BrowserDownloadDelegate(
                     uiState.update {
                         it.copy(
                             isDownloading = false,
-                            downloadStatus = "Completed",
-                            toastMessage = "Batch download completed for $novelTitle!"
+                            downloadStatus = AppText.get(R.string.browser_batch_completed),
+                            toastMessage = AppText.get(R.string.browser_batch_completed_toast, novelTitle)
                         )
                     }
                 } else {
@@ -462,7 +464,7 @@ class BrowserDownloadDelegate(
                 uiState.update {
                     it.copy(
                         downloadCountdownSeconds = ((remainingMs + 999) / 1000).toInt(),
-                        downloadStatus = "Page loaded. Waiting ${remainingMs}ms..."
+                        downloadStatus = AppText.get(R.string.browser_batch_wait_delay, remainingMs)
                     )
                 }
                 delay(100)
@@ -471,7 +473,7 @@ class BrowserDownloadDelegate(
             uiState.update {
                 it.copy(
                     downloadCountdownSeconds = 0,
-                    downloadStatus = "Downloading Chapter ${uiState.value.downloadCurrentChapter}..."
+                    downloadStatus = AppText.get(R.string.browser_batch_downloading, uiState.value.downloadCurrentChapter)
                 )
             }
             chapterExtractor.extractAndSaveChapter(isBatch = true)

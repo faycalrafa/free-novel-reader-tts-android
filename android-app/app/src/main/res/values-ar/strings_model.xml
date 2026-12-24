@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_button_none">بلا إجراء</string>
+    <string name="model_button_default_volume">التحكم المعتاد في مستوى الصوت</string>
+    <string name="model_button_play_pause">تشغيل / إيقاف مؤقت</string>
+    <string name="model_button_next_paragraph">الفقرة التالية</string>
+    <string name="model_button_previous_paragraph">الفقرة السابقة</string>
+    <string name="model_button_next_chapter">الفصل التالي</string>
+    <string name="model_button_previous_chapter">الفصل السابق</string>
+    <string name="model_button_faster">زيادة السرعة (0.1)</string>
+    <string name="model_button_slower">تقليل السرعة (0.1)</string>
+    <string name="model_button_forward_5">تقديم 5 فقرات</string>
+    <string name="model_button_back_5">ترجيع 5 فقرات</string>
+    <string name="model_condition_always">دائمًا (والشاشة مضاءة أو مطفأة)</string>
+    <string name="model_condition_screen_off">فقط عندما تكون الشاشة مطفأة</string>
+    <string name="model_condition_screen_on">فقط عندما تكون الشاشة مضاءة</string>
+    <string name="model_scene_rain">مطر ورعد</string>
+    <string name="model_scene_snow">تساقط الثلج</string>
+    <string name="model_scene_fireflies">يراعات</string>
+    <string name="model_scene_starlight">ضوء النجوم</string>
+    <string name="model_scene_embers">جمرات</string>
+    <string name="model_scene_none">ثابت (بلا حركة)</string>
+    <string name="model_rule_skip_word">كلمة تخطي</string>
+    <string name="model_rule_header_skip">تخطي بداية الفصل</string>
+    <string name="model_rule_footer_skip">تخطي نهاية الفصل</string>
+    <string name="model_rule_pronunciation">النطق</string>
+    <string name="model_rule_content_selector">محدِّد المحتوى</string>
+    <string name="model_rule_content_container">حاوية المحتوى</string>
+    <string name="model_rule_ignored_element">عنصر متجاهَل</string>
+</resources>

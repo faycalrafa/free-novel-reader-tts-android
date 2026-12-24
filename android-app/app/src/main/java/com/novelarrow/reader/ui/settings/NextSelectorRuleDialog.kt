@@ -8,17 +8,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.NextChapterSelectorRule
+import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import java.util.UUID
+
+private const val SELECTOR_EXAMPLE = "#next_chap, .btn-next"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -57,15 +61,15 @@ internal fun NextSelectorRuleDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = if (initialRule != null) "Edit Next Selector Rule" else "New Next Selector Rule",
+                    text = if (initialRule != null) stringResource(R.string.settings_next_edit) else stringResource(R.string.settings_next_new),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Rule Name / Label") },
-                    placeholder = { Text("e.g. NovelBin Next Button") },
+                    label = { Text(stringResource(R.string.settings_next_name)) },
+                    placeholder = { Text(stringResource(R.string.settings_next_name_example)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -73,16 +77,16 @@ internal fun NextSelectorRuleDialog(
                 OutlinedTextField(
                     value = selector,
                     onValueChange = { selector = it },
-                    label = { Text("CSS Selector") },
-                    placeholder = { Text("e.g. #next_chap, .btn-next") },
+                    label = { Text(stringResource(R.string.settings_css_selector)) },
+                    placeholder = { Text(stringResource(R.string.common_example, SELECTOR_EXAMPLE)) },
                     minLines = 2,
                     maxLines = 4,
-                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    textStyle = CodeTextStyle.copy(fontSize = 13.sp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
-                    text = "Presets (tap to insert):",
+                    text = stringResource(R.string.settings_next_presets),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
                 )
 
@@ -100,8 +104,8 @@ internal fun NextSelectorRuleDialog(
                             Text(
                                 text = preset.take(24) + "...",
                                 color = LocalAppTokens.current.codeText,
+                                style = CodeTextStyle,
                                 fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                             )
                         }
@@ -111,8 +115,9 @@ internal fun NextSelectorRuleDialog(
                 OutlinedTextField(
                     value = domain,
                     onValueChange = { domain = it.trim() },
-                    label = { Text("Domain / Hostname (Empty = Global)") },
-                    placeholder = { Text("e.g. novelbin.me or wuxiaworld.eu") },
+                    textStyle = LocalTextStyle.current.ltr(),
+                    label = { Text(stringResource(R.string.settings_next_domain)) },
+                    placeholder = { Text(stringResource(R.string.settings_next_domain_example, "novelbin.me", "wuxiaworld.eu")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -122,7 +127,7 @@ internal fun NextSelectorRuleDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Enabled", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.common_enabled), style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = enabled, onCheckedChange = { enabled = it }, colors = appSwitchColors())
                 }
 
@@ -131,7 +136,7 @@ internal fun NextSelectorRuleDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -151,7 +156,7 @@ internal fun NextSelectorRuleDialog(
                         },
                         enabled = selector.isNotBlank()
                     ) {
-                        Text("Save")
+                        Text(stringResource(R.string.common_save))
                     }
                 }
             }

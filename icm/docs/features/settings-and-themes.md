@@ -27,6 +27,9 @@ not used. The window background is dark from the first moment (`res/values/theme
 
 The older third theme, Sepia, is gone. A stored `SEPIA` loads as `DARK` through `@JsonNames`.
 
+**Language.** Settings has Language (phone's language, English, العربية). It is stored in the shared preferences,
+not in the three files, see [`arabic-and-languages.md`](arabic-and-languages.md).
+
 **Screens.** `AppScreen` lists all screens and `AppNavHost` shows them. Screens in `SUB_SCREENS` go back to the
 screen they were opened from.
 
@@ -44,7 +47,7 @@ screen they were opened from.
 
 ## Settings and stored data
 
-As in the table above. Small flags such as "onboarding done" are in the shared preferences
+As in the table above. The interface language (`ui_language`) and small flags such as "onboarding done" are in the shared preferences
 `novel_reader_prefs`. DataStore is a dependency but is not used for settings.
 
 ## Invariants

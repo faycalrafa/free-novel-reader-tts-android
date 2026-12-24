@@ -3,9 +3,11 @@ package com.novelarrow.reader.playback
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppErrorBus
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 
 object QuickToolbarNotificationManager {
 
@@ -40,8 +42,8 @@ object QuickToolbarNotificationManager {
             } else {
                 AppLogger.e(TAG, "Error starting QuickToolbarForegroundService: ${e.message}", e)
                 AppErrorBus.postError(
-                    title = "Notification Toolbar Error",
-                    message = "Could not start persistent toolbar service: ${e.message}",
+                    title = AppText.get(R.string.playback_toolbar_error),
+                    message = AppText.get(R.string.playback_toolbar_start_error_note, "${e.message}"),
                     throwable = e
                 )
             }

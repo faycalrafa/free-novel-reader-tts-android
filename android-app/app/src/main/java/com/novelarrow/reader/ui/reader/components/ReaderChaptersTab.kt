@@ -31,10 +31,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.theme.LocalAppTokens
@@ -82,7 +85,7 @@ internal fun ReaderChaptersTab(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = currentNovel.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -105,7 +108,7 @@ internal fun ReaderChaptersTab(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No chapters in current novel",
+                            text = stringResource(R.string.reader_no_chapters),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -168,7 +171,7 @@ internal fun ReaderChaptersTab(
                         if (isChapterActionsVisible) {
                             Icon(
                                 imageVector = Icons.Default.DragIndicator,
-                                contentDescription = "Hold and drag to reorder",
+                                contentDescription = stringResource(R.string.reader_reorder),
                                 tint = if (isDraggingThis) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                 modifier = Modifier
                                     .size(28.dp)
@@ -219,9 +222,10 @@ internal fun ReaderChaptersTab(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = chapter.title,
+                                    text = chapter.displayTitle,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                        textDirection = TextDirection.Content
                                     ),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -232,7 +236,7 @@ internal fun ReaderChaptersTab(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.Default.Visibility,
-                                        contentDescription = "Chapter read",
+                                        contentDescription = stringResource(R.string.reader_chapter_read),
                                         tint = LocalAppTokens.current.successMuted,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -291,7 +295,7 @@ internal fun ReaderChaptersTab(
                                 ) {
                                     Icon(
                                         Icons.Default.Share,
-                                        contentDescription = "Share Chapter",
+                                        contentDescription = stringResource(R.string.reader_share_chapter),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(17.dp)
                                     )
@@ -302,7 +306,7 @@ internal fun ReaderChaptersTab(
                                 ) {
                                     Icon(
                                         if (chapter.isCompleted) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                        contentDescription = if (chapter.isCompleted) "Mark as unread" else "Mark as read",
+                                        contentDescription = if (chapter.isCompleted) stringResource(R.string.reader_mark_unread) else stringResource(R.string.reader_mark_read),
                                         tint = if (chapter.isCompleted) LocalAppTokens.current.successMuted else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -315,7 +319,7 @@ internal fun ReaderChaptersTab(
                                 ) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Delete Chapter",
+                                        contentDescription = stringResource(R.string.reader_delete_chapter),
                                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
                                         modifier = Modifier.size(16.dp)
                                     )

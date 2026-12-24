@@ -258,17 +258,21 @@ object WebNovelDownloader {
 
     /**
      * Generates clean HTML containing only the novel chapter heading and paragraphs.
+     * Without a [language] the text itself decides whether the page is Arabic.
      */
     fun generateCleanChapterHtml(
         novelTitle: String,
         chapterTitle: String,
         chapterNumber: Int,
         paragraphs: List<String>,
-        sourceUrl: String = ""
+        sourceUrl: String = "",
+        language: String? = null
     ): String {
+        val isArabic = language?.let { Locale.forLanguageTag(it.trim().replace('_', '-')).language == "ar" }
+            ?: isMostlyArabic(paragraphs)
         val sb = StringBuilder()
         sb.append("<!DOCTYPE html>\n")
-        sb.append("<html lang=\"en\">\n<head>\n")
+        sb.append(if (isArabic) "<html lang=\"ar\" dir=\"rtl\">\n<head>\n" else "<html lang=\"en\">\n<head>\n")
         sb.append("  <meta charset=\"utf-8\">\n")
         sb.append("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n")
         sb.append("  <title>").append(escapeHtml(novelTitle)).append(" - Chapter ").append(chapterNumber).append("</title>\n")
@@ -293,6 +297,20 @@ object WebNovelDownloader {
         return sb.toString()
     }
 
+    /** True when more than half of the letters belong to the Arabic script. */
+    internal fun isMostlyArabic(paragraphs: Iterable<String>): Boolean {
+        var letters = 0L
+        var arabic = 0L
+        for (paragraph in paragraphs) {
+            for (c in paragraph) {
+                if (!c.isLetter()) continue
+                letters++
+                if (c in '\u0600'..'\u06FF' || c in '\u0750'..'\u077F' || c in '\uFB50'..'\uFDFF' || c in '\uFE70'..'\uFEFF') arabic++
+            }
+        }
+        return arabic * 2 > letters
+    }
+
     private fun escapeHtml(text: String): String {
         return text.replace("&", "&amp;")
             .replace("<", "&lt;")
@@ -304,12 +322,15 @@ object WebNovelDownloader {
     /**
      * Saves file content to both public Downloads/NovelReader and MediaStore.
      * Prevents MediaStore duplicate naming like "(1)" by overwriting existing entries.
+     * [exactFolder] looks for such an entry in this novel's folder only: file names of imported books
+     * do not contain the novel title, so a similar folder name would overwrite another book.
      */
     private fun writeContentToFileAndMediaStore(
         context: Context,
         novelTitle: String,
         fileName: String,
-        content: String
+        content: String,
+        exactFolder: Boolean = false
     ): File {
         val safeTitle = sanitizeFileName(novelTitle)
         val targetDir = getNovelDownloadDirectory(context, novelTitle)
@@ -331,8 +352,8 @@ object WebNovelDownloader {
                 val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/NovelReader/$safeTitle"
 
                 val projection = arrayOf(android.provider.MediaStore.Downloads._ID)
-                val selection = "${android.provider.MediaStore.Downloads.DISPLAY_NAME} = ? AND ${android.provider.MediaStore.Downloads.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf(fileName, "%$safeTitle%")
+                val selection = "${android.provider.MediaStore.Downloads.DISPLAY_NAME} = ? AND ${android.provider.MediaStore.Downloads.RELATIVE_PATH} ${if (exactFolder) "=" else "LIKE"} ?"
+                val selectionArgs = arrayOf(fileName, if (exactFolder) "$relativePath/" else "%$safeTitle%")
                 var existingUri: android.net.Uri? = null
                 resolver.query(
                     android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -411,6 +432,10 @@ object WebNovelDownloader {
 
         return writeContentToFileAndMediaStore(context, novelTitle, fileName, html)
     }
+
+    /** Saves a chapter under its own [fileName], with the same copies as a downloaded chapter. */
+    fun saveChapterFile(context: Context, novelTitle: String, fileName: String, html: String): File =
+        writeContentToFileAndMediaStore(context, novelTitle, fileName, html, exactFolder = true)
 
     /**
      * Saves frozen HTML (full webpage with inline CSS, base64 images, and floating next button).

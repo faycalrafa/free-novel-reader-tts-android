@@ -2,12 +2,14 @@ package com.novelarrow.reader.playback
 
 import android.app.Service
 import android.content.Context
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.export.AudioExportEngine
 import com.novelarrow.reader.data.export.FileFusionManager
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioExportService.Companion.DirectShareRequest
 import com.novelarrow.reader.playback.AudioExportService.ExportState
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +52,7 @@ internal class AudioExportJobs(
         progressState.value = ExportState.Running(
             title = novel.title,
             percent = 0,
-            statusText = "Starting audio synthesis (${subChapters.size} chapters)...",
+            statusText = AppText.plural(R.plurals.playback_export_audio_starting, subChapters.size, subChapters.size),
             currentChapter = 1,
             totalChapters = subChapters.size,
             currentParagraph = 0,
@@ -85,11 +87,11 @@ internal class AudioExportJobs(
                     totalParagraphs = totParas
                 )
                 val notifText = if (totParas > 0) {
-                    "Ch. $curChap/$totChaps • ¶ $curPara/$totParas ($pct%)"
+                    AppText.get(R.string.playback_export_position, curChap, totChaps, curPara, totParas, pct)
                 } else {
                     text
                 }
-                notifications.update("Audifying: ${novel.title}", pct, notifText)
+                notifications.update(AppText.get(R.string.playback_export_audifying, novel.title), pct, notifText)
             },
             isCancelled = isCancelled
         )
@@ -106,8 +108,8 @@ internal class AudioExportJobs(
                 directShareEvent.tryEmit(DirectShareRequest(fileToShare, mimeType, novel.title))
             }
             notifications.showCompletion(
-                title = "Audifying Complete!",
-                content = "${result.outputFiles.size} ${audioFormat.name} file(s) saved to Downloads/BookReader",
+                title = AppText.get(R.string.playback_export_audio_done),
+                content = AppText.plural(R.plurals.playback_export_saved, result.outputFiles.size, result.outputFiles.size, audioFormat.name),
                 fileToShare = fileToShare,
                 mimeType = mimeType
             )
@@ -128,7 +130,7 @@ internal class AudioExportJobs(
         progressState.value = ExportState.Running(
             title = title,
             percent = 0,
-            statusText = "Synthesizing text to ${audioFormat.name}..."
+            statusText = AppText.get(R.string.playback_export_text_running, audioFormat.name)
         )
 
         val settings = withContext(Dispatchers.IO) { SettingsRepository(context).getSettings() }
@@ -147,7 +149,7 @@ internal class AudioExportJobs(
                     percent = pct,
                     statusText = statusText
                 )
-                notifications.update("Audifying: $title", pct, statusText)
+                notifications.update(AppText.get(R.string.playback_export_audifying, title), pct, statusText)
             }
         )
 
@@ -158,8 +160,8 @@ internal class AudioExportJobs(
                 directShareEvent.tryEmit(DirectShareRequest(file, mimeType, title))
             }
             notifications.showCompletion(
-                title = "Text ${audioFormat.name} Created!",
-                content = "${file.name} saved to Downloads/BookReader",
+                title = AppText.get(R.string.playback_export_text_done, audioFormat.name),
+                content = AppText.get(R.string.playback_export_file_saved, file.name),
                 fileToShare = file,
                 mimeType = mimeType
             )
@@ -178,7 +180,7 @@ internal class AudioExportJobs(
         progressState.value = ExportState.Running(
             title = novel.title,
             percent = 0,
-            statusText = "Fusing ${chapters.size} chapters...",
+            statusText = AppText.plural(R.plurals.playback_export_fusing_chapters, chapters.size, chapters.size),
             currentChapter = 1,
             totalChapters = chapters.size,
             currentParagraph = 0,
@@ -195,13 +197,13 @@ internal class AudioExportJobs(
                 progressState.value = ExportState.Running(
                     title = novel.title,
                     percent = pct,
-                    statusText = "Fusing Chapter $cur/$tot",
+                    statusText = AppText.get(R.string.playback_export_fusing_chapter, cur, tot),
                     currentChapter = cur,
                     totalChapters = tot,
                     currentParagraph = 0,
                     totalParagraphs = 0
                 )
-                notifications.update("Fusing ${novel.title}", pct, "Chapter $cur of $tot")
+                notifications.update(AppText.get(R.string.playback_export_fusing, novel.title), pct, AppText.get(R.string.playback_export_chapter_of, cur, tot))
             }
         )
 
@@ -212,8 +214,8 @@ internal class AudioExportJobs(
             else -> "text/plain"
         }
         notifications.showCompletion(
-            title = "Fusion Complete!",
-            content = "${fused.name} ready to share",
+            title = AppText.get(R.string.playback_export_fusion_done),
+            content = AppText.get(R.string.playback_export_file_ready, fused.name),
             fileToShare = fused,
             mimeType = mime
         )
@@ -228,7 +230,7 @@ internal class AudioExportJobs(
         progressState.value = ExportState.Running(
             title = novel.title,
             percent = 0,
-            statusText = "Zipping ${chapters.size} chapters...",
+            statusText = AppText.plural(R.plurals.playback_export_zipping_chapters, chapters.size, chapters.size),
             currentChapter = 1,
             totalChapters = chapters.size,
             currentParagraph = 0,
@@ -245,20 +247,20 @@ internal class AudioExportJobs(
                 progressState.value = ExportState.Running(
                     title = novel.title,
                     percent = pct,
-                    statusText = "Compressing Chapter $cur/$tot",
+                    statusText = AppText.get(R.string.playback_export_zipping_chapter, cur, tot),
                     currentChapter = cur,
                     totalChapters = tot,
                     currentParagraph = 0,
                     totalParagraphs = 0
                 )
-                notifications.update("Zipping ${novel.title}", pct, "Compressing $cur of $tot")
+                notifications.update(AppText.get(R.string.playback_export_zipping, novel.title), pct, AppText.get(R.string.playback_export_compressing, cur, tot))
             }
         )
 
         progressState.value = ExportState.Success(listOf(zipFile))
         notifications.showCompletion(
-            title = "Zip Complete!",
-            content = "${zipFile.name} ready to share",
+            title = AppText.get(R.string.playback_export_zip_done),
+            content = AppText.get(R.string.playback_export_file_ready, zipFile.name),
             fileToShare = zipFile,
             mimeType = "application/zip"
         )

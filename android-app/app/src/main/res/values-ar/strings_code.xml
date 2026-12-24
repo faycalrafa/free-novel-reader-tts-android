@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="code_label">الشيفرة</string>
+    <string name="code_preparing">يجري تجهيز الشيفرة</string>
+    <string name="code_read_only">للقراءة فقط</string>
+    <string name="code_unsaved">تغييرات غير محفوظة</string>
+    <string name="code_saved">محفوظ</string>
+    <string name="code_rename">إعادة تسمية السكربت</string>
+    <string name="code_name">الاسم</string>
+    <string name="code_view">عرض</string>
+    <string name="code_save">حفظ التغييرات</string>
+    <string name="code_select_all">تحديد الكل</string>
+    <string name="code_cut">قص النص المحدد</string>
+    <string name="code_cut_nothing">حدّد النص المراد قصه أولًا</string>
+    <string name="code_too_long">النص أطول مما تتسع له الحافظة</string>
+    <string name="code_copy_all">نسخ الكل</string>
+    <string name="code_copied_all">نُسخ النص كله</string>
+    <string name="code_copied">نُسخ النص المحدد</string>
+    <string name="code_paste">لصق</string>
+    <string name="code_paste_nothing">الحافظة فارغة</string>
+    <string name="code_undo">تراجع</string>
+    <string name="code_search_replace">بحث واستبدال</string>
+    <string name="code_format">تنسيق</string>
+    <string name="code_formatted">نُسّقت الشيفرة</string>
+    <string name="code_format_nothing">لا شيء يحتاج إلى تنسيق</string>
+    <string name="code_wrap">التفاف الأسطر الطويلة</string>
+    <string name="code_match_case_on">مطابقة حالة الأحرف، مفعّلة</string>
+    <string name="code_match_case_off">مطابقة حالة الأحرف، متوقفة</string>
+    <string name="code_match_previous">النتيجة السابقة</string>
+    <string name="code_match_next">النتيجة التالية</string>
+    <string name="code_close_search">إغلاق البحث</string>
+    <string name="code_replace_with">استبدال بـ</string>
+    <string name="code_replace">استبدال</string>
+    <string name="code_replace_all">الكل</string>
+    <string name="code_discard_question">هل تريد تجاهل التغييرات؟</string>
+    <string name="code_discard_note">لم تُحفظ تغييراتك.</string>
+    <string name="code_keep_editing">متابعة التعديل</string>
+    <string name="code_discard">تجاهل</string>
+</resources>

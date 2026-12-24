@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -111,7 +112,7 @@ fun SignatureMismatchDialog(
         },
         title = {
             Text(
-                "One-Time Update Transition",
+                stringResource(R.string.dialogs_signing_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center
             )
@@ -122,7 +123,7 @@ fun SignatureMismatchDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "This update uses BookReader's permanent official signing key for all future releases. Because older versions were built with temporary CI keys, Android requires a one-time reinstall.",
+                    stringResource(R.string.dialogs_signing_note),
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -140,13 +141,13 @@ fun SignatureMismatchDialog(
                             Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = LocalAppTokens.current.successMuted, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "No Data Loss",
+                                stringResource(R.string.dialogs_signing_safe),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                         Text(
-                            "Your reading progress, dark mode, pronunciation rules, skip words, and preferences are safely backed up in /NovelReader/.novelreader_preferences.json and will automatically restore when reinstalled.",
+                            stringResource(R.string.dialogs_signing_safe_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                         )
@@ -154,21 +155,18 @@ fun SignatureMismatchDialog(
                 }
 
                 Text(
-                    "Steps to complete update:",
+                    stringResource(R.string.dialogs_signing_steps_title),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Text(
-                    "1. Tap 'Export / Save APK' to save update-latest.apk to your Downloads folder.\n" +
-                    "2. Uninstall your current BookReader app.\n" +
-                    "3. Open the saved APK in your file manager to install it.\n\n" +
-                    "All future updates will then install smoothly with a single tap!",
+                    stringResource(R.string.dialogs_signing_steps),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                 )
 
                 if (downloadedApk != null) {
                     Text(
-                        "Downloaded file: ${downloadedApk.name}",
+                        stringResource(R.string.dialogs_signing_file, downloadedApk.name),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -180,16 +178,16 @@ fun SignatureMismatchDialog(
                 onClick = onSaveToPathClick,
                 shape = MaterialTheme.shapes.small
             ) {
-                Text("Export / Save APK")
+                Text(stringResource(R.string.dialogs_signing_export))
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onForceInstallClick, shape = MaterialTheme.shapes.small) {
-                    Text("Try Install Anyway", fontSize = 12.sp)
+                    Text(stringResource(R.string.dialogs_signing_force), fontSize = 12.sp)
                 }
                 TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                    Text("Dismiss")
+                    Text(stringResource(R.string.common_dismiss))
                 }
             }
         }

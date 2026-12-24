@@ -8,7 +8,9 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
 import android.widget.Toast
+import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.util.Locale
 
 /**
@@ -342,7 +344,7 @@ class TtsManager(
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to apply voice ${voice.name}: ${e.message}", e)
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    Toast.makeText(context, "Failed to activate voice \"${voice.name}\"", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppText.get(R.string.playback_voice_failed, voice.name), Toast.LENGTH_SHORT).show()
                 }
             }
         } else {

@@ -24,11 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.hairlineBorder
@@ -47,13 +49,14 @@ internal fun CodeSearchPanel(state: CodeEditorState) {
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PanelField(state.query, { state.query = it }, "Search", onDone = { state.nextMatch() })
+            PanelField(state.query, { state.query = it }, stringResource(R.string.common_search), onDone = { state.nextMatch() })
             Text(
                 "${state.currentMatch + 1}/${state.matches.size}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
+            val matchCaseLabel = stringResource(if (state.matchCase) R.string.code_match_case_on else R.string.code_match_case_off)
             TextButton(
                 onClick = { state.matchCase = !state.matchCase },
                 shape = MaterialTheme.shapes.small,
@@ -62,18 +65,18 @@ internal fun CodeSearchPanel(state: CodeEditorState) {
                         if (state.matchCase) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                         MaterialTheme.shapes.small
                     )
-                    .semantics { contentDescription = if (state.matchCase) "Match case, on" else "Match case, off" }
+                    .semantics { contentDescription = matchCaseLabel }
             ) { Text("Aa") }
-            CodeIconButton(Icons.Outlined.KeyboardArrowUp, "Previous match", { state.previousMatch() }, hasQuery)
-            CodeIconButton(Icons.Outlined.KeyboardArrowDown, "Next match", { state.nextMatch() }, hasQuery)
-            CodeIconButton(Icons.Outlined.Close, "Close search", { state.closeSearch() })
+            CodeIconButton(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.code_match_previous), { state.previousMatch() }, hasQuery)
+            CodeIconButton(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.code_match_next), { state.nextMatch() }, hasQuery)
+            CodeIconButton(Icons.Outlined.Close, stringResource(R.string.code_close_search), { state.closeSearch() })
         }
         if (state.isReplaceOpen && !state.readOnly) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PanelField(state.replacement, { state.replacement = it }, "Replace with", onDone = { state.replaceCurrent() })
+                PanelField(state.replacement, { state.replacement = it }, stringResource(R.string.code_replace_with), onDone = { state.replaceCurrent() })
                 val enabled = hasQuery && !state.isBusy
-                TextButton({ state.replaceCurrent() }, enabled = enabled, shape = MaterialTheme.shapes.small) { Text("Replace") }
-                TextButton({ state.replaceAll() }, enabled = enabled, shape = MaterialTheme.shapes.small) { Text("All") }
+                TextButton({ state.replaceCurrent() }, enabled = enabled, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.code_replace)) }
+                TextButton({ state.replaceAll() }, enabled = enabled, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.code_replace_all)) }
             }
         }
     }

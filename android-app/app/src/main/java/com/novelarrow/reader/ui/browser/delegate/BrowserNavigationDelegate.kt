@@ -1,5 +1,6 @@
 package com.novelarrow.reader.ui.browser.delegate
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.RunAt
 import com.novelarrow.reader.browser.engine.WebScriptInjector
 import com.novelarrow.reader.data.model.BrowserTab
@@ -9,6 +10,7 @@ import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.ui.browser.BrowserAction
 import com.novelarrow.reader.ui.browser.BrowserUiState
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +49,8 @@ class BrowserNavigationDelegate(
         val defaultPrevent = uiState.value.settings.defaultPreventRedirects
         val newTab = BrowserTab(
             url = url,
-            title = if (url.contains("google")) "Google" else "New Tab",
+            // Without a title the lists of tabs show "New Tab" in the interface language.
+            title = if (url.contains("google")) "Google" else "",
             preventRedirects = defaultPrevent
         )
         val updatedTabs = uiState.value.tabs + newTab
@@ -317,7 +320,9 @@ class BrowserNavigationDelegate(
         uiState.update {
             it.copy(
                 tabs = updatedTabs,
-                toastMessage = if (newState) "Prevent Redirects: ON for this tab" else "Prevent Redirects: OFF for this tab"
+                toastMessage = AppText.get(
+                    if (newState) R.string.browser_redirects_tab_on else R.string.browser_redirects_tab_off
+                )
             )
         }
         AppLogger.i(TAG, "Toggled preventRedirects for tab $currentTabId to $newState")

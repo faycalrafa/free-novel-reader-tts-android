@@ -54,6 +54,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.novelarrow.reader.theme.CodeTextStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import com.novelarrow.reader.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,15 +135,15 @@ fun DevLogsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Default.Menu, contentDescription = "Library Menu")
+                            Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.common_library_menu))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Developer Logs",
+                                text = stringResource(R.string.reader_dev_logs),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
-                                text = "60m logs • 48h errors/crashes • ${filteredLogs.size}/${allLogs.size}",
+                                text = stringResource(R.string.logs_summary, filteredLogs.size, allLogs.size),
                                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 fontSize = 11.sp
                             )
@@ -150,7 +156,7 @@ fun DevLogsScreen(
                                     isDumpingLogcat = true
                                     val count = AppLogger.dumpSystemLogcat()
                                     isDumpingLogcat = false
-                                    Toast.makeText(context, "Captured $count system logcat lines", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.resources.getQuantityString(R.plurals.logs_captured, count, count), Toast.LENGTH_SHORT).show()
                                 }
                             },
                             enabled = !isDumpingLogcat
@@ -158,7 +164,7 @@ fun DevLogsScreen(
                             if (isDumpingLogcat) {
                                 AppLoadingIndicator(modifier = Modifier.size(18.dp))
                             } else {
-                                Icon(Icons.Default.Refresh, contentDescription = "Dump System Logcat")
+                                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.logs_dump))
                             }
                         }
 
@@ -168,10 +174,10 @@ fun DevLogsScreen(
                                 val text = AppLogger.formatForExport(installedVersionName)
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.setPrimaryClip(ClipData.newPlainText("App Logs", text))
-                                Toast.makeText(context, "All logs copied to clipboard", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.logs_copied_all), Toast.LENGTH_SHORT).show()
                             }
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy All Logs")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.logs_copy_all))
                         }
 
                         // Share Logs
@@ -183,20 +189,20 @@ fun DevLogsScreen(
                                     putExtra(Intent.EXTRA_SUBJECT, "BookReader Logs")
                                     putExtra(Intent.EXTRA_TEXT, text)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "Share Debug Logs"))
+                                context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.logs_share)))
                             }
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = "Share Logs")
+                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.logs_share))
                         }
 
                         // Clear Logs
                         IconButton(
                             onClick = {
                                 AppLogger.clear()
-                                Toast.makeText(context, "Logs cleared", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.logs_cleared), Toast.LENGTH_SHORT).show()
                             }
                         ) {
-                            Icon(Icons.Default.DeleteSweep, contentDescription = "Clear Logs", tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.logs_clear), tint = MaterialTheme.colorScheme.error)
                         }
                     }
 
@@ -207,12 +213,12 @@ fun DevLogsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 4.dp),
-                        placeholder = { Text("Filter by tag, message, or error...", fontSize = 12.sp) },
+                        placeholder = { Text(stringResource(R.string.logs_search_hint), fontSize = 12.sp) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(24.dp)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_clear_search), modifier = Modifier.size(16.dp))
                                 }
                             }
                         },
@@ -235,7 +241,7 @@ fun DevLogsScreen(
                             FilterChip(
                                 selected = filterType == LogFilterType.ALL,
                                 onClick = { filterType = LogFilterType.ALL },
-                                label = { Text("All (${allLogs.size})", fontSize = 11.sp) }
+                                label = { Text(stringResource(R.string.logs_filter_all, allLogs.size), fontSize = 11.sp) }
                             )
                         }
                         item {
@@ -243,7 +249,7 @@ fun DevLogsScreen(
                             FilterChip(
                                 selected = filterType == LogFilterType.ERRORS,
                                 onClick = { filterType = LogFilterType.ERRORS },
-                                label = { Text("Errors ($errorCount)", fontSize = 11.sp) },
+                                label = { Text(stringResource(R.string.logs_filter_errors, errorCount), fontSize = 11.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
@@ -255,7 +261,7 @@ fun DevLogsScreen(
                             FilterChip(
                                 selected = filterType == LogFilterType.WARNINGS,
                                 onClick = { filterType = LogFilterType.WARNINGS },
-                                label = { Text("Warnings ($warnCount)", fontSize = 11.sp) }
+                                label = { Text(stringResource(R.string.logs_filter_warnings, warnCount), fontSize = 11.sp) }
                             )
                         }
                         item {
@@ -263,7 +269,7 @@ fun DevLogsScreen(
                             FilterChip(
                                 selected = filterType == LogFilterType.INFO,
                                 onClick = { filterType = LogFilterType.INFO },
-                                label = { Text("Info ($infoCount)", fontSize = 11.sp) }
+                                label = { Text(stringResource(R.string.logs_filter_info, infoCount), fontSize = 11.sp) }
                             )
                         }
                         item {
@@ -271,7 +277,7 @@ fun DevLogsScreen(
                             FilterChip(
                                 selected = filterType == LogFilterType.DEBUG,
                                 onClick = { filterType = LogFilterType.DEBUG },
-                                label = { Text("Debug ($debugCount)", fontSize = 11.sp) }
+                                label = { Text(stringResource(R.string.logs_filter_debug, debugCount), fontSize = 11.sp) }
                             )
                         }
                     }
@@ -288,13 +294,13 @@ fun DevLogsScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (allLogs.isEmpty()) "No logs captured (60m live / 48h errors & crashes)" else "No logs match the current filter",
+                        text = if (allLogs.isEmpty()) stringResource(R.string.logs_empty) else stringResource(R.string.logs_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Live logs kept 1h; errors & crashes persisted 48h. Tap Refresh to dump system logcat.",
+                        text = stringResource(R.string.logs_empty_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         fontSize = 11.sp
@@ -310,7 +316,10 @@ fun DevLogsScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(filteredLogs, key = { it.id }) { item ->
-                    LogItemCard(item = item, context = context)
+                    // Log lines are read from left to right in every language.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        LogItemCard(item = item, context = context)
+                    }
                 }
             }
         }
@@ -362,6 +371,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
 
                 Text(
                     text = item.timeFormatted,
+                    style = CodeTextStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace
@@ -371,6 +381,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
 
                 Text(
                     text = item.tag,
+                    style = CodeTextStyle,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -384,13 +395,13 @@ private fun LogItemCard(item: LogItem, context: Context) {
                                 (item.stackTrace?.let { "\n$it" } ?: "")
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("Log Entry", textToCopy))
-                        Toast.makeText(context, "Log copied", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.logs_copied), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
                         Icons.Default.ContentCopy,
-                        contentDescription = "Copy Log",
+                        contentDescription = stringResource(R.string.logs_copy),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp)
                     )
@@ -403,6 +414,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
             SelectionContainer {
                 Text(
                     text = item.message,
+                    style = CodeTextStyle,
                     color = if (item.level == LogLevel.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -427,7 +439,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (isExpanded) "Hide Stack Trace" else "Show Stack Trace",
+                        text = if (isExpanded) stringResource(R.string.logs_trace_hide) else stringResource(R.string.logs_trace_show),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -445,6 +457,7 @@ private fun LogItemCard(item: LogItem, context: Context) {
                         SelectionContainer {
                             Text(
                                 text = item.stackTrace,
+                                style = CodeTextStyle,
                                 color = LocalAppTokens.current.danger,
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,

@@ -10,6 +10,9 @@ offline. It is a normal speech engine, so BookReader and other apps can use it.
 - Language packs as downloads of about 105 MB: Arabic, Dutch, Finnish, Hindi, Italian, Japanese, Korean,
   Norwegian, Polish and Swedish.
 - The app plays samples, sets the voice used when an app names none, and adds or removes packs.
+- The Studio tab turns typed or pasted text into speech: listen, or make a WAV or MP3 file to share or save.
+- A button in the top bar opens BookReader, or downloads and installs it.
+- The app is in English and Arabic, see [`arabic-and-languages.md`](arabic-and-languages.md).
 
 ## How it works
 
@@ -27,6 +30,13 @@ renames the finished folder into place. `PackDownloads` keeps running when the s
 
 **Speed and pitch.** `SpeedAndPitch` applies Android's rate (0.5 to 3) and pitch (0.5 to 2) with Media3's Sonic
 processor.
+
+**Studio.** `StudioExport` cuts the text into pieces, speaks them into a WAV or MP3 file, and keeps running when
+the screen is left; the screen stays on while it works. Speed is 0.5 to 3. Arabic text without the Arabic voice
+leads to the Languages tab. Saved files go to `Download/Phonon Voices`.
+
+**BookReader button.** `BookReaderInstaller` downloads `app-release.apk` of the latest
+release, refuses a damaged file or one not signed with this app's certificate, and opens Android's installer.
 
 **Install from BookReader.** `PhononEngineManager` reads `phonon-engine.json` from the latest release, downloads
 `phonon-engine.apk`, checks its SHA-256 and opens Android's installer. The card in Voice Engine & Voices offers
@@ -48,13 +58,15 @@ Paths on this page under `android-app/phonon/` are written from that folder.
 | `engine/VoiceCatalog.kt`, `src/main/assets/voices.json` | Voices |
 | `engine/LanguagePacks.kt`, `engine/PackInstaller.kt`, `engine/PackDownloads.kt` | Packs |
 | `ui/PhononScreen.kt` and its tabs | Screens |
+| `ui/StudioTab.kt`, `ui/StudioControls.kt`, `studio/` | Studio: screen, pieces, WAV, MP3, saving and sharing |
+| `ui/BookReaderButton.kt`, `engine/BookReaderInstaller.kt` | Open or install BookReader |
 | `tools/prepare.sh`, `tools/release_plan.py` | Build inputs and release decision |
 | `data/updater/PhononEngineManager.kt`, `ui/settings/PhononEngineCard.kt` (BookReader) | Install and use |
 
 ## Settings and stored data
 
 The engine app keeps the model and packs in its no-backup files, and the default voice and a dismissed hint in
-`SharedPreferences`. BookReader keeps the downloaded APK in its update cache. Speech is made on the phone; no text
+`SharedPreferences`, as well as the interface language and the Studio voice, speed and format. BookReader keeps the downloaded APK in its update cache. Speech is made on the phone; no text
 or audio leaves it.
 
 ## Invariants
@@ -69,7 +81,8 @@ or audio leaves it.
 ## Tests
 
 In `android-app/phonon/src/test/`: `CpuSupportTest`, `PackInstallerTest`, `SpeedAndPitchTest`, `VoiceCatalogTest`,
-`VoiceFilterTest`. `src/androidTest/` holds `EngineSpeaksTest`, which needs a device or emulator. In BookReader:
+`VoiceFilterTest`,
+`StringsTest`, `AppLanguageTest`, `BookReaderInstallerTest` and `studio/`. `src/androidTest/` holds `EngineSpeaksTest`, which needs a device or emulator. In BookReader:
 `data/updater/PhononEngineManagerTest.kt`. `release_plan.py --self-test` checks the release decision.
 
 ## How to extend

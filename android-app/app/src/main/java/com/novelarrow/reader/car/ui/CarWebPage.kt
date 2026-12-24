@@ -20,8 +20,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.novelarrow.reader.R
 import com.novelarrow.reader.car.CarInput
 import com.novelarrow.reader.car.CarServices
 import com.novelarrow.reader.car.FollowController
@@ -77,10 +79,10 @@ internal fun CarWebPage(services: CarServices, progress: PlaybackProgress, input
         )
         when {
             BrowserSession.shownOn == BrowserScreenKind.PHONE -> Covered {
-                CarMessage("This page is open on the phone", "Show here") { BrowserSession.showOn(BrowserScreenKind.CAR, browser) }
+                CarMessage(stringResource(R.string.car_open_on_phone), stringResource(R.string.car_show_here)) { BrowserSession.showOn(BrowserScreenKind.CAR, browser) }
             }
             state.flashHandleRed -> Covered {
-                CarMessage("BookReader found no text to read on this page", "Try again") { browser.startLiveReading() }
+                CarMessage(stringResource(R.string.car_page_no_text), stringResource(R.string.common_try_again)) { browser.startLiveReading() }
             }
             state.isLoading -> LinearProgressIndicator(
                 progress = { state.progress / 100f },
@@ -88,7 +90,7 @@ internal fun CarWebPage(services: CarServices, progress: PlaybackProgress, input
             )
         }
         if (isShown && !follow.isFollowing && state.isLiveReading) {
-            CarPill("Back to voice", { follow.follow() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+            CarPill(stringResource(R.string.car_back_to_voice), { follow.follow() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
         }
     }
 }

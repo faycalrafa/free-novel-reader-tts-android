@@ -6,6 +6,7 @@ not status: the active run lives in `icm/specs/*/output/`, finished runs in
 
 | Date | Change | Areas |
 |---|---|---|
+| `2026-12-24` | v5.3.0 (`versionCode = 68`): books (PDF, EPUB, Word and more) and ZIP or GZ archives open as novels from the folder button; Arabic interface and better Arabic reading; web pages with hidden parts (shamela.ws) are read; one library entry per novel. Phonon Voices 1.1.0 (`versionCode = 2`): Arabic, Studio tab, BookReader button. New README with screenshots | `android-app/`, `README.md`, `assets/screenshots/`, `.github/workflows/release.yml`, `icm/` |
 | `2026-12-23` | v5.2.0 (`versionCode = 67`): companion speech engine app Phonon Voices (`:phonon` 1.0.0), installed from BookReader and released only when changed; "Use the phone's default voice" switch removed; Audio Studio uses the chosen engine | `android-app/`, `.github/workflows/release.yml`, `icm/` |
 | `2026-12-23` | Shipped v5.1.0 (`versionCode = 66`): own car screen in AutoDroid (`car/`) with reader, library, chapter jumps, Audio Studio and browser tabs, one browser shared by phone and car (`BrowserSession`), still media card in the car | `android-app/`, `.github/workflows/release.yml`, `icm/` |
 | `2026-12-23` | Shipped v5.0.1 (`versionCode = 65`): highlight no longer one paragraph behind, all speech engines visible (`<queries>`), option to follow Android's default voice, engine started once | `android-app/`, `.github/workflows/release.yml`, `icm/` |

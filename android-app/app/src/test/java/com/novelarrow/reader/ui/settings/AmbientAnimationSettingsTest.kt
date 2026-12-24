@@ -112,8 +112,9 @@ class AmbientAnimationSettingsTest {
     @Test
     fun everyThemeHasAPlainLabel() {
         for (theme in MediaCardAnimationTheme.entries) {
-            assertTrue(theme.name, theme.label.isNotBlank())
-            assertTrue(theme.label, theme.label.all { it.code in 32..126 })
+            val label = context.getString(theme.labelRes)
+            assertTrue(theme.name, label.isNotBlank())
+            assertTrue(label, label.all { it.code in 32..126 })
         }
     }
 

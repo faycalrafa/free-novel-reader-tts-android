@@ -405,6 +405,8 @@ object WebScriptInjector {
                 setTimeout(function() { window.__na_next_clicking = false; }, 2000);
 
                 var prioritizedSelectors = $safeSelectorsJson;
+                var nextLabels = ${WebContentExtractor.NEXT_LABELS_JS};
+                ${WebContentExtractor.LABEL_JS}
                 function isCandidateValidNext(el) {
                     if (!el) return false;
                     var txt = (el.innerText || el.textContent || el.title || el.getAttribute('aria-label') || '').trim().toLowerCase();
@@ -433,7 +435,7 @@ object WebScriptInjector {
                         if (isCandidateValidNext(link)) {
                             var txt = (link.innerText || link.textContent || link.title || link.getAttribute('aria-label') || '').trim().toLowerCase();
                             var rel = (link.getAttribute('rel') || '').toLowerCase();
-                            if (rel === 'next' || /^(next(\s*(chapter|chap|page|part)?)?|\s*»|\s*>)\s*$/i.test(txt) || txt.indexOf('next') !== -1) {
+                            if (rel === 'next' || /^(next(\s*(chapter|chap|page|part)?)?|\s*»|\s*>)\s*$/i.test(txt) || txt.indexOf('next') !== -1 || hasLabel(link, nextLabels)) {
                                 return link;
                             }
                         }
@@ -467,6 +469,10 @@ object WebScriptInjector {
                             var resolved = resolveNextElement(selEl);
                             if (resolved) return resolved;
                         } catch(e) {}
+                    }
+                    var labelled = Array.from(document.querySelectorAll('a, button'));
+                    for (var n = 0; n < labelled.length; n++) {
+                        if (hasLabel(labelled[n], nextLabels) && isCandidateValidNext(labelled[n])) return labelled[n];
                     }
                     var candidates = Array.from(document.querySelectorAll('a, button, span[role="button"], div[role="button"]'));
                     for (var i = 0; i < candidates.length; i++) {
@@ -548,6 +554,7 @@ object WebScriptInjector {
                 window.__na_prev_clicking = true;
                 setTimeout(function() { window.__na_prev_clicking = false; }, 2000);
 
+                ${WebContentExtractor.LABEL_JS}
                 function getPrevEl() {
                     var selectors = [
                         'button[title*="Prev Chapter" i]', 'a[title*="Prev Chapter" i]',
@@ -562,6 +569,10 @@ object WebScriptInjector {
                             var selEl = document.querySelector(selectors[s]);
                             if (selEl) return selEl;
                         } catch(e) {}
+                    }
+                    var labelled = Array.from(document.querySelectorAll('a, button'));
+                    for (var n = 0; n < labelled.length; n++) {
+                        if (hasLabel(labelled[n], ${WebContentExtractor.PREV_LABELS_JS})) return labelled[n];
                     }
                     var candidates = Array.from(document.querySelectorAll('a, button, span[role="button"], div[role="button"]'));
                     for (var i = 0; i < candidates.length; i++) {

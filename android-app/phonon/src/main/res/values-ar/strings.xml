@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_voices">الأصوات</string>
+    <string name="tab_studio">الاستوديو</string>
+    <string name="tab_languages">اللغات</string>
+    <string name="tab_about">حول</string>
+
+    <string name="preparing_voices">جارٍ تجهيز الأصوات. يحدث هذا مرة واحدة بعد التثبيت.</string>
+    <string name="voices_load_failed">تعذّر تحميل الأصوات.</string>
+    <string name="not_enough_storage">لا توجد مساحة تخزين كافية.</string>
+    <string name="try_again">أعد المحاولة</string>
+    <string name="guide_title">استخدمه في BookReader</string>
+    <string name="guide_text">افتح \"محرك النطق والأصوات\" في إعدادات BookReader، ثم اضغط \"تغيير المحرك\" واختر Phonon Voices.</string>
+    <string name="got_it">فهمت</string>
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+
+    <string name="characters">الشخصيات</string>
+    <string name="search_voices">ابحث عن صوت</string>
+    <string name="clear_search">امسح البحث</string>
+    <string name="default_voice_hint">يُستخدم الصوت المحدد عندما لا يطلب التطبيق صوتًا معينًا.</string>
+    <string name="no_voice_found">لم يُعثر على أي صوت.</string>
+    <string name="stop_sample">أوقف العينة</string>
+    <string name="play_sample">شغّل عينة من %1$s</string>
+    <string name="gender_female">أنثى</string>
+    <string name="gender_male">ذكر</string>
+
+    <string name="included">مضمّنة</string>
+    <string name="included_languages">الإنجليزية، الفرنسية، الألمانية، الإسبانية، البرتغالية</string>
+    <string name="offline_note">تعمل الأصوات دون اتصال بعد تنزيلها.</string>
+    <string name="remove_title">أتريد إزالة %1$s؟</string>
+    <string name="remove_text">ستُحذف أصواتها من هذا الهاتف، ويمكنك تنزيلها مرة أخرى.</string>
+    <string name="remove">إزالة</string>
+    <plurals name="voice_count">
+        <item quantity="zero">لا أصوات (%1$d)</item>
+        <item quantity="one">صوت واحد</item>
+        <item quantity="two">صوتان</item>
+        <item quantity="few">%1$d أصوات</item>
+        <item quantity="many">%1$d صوتًا</item>
+        <item quantity="other">%1$d صوت</item>
+    </plurals>
+    <string name="pack_details">%1$s · %2$s</string>
+    <string name="megabytes">%1$d ميغابايت</string>
+    <string name="percent">%1$d%%</string>
+    <string name="download">تنزيل</string>
+    <string name="cancel_download">ألغِ تنزيل %1$s</string>
+
+    <string name="pack_download_failed">تعذّر التنزيل. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="pack_remove_failed">تعذّرت إزالة هذه اللغة. أعد المحاولة.</string>
+    <string name="pack_save_failed">تعذّر حفظ اللغة. أعد المحاولة.</string>
+    <string name="pack_folder_unavailable">مجلد اللغة غير متاح.</string>
+    <string name="pack_damaged">الملف المنزّل تالف. أعد المحاولة.</string>
+    <string name="pack_insecure">عنوان التنزيل غير آمن.</string>
+    <string name="pack_server_error">أجاب الخادم بالرمز %1$d.</string>
+    <string name="pack_redirects">أُعيد توجيه التنزيل مرات كثيرة.</string>
+
+    <string name="language">اللغة</string>
+    <string name="language_system">لغة الهاتف</string>
+    <string name="version">الإصدار %1$s</string>
+    <string name="privacy">يُصنع الكلام على هذا الهاتف، ولا يغادره أي نص أو صوت.</string>
+    <string name="credits">شكر وتقدير</string>
+    <string name="credit_models">نماذج وأصوات Phonon من Gradium (النماذج CC BY-NC 4.0، والأصوات Apache 2.0).</string>
+    <string name="credit_runtime">محرك التشغيل xn-ptts (MIT أو Apache 2.0).</string>
+    <string name="credit_android">Phonon for Android من Andre Louis (MIT): حزم اللغات وتغليف النماذج.</string>
+    <string name="credit_libraries">Media3 وJNA (Apache 2.0). مرمّز MP3 jump3r، نسخة Java من LAME (LGPL 2.1).</string>
+    <string name="credit_font">خط Noto Kufi Arabic من مشروع Noto (SIL OFL 1.1).</string>
+    <string name="licences">التراخيص</string>
+    <string name="licence_error">تعذّر فتح هذا الترخيص.</string>
+    <string name="speech_settings">إعدادات النطق في Android</string>
+
+    <string name="reader_missing_title">BookReader غير مثبّت</string>
+    <string name="reader_missing_text">BookReader تطبيق مجاني يقرأ الروايات والكتب بصوت مسموع، ويمكنه استخدام هذه الأصوات.</string>
+    <string name="reader_size">حجم التنزيل: %1$s</string>
+    <string name="install">تثبيت</string>
+    <string name="not_now">ليس الآن</string>
+    <string name="reader_downloading">جارٍ تنزيل BookReader</string>
+    <string name="reader_ready">اكتمل تنزيل BookReader وهو جاهز للتثبيت.</string>
+    <string name="reader_unavailable">BookReader غير متاح الآن. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="reader_download_failed">تعذّر التنزيل. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="reader_damaged">الملف المنزّل تالف. أعد المحاولة.</string>
+    <string name="reader_untrusted">الملف المنزّل ليس BookReader الأصلي، لذلك حُذف.</string>
+    <string name="reader_install_failed">تعذّر فتح المثبّت. أعد المحاولة.</string>
+
+    <string name="studio_hint">اكتب نصًا أو الصقه</string>
+    <string name="studio_paste">لصق</string>
+    <string name="studio_clear">مسح</string>
+    <string name="studio_voice">الصوت</string>
+    <string name="studio_speed">السرعة %1$s×</string>
+    <string name="studio_reset_speed">أعد إلى 1×</string>
+    <string name="studio_listen">استمع</string>
+    <string name="studio_stop">إيقاف</string>
+    <string name="studio_save">حفظ في التنزيلات</string>
+    <string name="studio_share">مشاركة</string>
+    <string name="studio_working">جارٍ إنشاء الملف الصوتي…</string>
+    <string name="studio_ready">جاهز: %1$s · %2$s</string>
+    <string name="studio_saved">حُفظ في Download/Phonon Voices باسم %1$s</string>
+    <string name="studio_failed">تعذّر إنشاء الصوت. أعد المحاولة.</string>
+    <string name="studio_save_failed">تعذّر حفظ الصوت.</string>
+    <string name="studio_share_failed">لا يوجد تطبيق لمشاركة الصوت.</string>
+    <string name="studio_need_permission">اسمح بالوصول إلى التخزين للحفظ في التنزيلات.</string>
+    <string name="studio_arabic_note">هذا النص بالعربية، ويحتاج إلى الصوت العربي.</string>
+    <string name="studio_get_arabic">نزّل الصوت العربي</string>
+    <plurals name="studio_characters">
+        <item quantity="zero">%1$d حرف</item>
+        <item quantity="one">حرف واحد (%1$d)</item>
+        <item quantity="two">حرفان (%1$d)</item>
+        <item quantity="few">%1$d أحرف</item>
+        <item quantity="many">%1$d حرفًا</item>
+        <item quantity="other">%1$d حرف</item>
+    </plurals>
+</resources>

@@ -1,5 +1,6 @@
 package com.novelarrow.reader.ui.browser
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +18,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Extension
@@ -45,17 +46,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.data.model.CustomToolbarButton
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.theme.panelEdge
 import com.novelarrow.reader.util.AppLogger
 import java.net.URI
 
 private const val TAG = "BrowserTopBar"
+
+/** The built-in downloader script registers its button with a fixed English title. Null for any other button. */
+@StringRes
+internal fun builtInScriptButtonTitle(button: CustomToolbarButton): Int? =
+    if (button.id == "multi_download" && button.title == "Batch Download Loop") R.string.browser_button_batch else null
 
 /**
  * Top Toolbar cleanly divided into 2 well-spaced rows:
@@ -130,7 +139,7 @@ fun BrowserTopBar(
                 ) {
                     Icon(
                         Icons.Default.Menu,
-                        contentDescription = "Library Menu",
+                        contentDescription = stringResource(R.string.common_library_menu),
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -162,7 +171,7 @@ fun BrowserTopBar(
                         singleLine = true,
                         placeholder = {
                             Text(
-                                "Search Google or enter URL",
+                                stringResource(R.string.browser_address_hint),
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
@@ -181,7 +190,7 @@ fun BrowserTopBar(
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent
                         ),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp)
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp).ltr()
                     )
 
                     if (inputUrl.isNotBlank()) {
@@ -189,7 +198,7 @@ fun BrowserTopBar(
                             onClick = { onUrlChanged("") },
                             modifier = Modifier.size(26.dp)
                         ) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear), modifier = Modifier.size(14.dp))
                         }
                     }
 
@@ -199,7 +208,7 @@ fun BrowserTopBar(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Go",
+                            contentDescription = stringResource(R.string.browser_go),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -242,7 +251,7 @@ fun BrowserTopBar(
                 val map = mutableMapOf<String, TopBarActionItem>()
                 map["tts"] = TopBarActionItem(
                     id = "tts",
-                    title = "TTS Read Aloud",
+                    titleRes = R.string.browser_button_tts,
                     icon = Icons.Default.Headphones,
                     tint = if (isLiveReading) primaryColor else null,
                     background = if (isLiveReading) primaryContainerColor else Color.Transparent,
@@ -250,7 +259,7 @@ fun BrowserTopBar(
                 )
                 map["reader_mode"] = TopBarActionItem(
                     id = "reader_mode",
-                    title = if (isReaderMode) "Exit Reading Mode" else "Reading Mode",
+                    titleRes = if (isReaderMode) R.string.browser_button_reader_exit else R.string.browser_button_reader,
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     tint = if (isReaderMode) primaryColor else null,
                     background = if (isReaderMode) primaryContainerColor else Color.Transparent,
@@ -258,13 +267,13 @@ fun BrowserTopBar(
                 )
                 map["auto_clicker"] = TopBarActionItem(
                     id = "auto_clicker",
-                    title = "Next Chapter (Click in Page)",
+                    titleRes = R.string.browser_button_next,
                     icon = Icons.Default.Mouse,
                     onClick = onNextChapterClicked
                 )
                 map["multi_download"] = TopBarActionItem(
                     id = "multi_download",
-                    title = "Batch Download Loop",
+                    titleRes = R.string.browser_button_batch,
                     icon = Icons.Default.CloudDownload,
                     tint = if (isDownloading) primaryColor else null,
                     background = if (isDownloading) primaryContainerColor else Color.Transparent,
@@ -273,47 +282,47 @@ fun BrowserTopBar(
                 map["loop"] = map["multi_download"]!!
                 map["reload"] = TopBarActionItem(
                     id = "reload",
-                    title = "Reload",
+                    titleRes = R.string.browser_button_reload,
                     icon = Icons.Default.Refresh,
                     onClick = onReloadClicked
                 )
                 map["forward"] = TopBarActionItem(
                     id = "forward",
-                    title = "Forward",
-                    icon = Icons.Default.ChevronRight,
+                    titleRes = R.string.browser_button_forward,
+                    icon = Icons.AutoMirrored.Filled.NavigateNext,
                     enabled = canGoForward,
                     onClick = onForwardClicked
                 )
                 map["back"] = TopBarActionItem(
                     id = "back",
-                    title = "Back",
-                    icon = Icons.Default.ChevronLeft,
+                    titleRes = R.string.browser_button_back,
+                    icon = Icons.AutoMirrored.Filled.NavigateBefore,
                     enabled = canGoBack,
                     onClick = onBackClicked
                 )
                 map["save"] = TopBarActionItem(
                     id = "save",
-                    title = "Save Chapter HTML",
+                    titleRes = R.string.browser_button_save,
                     icon = Icons.Default.Save,
                     onClick = onSaveFrozenHtmlClicked
                 )
                 map["extensions"] = TopBarActionItem(
                     id = "extensions",
-                    title = "Extensions & Userscripts",
+                    titleRes = R.string.browser_button_extensions,
                     icon = Icons.Default.Extension,
                     tint = primaryColor,
                     onClick = onExtensionsClicked
                 )
                 map["inspect_clickables"] = TopBarActionItem(
                     id = "inspect_clickables",
-                    title = "Inspect Page Clickables",
+                    titleRes = R.string.browser_button_inspect,
                     icon = Icons.Default.FindInPage,
                     tint = primaryColor,
                     onClick = onInspectClickables
                 )
                 map["downloads"] = TopBarActionItem(
                     id = "downloads",
-                    title = "Downloads History",
+                    titleRes = R.string.browser_button_downloads,
                     icon = Icons.Default.CloudDownload,
                     tint = primaryColor,
                     onClick = onDownloadsClicked
@@ -322,6 +331,7 @@ fun BrowserTopBar(
                 customButtons.forEach { btn ->
                     map[btn.id] = TopBarActionItem(
                         id = btn.id,
+                        titleRes = builtInScriptButtonTitle(btn),
                         title = btn.title,
                         icon = resolveToolbarIcon(btn.icon),
                         tint = primaryColor,
@@ -406,7 +416,7 @@ fun BrowserTopBar(
                             ) {
                                 Icon(
                                     imageVector = item.icon,
-                                    contentDescription = item.title,
+                                    contentDescription = item.label(),
                                     tint = item.tint ?: (if (item.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
                                     modifier = Modifier.size(19.dp)
                                 )
@@ -421,7 +431,7 @@ fun BrowserTopBar(
                         ) {
                             Icon(
                                 Icons.Default.MoreVert,
-                                contentDescription = "More Options",
+                                contentDescription = stringResource(R.string.browser_more),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )

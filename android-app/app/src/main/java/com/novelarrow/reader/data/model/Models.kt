@@ -1,5 +1,7 @@
 package com.novelarrow.reader.data.model
 
+import androidx.annotation.StringRes
+import com.novelarrow.reader.R
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
@@ -35,7 +37,13 @@ data class Chapter(
     val lastScrollOffset: Int = 0,
     val sizeBytes: Long = 0,
     val webSourceUrl: String? = null
-)
+) {
+    /** For display only: files are matched and sorted by [title], which can start with the number of the file. */
+    val displayTitle: String
+        get() = title.replaceFirst(FILE_NUMBER, "").ifBlank { title }
+}
+
+private val FILE_NUMBER = Regex("^\\d{4} - ")
 
 fun Chapter.isTextBased(): Boolean {
     val uri = fileUri.lowercase()
@@ -163,25 +171,25 @@ data class QuickToolbarSettings(
 )
 
 @Serializable
-enum class HardwareButtonAction(val label: String) {
-    NONE("None / Disabled"),
-    DEFAULT_VOLUME("Default Volume Control"),
-    PLAY_PAUSE("Play / Pause"),
-    NEXT_PARAGRAPH("Next Paragraph"),
-    PREV_PARAGRAPH("Previous Paragraph"),
-    NEXT_CHAPTER("Next Chapter"),
-    PREV_CHAPTER("Previous Chapter"),
-    INCREASE_SPEED("Increase Speed (+0.1x)"),
-    DECREASE_SPEED("Decrease Speed (-0.1x)"),
-    SKIP_FORWARD_5("Forward 5 Paragraphs"),
-    SKIP_BACKWARD_5("Rewind 5 Paragraphs")
+enum class HardwareButtonAction(@param:StringRes val labelRes: Int) {
+    NONE(R.string.model_button_none),
+    DEFAULT_VOLUME(R.string.model_button_default_volume),
+    PLAY_PAUSE(R.string.model_button_play_pause),
+    NEXT_PARAGRAPH(R.string.model_button_next_paragraph),
+    PREV_PARAGRAPH(R.string.model_button_previous_paragraph),
+    NEXT_CHAPTER(R.string.model_button_next_chapter),
+    PREV_CHAPTER(R.string.model_button_previous_chapter),
+    INCREASE_SPEED(R.string.model_button_faster),
+    DECREASE_SPEED(R.string.model_button_slower),
+    SKIP_FORWARD_5(R.string.model_button_forward_5),
+    SKIP_BACKWARD_5(R.string.model_button_back_5)
 }
 
 @Serializable
-enum class HardwareButtonScreenCondition(val label: String) {
-    ALWAYS("Always (Screen On & Off)"),
-    SCREEN_OFF_ONLY("Only when screen is OFF"),
-    SCREEN_ON_ONLY("Only when screen is ON")
+enum class HardwareButtonScreenCondition(@param:StringRes val labelRes: Int) {
+    ALWAYS(R.string.model_condition_always),
+    SCREEN_OFF_ONLY(R.string.model_condition_screen_off),
+    SCREEN_ON_ONLY(R.string.model_condition_screen_on)
 }
 
 @Serializable
@@ -200,13 +208,13 @@ data class HardwareButtonSettings(
 )
 
 @Serializable
-enum class MediaCardAnimationTheme(val label: String) {
-    RAIN_THUNDER("Rain & Thunder"),
-    SNOWFALL("Snowfall"),
-    FIREFLIES("Fireflies"),
-    STARLIGHT("Starlight"),
-    EMBERS("Embers"),
-    NONE("Static (Off)")
+enum class MediaCardAnimationTheme(@param:StringRes val labelRes: Int) {
+    RAIN_THUNDER(R.string.model_scene_rain),
+    SNOWFALL(R.string.model_scene_snow),
+    FIREFLIES(R.string.model_scene_fireflies),
+    STARLIGHT(R.string.model_scene_starlight),
+    EMBERS(R.string.model_scene_embers),
+    NONE(R.string.model_scene_none)
 }
 
 @Serializable
@@ -253,14 +261,14 @@ data class ReaderSettings(
 )
 
 @Serializable
-enum class RuleType(val label: String) {
-    SKIP_WORD("Skip Word"),
-    HEADER_SKIP("Header Skip"),
-    FOOTER_SKIP("Footer Skip"),
-    PRONUNCIATION("Pronunciation"),
-    CONTENT_SELECTOR("Content Selector"),
-    CONTENT_CONTAINER("Content Container"),
-    IGNORED_SELECTOR("Ignored Element")
+enum class RuleType(@param:StringRes val labelRes: Int) {
+    SKIP_WORD(R.string.model_rule_skip_word),
+    HEADER_SKIP(R.string.model_rule_header_skip),
+    FOOTER_SKIP(R.string.model_rule_footer_skip),
+    PRONUNCIATION(R.string.model_rule_pronunciation),
+    CONTENT_SELECTOR(R.string.model_rule_content_selector),
+    CONTENT_CONTAINER(R.string.model_rule_content_container),
+    IGNORED_SELECTOR(R.string.model_rule_ignored_element)
 }
 
 @Serializable

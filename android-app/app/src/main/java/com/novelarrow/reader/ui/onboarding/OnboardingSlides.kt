@@ -2,6 +2,7 @@ package com.novelarrow.reader.ui.onboarding
 
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.novelarrow.reader.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.hairlineBorder
 
@@ -53,14 +53,14 @@ internal fun SlideWelcome() {
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_app_icon_round),
-            contentDescription = "BookReader Icon",
+            contentDescription = stringResource(R.string.reader_app_icon),
             modifier = Modifier.size(96.dp)
         )
 
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Welcome to BookReader",
+            text = stringResource(R.string.onboarding_welcome),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
@@ -69,7 +69,7 @@ internal fun SlideWelcome() {
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = "High-performance offline & web novel reader with natural Text-to-Speech audiobooks.",
+            text = stringResource(R.string.onboarding_welcome_note),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -78,18 +78,18 @@ internal fun SlideWelcome() {
         Spacer(Modifier.height(24.dp))
 
         FeatureHighlightCard(
-            title = "Dynamic Folder Playlists",
-            description = "Point to any folder on your device. Every subfolder is automatically indexed as an ordered audiobook playlist."
+            title = stringResource(R.string.onboarding_folders),
+            description = stringResource(R.string.onboarding_folders_note)
         )
         Spacer(Modifier.height(10.dp))
         FeatureHighlightCard(
-            title = "Background Audio & TTS",
-            description = "Listen hands-free with lockscreen controls, speech rate tuning, voice selection, and paragraph highlighting."
+            title = stringResource(R.string.onboarding_audio),
+            description = stringResource(R.string.onboarding_audio_note)
         )
         Spacer(Modifier.height(10.dp))
         FeatureHighlightCard(
-            title = "Safe Progress Sync",
-            description = "Your reading progress and preferences are safely preserved so you never lose your place."
+            title = stringResource(R.string.onboarding_progress),
+            description = stringResource(R.string.onboarding_progress_note)
         )
     }
 }
@@ -126,7 +126,7 @@ internal fun SlideNotifications(
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Background Controls & Updates",
+            text = stringResource(R.string.onboarding_notifications),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
@@ -135,7 +135,7 @@ internal fun SlideNotifications(
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = "Notification access lets you control playback from your notification bar and lock screen, and notifies you when novel downloads finish.",
+            text = stringResource(R.string.onboarding_notifications_note),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -146,10 +146,10 @@ internal fun SlideNotifications(
         // Live Permission Status Badge
         PermissionStatusBadge(
             isGranted = isGranted,
-            grantedText = "Notification Permission Granted",
-            grantedDetail = "Media controls and chapter notifications are fully active.",
-            notGrantedText = "Notification Permission Needed",
-            notGrantedDetail = "Enable notifications to control audiobooks while your screen is locked."
+            grantedText = stringResource(R.string.onboarding_notifications_granted),
+            grantedDetail = stringResource(R.string.onboarding_notifications_granted_note),
+            notGrantedText = stringResource(R.string.onboarding_notifications_needed),
+            notGrantedDetail = stringResource(R.string.onboarding_notifications_needed_note)
         )
 
         Spacer(Modifier.height(20.dp))
@@ -162,7 +162,7 @@ internal fun SlideNotifications(
             ) {
                 Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Allow Notifications")
+                Text(stringResource(R.string.onboarding_notifications_allow))
             }
         } else {
             OutlinedButton(
@@ -173,7 +173,7 @@ internal fun SlideNotifications(
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LocalAppTokens.current.successMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Notifications Active", color = LocalAppTokens.current.successMuted)
+                Text(stringResource(R.string.onboarding_notifications_active), color = LocalAppTokens.current.successMuted)
             }
         }
     }
@@ -211,7 +211,7 @@ internal fun SlideStorage(
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Storage & Reinstall Backup",
+            text = stringResource(R.string.onboarding_storage),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
@@ -220,7 +220,7 @@ internal fun SlideStorage(
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = "Storage access allows BookReader to load your novel chapters from Downloads/NovelReader and save hidden configuration files (.novelreader_preferences.json and .progress.json) so your reading progress survives app updates and reinstalls.",
+            text = stringResource(R.string.onboarding_storage_note),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -231,10 +231,10 @@ internal fun SlideStorage(
         // Live Permission Status Badge
         PermissionStatusBadge(
             isGranted = isGranted,
-            grantedText = "Storage Access Granted",
-            grantedDetail = "Novel folders and persistent progress backups are accessible.",
-            notGrantedText = "Storage Access Required",
-            notGrantedDetail = "Grant storage access to load your chapters and protect your reading progress across reinstalls."
+            grantedText = stringResource(R.string.onboarding_storage_granted),
+            grantedDetail = stringResource(R.string.onboarding_storage_granted_note),
+            notGrantedText = stringResource(R.string.onboarding_storage_needed),
+            notGrantedDetail = stringResource(R.string.onboarding_storage_needed_note)
         )
 
         Spacer(Modifier.height(20.dp))
@@ -247,7 +247,7 @@ internal fun SlideStorage(
             ) {
                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Allow Storage Access")
+                Text(stringResource(R.string.onboarding_storage_allow))
             }
         } else {
             OutlinedButton(
@@ -258,7 +258,7 @@ internal fun SlideStorage(
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LocalAppTokens.current.successMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Storage Access Ready", color = LocalAppTokens.current.successMuted)
+                Text(stringResource(R.string.onboarding_storage_ready), color = LocalAppTokens.current.successMuted)
             }
         }
     }
@@ -302,8 +302,7 @@ private fun PermissionStatusBadge(
                 Text(
                     text = if (isGranted) grantedDetail else notGrantedDetail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 16.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

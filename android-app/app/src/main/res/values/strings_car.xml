@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_continue">Continue</string>
+    <string name="car_library_note">All novels</string>
+    <string name="car_tabs">Browser tabs</string>
+    <string name="car_tabs_note">Read an open web page</string>
+    <string name="car_audio_note">Exported audio files</string>
+    <string name="car_loading_library">Loading library…</string>
+    <string name="car_library_empty">No novels yet. Add a folder in BookReader on the phone.</string>
+    <string name="car_chapters">Chapters</string>
+    <string name="car_loading_chapters">Loading chapters…</string>
+    <string name="car_no_chapters">This novel has no chapters</string>
+    <string name="car_all">All</string>
+    <string name="car_loading_audio">Looking for audio files…</string>
+    <string name="car_no_audio">No exported audio yet</string>
+    <string name="car_more_audio">More audio</string>
+    <string name="car_nothing_to_read">Nothing to read yet</string>
+    <string name="car_open_library">Open library</string>
+    <string name="car_back_to_voice">Back to voice</string>
+    <string name="car_open_on_phone">This page is open on the phone</string>
+    <string name="car_show_here">Show here</string>
+    <string name="car_page_no_text">BookReader found no text to read on this page</string>
+    <string name="car_menu">Menu</string>
+    <string name="car_text_size">Text size</string>
+    <string name="car_browser">Browser</string>
+    <string name="car_web_page">Web page</string>
+    <string name="car_track">Track %1$d / %2$d</string>
+    <string name="car_paragraph">¶ %1$d / %2$d (%3$d%%)</string>
+    <string name="car_speed">Speed</string>
+    <string name="car_progress">Progress</string>
+    <string name="car_chapter_and_novel">%1$s · %2$s</string>
+    <plurals name="car_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+</resources>

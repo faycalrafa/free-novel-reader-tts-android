@@ -4,6 +4,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Timeline
+import com.novelarrow.reader.R
+import com.novelarrow.reader.util.AppText
 import java.util.Locale
 
 internal data class ParagraphQueueEntry(
@@ -97,7 +99,7 @@ internal class AutoParagraphWindowTimeline(
                 val prevId = "para_$prevIdx"
                 val prevMeta = MediaMetadata.Builder()
                     .setTitle("↑ ${truncate(previousText, PREVIEW_MAX_LEN)}")
-                    .setSubtitle("Previous • ¶ $currentParagraphIndex/$totalParagraphs")
+                    .setSubtitle(AppText.get(R.string.playback_previous_paragraph, currentParagraphIndex, totalParagraphs))
                     .setAlbumTitle(album)
                     .setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER)
                     .build()
@@ -121,7 +123,7 @@ internal class AutoParagraphWindowTimeline(
                 val nextId = "para_$nextIdx"
                 val nextMeta = MediaMetadata.Builder()
                     .setTitle("↓ ${truncate(nextText, PREVIEW_MAX_LEN)}")
-                    .setSubtitle("Up Next • ¶ ${currentParagraphIndex + 2}/$totalParagraphs")
+                    .setSubtitle(AppText.get(R.string.playback_next_paragraph, currentParagraphIndex + 2, totalParagraphs))
                     .setAlbumTitle(album)
                     .setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER)
                     .build()
@@ -143,7 +145,7 @@ internal class AutoParagraphWindowTimeline(
             val formatted = String.format(Locale.US, "%.2f", rate)
                 .trimEnd('0')
                 .let { if (it.endsWith('.')) "${it}0" else it }
-            return "${formatted}x"
+            return AppText.get(R.string.common_speed, formatted)
         }
 
         private fun truncate(text: String, maxLen: Int): String {

@@ -95,13 +95,10 @@ class HardwareButtonCoordinatorTest {
 
     @Test
     fun testAllActionsAndConditionsHaveReadableLabels() {
-        HardwareButtonAction.entries.forEach { action ->
-            assertTrue(action.label.isNotBlank())
-        }
-
-        HardwareButtonScreenCondition.entries.forEach { condition ->
-            assertTrue(condition.label.isNotBlank())
-        }
+        val labels = HardwareButtonAction.entries.map { it.labelRes } +
+            HardwareButtonScreenCondition.entries.map { it.labelRes }
+        assertFalse(0 in labels)
+        assertEquals(labels.size, labels.toSet().size)
     }
 }
 

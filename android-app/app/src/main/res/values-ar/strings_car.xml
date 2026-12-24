@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_continue">متابعة</string>
+    <string name="car_library_note">كل الروايات</string>
+    <string name="car_tabs">علامات تبويب المتصفح</string>
+    <string name="car_tabs_note">اقرأ صفحة ويب مفتوحة</string>
+    <string name="car_audio_note">الملفات الصوتية المُصدَّرة</string>
+    <string name="car_loading_library">يجري تحميل المكتبة…</string>
+    <string name="car_library_empty">لا توجد روايات بعد. أضف مجلدًا في BookReader على الهاتف.</string>
+    <string name="car_chapters">الفصول</string>
+    <string name="car_loading_chapters">يجري تحميل الفصول…</string>
+    <string name="car_no_chapters">لا توجد فصول في هذه الرواية</string>
+    <string name="car_all">الكل</string>
+    <string name="car_loading_audio">يجري البحث عن الملفات الصوتية…</string>
+    <string name="car_no_audio">لا توجد ملفات صوتية مُصدَّرة بعد</string>
+    <string name="car_more_audio">ملفات صوتية أخرى</string>
+    <string name="car_nothing_to_read">لا يوجد شيء للقراءة بعد</string>
+    <string name="car_open_library">افتح المكتبة</string>
+    <string name="car_back_to_voice">العودة إلى موضع القراءة</string>
+    <string name="car_open_on_phone">هذه الصفحة مفتوحة على الهاتف</string>
+    <string name="car_show_here">عرض هنا</string>
+    <string name="car_page_no_text">لم يجد BookReader نصًا للقراءة في هذه الصفحة</string>
+    <string name="car_menu">القائمة</string>
+    <string name="car_text_size">حجم النص</string>
+    <string name="car_browser">المتصفح</string>
+    <string name="car_web_page">صفحة ويب</string>
+    <string name="car_track">المقطع %1$d من %2$d</string>
+    <string name="car_paragraph">الفقرة %1$d من %2$d (%3$d%%)</string>
+    <string name="car_speed">السرعة</string>
+    <string name="car_progress">التقدم</string>
+    <string name="car_chapter_and_novel">\u2068%1$s\u2069 · \u2068%2$s\u2069</string>
+    <plurals name="car_files">
+        <item quantity="zero">لا ملفات</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%1$d ملفات</item>
+        <item quantity="many">%1$d ملفًا</item>
+        <item quantity="other">%1$d ملف</item>
+    </plurals>
+</resources>

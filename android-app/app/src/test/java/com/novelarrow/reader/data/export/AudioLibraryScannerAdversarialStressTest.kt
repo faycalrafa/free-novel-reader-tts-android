@@ -7,6 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Empirical Adversarial Challenger Suite for AudioLibraryScanner:
@@ -15,6 +17,8 @@ import java.nio.file.Files
  * 2. Corrupted files (garbage bytes, truncated ID3, pseudo-mp3 text, directories with .mp3 extension, broken links)
  * 3. Valid MP3 files (synthesized audio frames, multi-root merges, special characters, scale tests up to 1,000 files)
  */
+// Robolectric gives the texts of the resources.
+@RunWith(RobolectricTestRunner::class)
 class AudioLibraryScannerAdversarialStressTest {
 
     // =========================================================================

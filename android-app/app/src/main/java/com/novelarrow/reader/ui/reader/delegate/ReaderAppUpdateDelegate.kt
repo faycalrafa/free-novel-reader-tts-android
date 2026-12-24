@@ -3,10 +3,12 @@ package com.novelarrow.reader.ui.reader.delegate
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.updater.AppUpdateManager
 import com.novelarrow.reader.data.updater.CheckUpdateResult
 import com.novelarrow.reader.data.updater.SignatureCompatibility
 import com.novelarrow.reader.ui.reader.ReaderUiState
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -40,7 +42,7 @@ class ReaderAppUpdateDelegate(
                     uiState.update { it.copy(isCheckingUpdate = false) }
                     if (!silent) {
                         uiState.update {
-                            it.copy(toastMessage = "You're on the latest version (${result.currentVersion}).")
+                            it.copy(toastMessage = AppText.get(R.string.reader_update_latest, result.currentVersion))
                         }
                     }
                 }
@@ -48,7 +50,7 @@ class ReaderAppUpdateDelegate(
                     uiState.update { it.copy(isCheckingUpdate = false) }
                     if (!silent) {
                         uiState.update {
-                            it.copy(toastMessage = "Update check failed: ${result.message}")
+                            it.copy(toastMessage = AppText.get(R.string.reader_update_check_failed, result.message))
                         }
                     }
                 }
@@ -101,14 +103,14 @@ class ReaderAppUpdateDelegate(
                 uiState.update {
                     it.copy(
                         isDownloadingUpdate = false,
-                        toastMessage = "Update download was cancelled."
+                        toastMessage = AppText.get(R.string.reader_update_cancelled)
                     )
                 }
             } catch (e: Exception) {
                 uiState.update {
                     it.copy(
                         isDownloadingUpdate = false,
-                        toastMessage = "Download failed: ${e.message}"
+                        toastMessage = AppText.get(R.string.reader_download_failed, e.message ?: e.javaClass.simpleName)
                     )
                 }
             }
@@ -139,7 +141,7 @@ class ReaderAppUpdateDelegate(
 
             if (!AppUpdateManager.canRequestPackageInstalls(context)) {
                 uiState.update {
-                    it.copy(toastMessage = "Please allow installing unknown apps from this source.")
+                    it.copy(toastMessage = AppText.get(R.string.reader_allow_installs))
                 }
                 AppUpdateManager.openInstallPermissionSettings(context)
             } else {
@@ -147,7 +149,7 @@ class ReaderAppUpdateDelegate(
             }
         } catch (e: Exception) {
             uiState.update {
-                it.copy(toastMessage = "Failed to launch installer: ${e.message}")
+                it.copy(toastMessage = AppText.get(R.string.reader_installer_failed, e.message ?: e.javaClass.simpleName))
             }
         }
     }
@@ -168,7 +170,7 @@ class ReaderAppUpdateDelegate(
                 val success = AppUpdateManager.copyApkToUri(context, apkFile, destinationUri)
                 uiState.update {
                     it.copy(
-                        toastMessage = if (success) "Saved update-latest.apk to selected path" else "Failed to save APK to selected path"
+                        toastMessage = AppText.get(if (success) R.string.reader_apk_saved else R.string.reader_apk_save_failed)
                     )
                 }
             } else {
@@ -208,14 +210,14 @@ class ReaderAppUpdateDelegate(
                     val success = AppUpdateManager.copyApkToUri(context, tempApk, destinationUri)
                     uiState.update {
                         it.copy(
-                            toastMessage = if (success) "Saved update-latest.apk to selected path" else "Failed to save APK to selected path"
+                            toastMessage = AppText.get(if (success) R.string.reader_apk_saved else R.string.reader_apk_save_failed)
                         )
                     }
                 } catch (e: Exception) {
                     uiState.update {
                         it.copy(
                             isDownloadingUpdate = false,
-                            toastMessage = "Download failed: ${e.message}"
+                            toastMessage = AppText.get(R.string.reader_download_failed, e.message ?: e.javaClass.simpleName)
                         )
                     }
                 }

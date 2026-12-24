@@ -24,7 +24,7 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 |---|---|
 | Source roots | `android-app/` (app module `app/`), `android-app/phonon/` (engine module) (legacy `source/` web prototype is read-only and skipped by cap checks) |
 | Languages / runtimes (exact versions) | AGP `9.0.1`, Kotlin `2.3.20`, KSP `2.3.12`, JDK `17`, `compileSdk 36`, `targetSdk 36`, `minSdk 26`, ABIs `arm64-v8a`, `x86_64` |
-| Key dependencies (exact versions) | Compose BOM `2026.03.01`, Media3 `1.5.1`, Room `2.8.5`, Coroutines `1.10.2`, Kotlinx Serialization `1.8.0`, Jsoup `1.18.3`, Markwon `4.6.2`, Jump3r `1.0.5`, DataStore `1.1.2`, DocumentFile `1.0.1`, Navigation3 `1.0.1`, Lifecycle `2.10.0`, Activity `1.13.0`, Core KTX `1.18.0`, JUnit `4.13.2`, Robolectric `4.14.1`, JNA `5.17.0` (`:phonon`) |
+| Key dependencies (exact versions) | Compose BOM `2026.03.01`, Media3 `1.5.1`, Room `2.8.5`, Coroutines `1.10.2`, Kotlinx Serialization `1.8.0`, Jsoup `1.18.3`, Markwon `4.6.2`, Jump3r `1.0.5`, PdfBox-Android `2.0.27.0`, DataStore `1.1.2`, DocumentFile `1.0.1`, Navigation3 `1.0.1`, Lifecycle `2.10.0`, Activity `1.13.0`, Core KTX `1.18.0`, JUnit `4.13.2`, Robolectric `4.14.1`, JNA `5.17.0` (`:phonon`) |
 | Speech runtime and models (`:phonon`) | `gradium-ai/xn-ptts` commit `111e57a8d63a8a2a58b00f5731e824ecca0e766b`; built-in model from the release APK of `OnjLouis/phononAndroid` `v2.0.9`, pinned by SHA-256 in `android-app/phonon/tools/prepare.sh`; NDK `28.2.13676358` |
 | Package manager and lockfile | Gradle Wrapper (`android-app/gradlew`) + version catalog (`android-app/gradle/libs.versions.toml`) |
 | Layers (inner → outer) | `data.model` → `ambient` (drawing only) / `data.db` / `data.parser` / `data.repository` → `playback` / `browser.engine` → `ui.*` (ViewModel + delegates + Compose screens); `theme` and `util` serve all layers |
@@ -49,7 +49,7 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 |---|---|
 | File extensions covered by the size cap | `.kt, .java, .xml, .yml, .yaml, .json, .sh, .py` (matches `icm/_tools/check_caps.py` defaults) |
 | Max source lines | `500` |
-| Extra folders `check_caps.py` skips | `assets` (none at present), `source` (legacy web prototype) |
+| Extra folders `check_caps.py` skips | `assets` (`assets/screenshots/`, pictures of the README), `source` (legacy web prototype) |
 | Files allowed over 500 lines | `DefaultUserscriptTemplates.kt` and `WebScriptInjector.kt`, each with a `cap-exception` line for embedded JavaScript |
 | Generated files (never hand-edit) | `android-app/app/build/`, `android-app/phonon/build/`, `android-app/phonon/prebuilt/`, Room generated DAO impls |
 
@@ -75,7 +75,9 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 
 | Item | Value |
 |---|---|
-| Supported locales | English UI; TTS language support includes EN, AR, FR, CJK sentence splitting |
+| Supported locales | English and Arabic UI in both apps (Arabic is right to left, font Noto Kufi Arabic); TTS language support includes EN, AR, FR, CJK sentence splitting |
+| Interface texts | `res/values/` and `res/values-ar/` of each app, never in code. Every new text goes to both languages; `UiTextTest` (`:app`) and `StringsTest` (`:phonon`) check it |
+| Book formats | PDF, EPUB, FB2 (also zipped), MOBI, AZW, AZW3, DOCX, ODT, RTF, TXT, Markdown, HTML; also inside ZIP, GZ and TAR.GZ archives |
 | Themes | `DARK` (default), `LIGHT` (Material 3 Jetpack Compose); a stored `SEPIA` loads as `DARK` |
 | Accessibility baseline | Content descriptions on icon actions, responsive `FlowRow` layouts, `AUDIO_BECOMING_NOISY` pause |
 
@@ -85,7 +87,7 @@ Canonical source for every project-specific fact. When any other doc conflicts w
 |---|---|
 | Default branch | `main` |
 | CI/CD release workflow | `.github/workflows/release.yml` (builds & publishes GitHub release on push to `main`) |
-| Version sources (update ALL 3 synchronously; `versionCode` +1) | 1. `android-app/app/build.gradle.kts` (`versionCode = 67`, fallback `"5.2.0"`) · 2. `.github/workflows/release.yml` (`DATE_TAG`, `APP_VERSION_NAME`, `-PappVersionName`, release `name`, `prerelease` & `body`) · 3. `android-app/app/src/main/java/com/novelarrow/reader/data/updater/AppUpdateManager.kt` (`getInstalledVersionName()` fallback `"5.2.0"`) |
+| Version sources (update ALL 3 synchronously; `versionCode` +1) | 1. `android-app/app/build.gradle.kts` (`versionCode = 68`, fallback `"5.3.0"`) · 2. `.github/workflows/release.yml` (`DATE_TAG`, `APP_VERSION_NAME`, `-PappVersionName`, release `name`, `prerelease` & `body`) · 3. `android-app/app/src/main/java/com/novelarrow/reader/data/updater/AppUpdateManager.kt` (`getInstalledVersionName()` fallback `"5.3.0"`) |
 | Engine version source | `android-app/phonon/build.gradle.kts` (`versionCode`, `versionName`, each a literal on its own line). Raise its `versionCode` with every change of the module; the release fails otherwise |
 | Push policy | Always run `git pull origin main` before starting; push to `origin main` only after explicit approval, tests passing, and version bump |
 | Browser automation allowed by default | `no` |

@@ -22,12 +22,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.BrowserTab
 import com.novelarrow.reader.data.model.Novel
+import com.novelarrow.reader.theme.ltr
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -43,7 +48,7 @@ internal fun ReaderNovelsTab(
     onShareNovel: (Novel) -> Unit,
     onArchiveNovel: (Novel) -> Unit,
     onDeleteNovelRequest: (Novel) -> Unit,
-    onAddFolder: () -> Unit,
+    onAddToLibrary: () -> Unit,
     onOpenHistory: (() -> Unit)?,
     onOpenDownloads: (() -> Unit)? = null,
     onNewTab: () -> Unit,
@@ -73,18 +78,18 @@ internal fun ReaderNovelsTab(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "No novels in library yet",
+                                text = stringResource(R.string.reader_no_novels),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
-                                onClick = onAddFolder,
+                                onClick = onAddToLibrary,
                                 shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Import Folder")
+                                Text(stringResource(R.string.reader_add_to_library))
                             }
                         }
                     }
@@ -129,14 +134,19 @@ internal fun ReaderNovelsTab(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = novel.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                             }
                             Text(
-                                text = "${novel.chapterCount} chapters • ${novel.currentChapterIndex + 1}/${novel.chapterCount}",
+                                text = pluralStringResource(
+                                    R.plurals.reader_novel_position,
+                                    novel.chapterCount,
+                                    novel.chapterCount,
+                                    novel.currentChapterIndex + 1
+                                ),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
@@ -151,7 +161,7 @@ internal fun ReaderNovelsTab(
                             ) {
                                 Icon(
                                     Icons.Default.Share,
-                                    contentDescription = "Share novel",
+                                    contentDescription = stringResource(R.string.reader_share_novel),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -165,7 +175,7 @@ internal fun ReaderNovelsTab(
                             ) {
                                 Icon(
                                     Icons.Default.Archive,
-                                    contentDescription = "Archive novel",
+                                    contentDescription = stringResource(R.string.reader_archive_novel),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -178,7 +188,7 @@ internal fun ReaderNovelsTab(
                             ) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Remove",
+                                    contentDescription = stringResource(R.string.common_remove),
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -213,7 +223,7 @@ internal fun ReaderNovelsTab(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Browser Tabs (${browserTabs.size})",
+                            text = stringResource(R.string.reader_browser_tabs, browserTabs.size),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -226,7 +236,7 @@ internal fun ReaderNovelsTab(
                             ) {
                                 Icon(
                                     Icons.Default.History,
-                                    contentDescription = "Browsing History",
+                                    contentDescription = stringResource(R.string.reader_browsing_history),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -238,7 +248,7 @@ internal fun ReaderNovelsTab(
                         ) {
                             Icon(
                                 Icons.Default.Add,
-                                contentDescription = "New Tab",
+                                contentDescription = stringResource(R.string.reader_new_tab),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -250,7 +260,7 @@ internal fun ReaderNovelsTab(
             if (browserTabs.isEmpty()) {
                 item {
                     Text(
-                        text = "No open tabs",
+                        text = stringResource(R.string.reader_no_tabs),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -277,16 +287,17 @@ internal fun ReaderNovelsTab(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = tab.title.ifBlank { "New Tab" },
+                                text = tab.title.ifBlank { stringResource(R.string.reader_new_tab) },
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = if (isSelectedTab) FontWeight.SemiBold else FontWeight.Normal
+                                    fontWeight = if (isSelectedTab) FontWeight.SemiBold else FontWeight.Normal,
+                                    textDirection = TextDirection.Content
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = tab.url.replace("https://", "").replace("http://", ""),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp).ltr(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -299,7 +310,7 @@ internal fun ReaderNovelsTab(
                             ) {
                                 Icon(
                                     Icons.Default.Close,
-                                    contentDescription = "Close Tab",
+                                    contentDescription = stringResource(R.string.reader_close_tab),
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                 )

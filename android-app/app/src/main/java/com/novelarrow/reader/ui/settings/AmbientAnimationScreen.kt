@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.ambient.AmbientStyle
 import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.playback.MediaCardPalettes
@@ -86,10 +87,10 @@ fun AmbientAnimationScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ambient animation", style = MaterialTheme.typography.titleLarge) },
+                title = { Text(stringResource(R.string.settings_ambient_title), style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -118,14 +119,14 @@ fun AmbientAnimationScreen(
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                 Column(modifier = Modifier.padding(top = 8.dp)) {
                     Text(
-                        text = "Scene",
+                        text = stringResource(R.string.settings_ambient_scene),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.semantics { heading() }
                     )
                     if (!motionAllowed) {
                         Text(
-                            text = "Scenes stand still while battery saver or \"Remove animations\" is on.",
+                            text = stringResource(R.string.settings_ambient_still),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp)
@@ -147,6 +148,7 @@ private fun MediaCardPreview(theme: MediaCardAnimationTheme, motionAllowed: Bool
     val accent by animateColorAsState(Color(palette.accentColor), tween(500), label = "preview_accent")
     val muted = Color(palette.mutedTextColor)
     val shape = RoundedCornerShape(16.dp)
+    val description = stringResource(R.string.settings_ambient_preview, stringResource(theme.labelRes))
     Box(
         modifier = Modifier
             .widthIn(max = 440.dp)
@@ -155,7 +157,7 @@ private fun MediaCardPreview(theme: MediaCardAnimationTheme, motionAllowed: Bool
             .clip(shape)
             .background(canvas)
             .border(hairlineBorder(), shape)
-            .clearAndSetSemantics { contentDescription = "Media card preview, ${theme.label}" }
+            .clearAndSetSemantics { contentDescription = description }
     ) {
         // A new instance per theme fades in over the card.
         key(theme) {
@@ -175,7 +177,7 @@ private fun MediaCardPreview(theme: MediaCardAnimationTheme, motionAllowed: Bool
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            SampleLine("Lanterns flickered across the silent courtyard.", muted, Modifier.weight(1f))
+            SampleLine(stringResource(R.string.settings_ambient_sample_before), muted, Modifier.weight(1f))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -186,15 +188,15 @@ private fun MediaCardPreview(theme: MediaCardAnimationTheme, motionAllowed: Bool
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Text(
-                    text = "Aria stepped forward and opened the sealed letter bearing the royal crest.",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp),
+                    text = stringResource(R.string.settings_ambient_sample_current),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = Color(palette.currentTextColor),
                     textAlign = TextAlign.Center,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            SampleLine("Inside, a single sentence warned her.", muted, Modifier.weight(1f))
+            SampleLine(stringResource(R.string.settings_ambient_sample_after), muted, Modifier.weight(1f))
             HorizontalDivider(color = Color(palette.dividerColor))
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -203,7 +205,7 @@ private fun MediaCardPreview(theme: MediaCardAnimationTheme, motionAllowed: Bool
                     .padding(vertical = 8.dp)
             ) {
                 Text("¶ 4/28", style = MaterialTheme.typography.labelMedium, color = Color(palette.headerColor))
-                Text("1.0x", style = MaterialTheme.typography.labelMedium, color = accent)
+                Text(stringResource(R.string.common_speed, "1.0"), style = MaterialTheme.typography.labelMedium, color = accent)
             }
         }
     }
@@ -238,9 +240,9 @@ private fun ShowInReaderRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Show in reader", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.settings_ambient_in_reader), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = "Plays softly behind the text while listening",
+                text = stringResource(R.string.settings_ambient_in_reader_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -292,7 +294,7 @@ private fun SceneTile(theme: MediaCardAnimationTheme, selected: Boolean, motionA
                 .padding(start = 12.dp, end = 10.dp, bottom = 4.dp)
         ) {
             Text(
-                text = theme.label,
+                text = stringResource(theme.labelRes),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                 maxLines = 1,

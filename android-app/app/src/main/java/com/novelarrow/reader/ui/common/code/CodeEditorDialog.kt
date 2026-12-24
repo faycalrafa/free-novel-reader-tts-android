@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -47,7 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -56,12 +59,14 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.LocalAppTokens
 import kotlinx.coroutines.delay
@@ -148,7 +153,8 @@ fun CodeEditorDialog(
                 HorizontalDivider(color = LocalAppTokens.current.hairline)
                 if (state.isBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Surface(modifier = Modifier.fillMaxWidth().weight(1f), color = MaterialTheme.colorScheme.background) {
-                    CodeContent(state)
+                    // Code starts on the left in every language.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { CodeContent(state) }
                 }
             }
         }
@@ -182,7 +188,8 @@ internal fun CodeContent(state: CodeEditorState) {
     when {
         state.isEditing -> CodeField(state, colors)
         document == null || state.isBusy -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = "Preparing the code" })
+            val label = stringResource(R.string.code_preparing)
+            CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = label })
         }
         else -> CodeLines(state, document, colors)
     }
@@ -319,6 +326,7 @@ private class CodeColouring(private val state: CodeEditorState, private val colo
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CodeField(state: CodeEditorState, colors: CodeColors) {
+    val label = stringResource(R.string.code_label)
     val focus = remember { FocusRequester() }
     val vertical = rememberScrollState()
     val sideways = rememberScrollState()
@@ -366,7 +374,7 @@ private fun CodeField(state: CodeEditorState, colors: CodeColors) {
                 .fillMaxHeight()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .focusRequester(focus)
-                .semantics { contentDescription = "Code" }
+                .semantics { contentDescription = label }
         )
     }
 }

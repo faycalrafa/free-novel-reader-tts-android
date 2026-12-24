@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_2_9_0_title">اختصارات زرّي مستوى الصوت والشاشة مطفأة وفي كل النظام</string>
+    <string-array name="history_2_9_0">
+        <item>تخصيص زرّي مستوى الصوت في كل النظام والشاشة مطفأة عبر ⁦BookReaderAccessibilityService⁩</item>
+        <item>استقبال ضغطات الأزرار عبر ⁦MediaSession⁩ والجهاز مقفل</item>
+        <item>إجراءات قابلة للضبط للضغطة الواحدة والضغط المزدوج</item>
+    </string-array>
+    <string name="history_2_8_0_title">شاشة الأرشيف وأزرار الإجراءات</string>
+    <string-array name="history_2_8_0">
+        <item>أزرار إجراءات تظهر بالضغط المطوّل على الروايات في قائمة المكتبة</item>
+        <item>شاشة خاصة بالأرشيف لإدارة الروايات المؤرشفة بعيدًا عن المكتبة الرئيسية</item>
+        <item>أرشفة الروايات المكتملة واستعادتها بضغطة واحدة</item>
+    </string-array>
+    <string name="history_2_7_0_title">مركز تخصيص زرّي مستوى الصوت</string>
+    <string-array name="history_2_7_0">
+        <item>تخصيص زرّي مستوى الصوت للتشغيل والانتقال بين الفصول وسرعة القراءة</item>
+        <item>شروط لعمل الأزرار حسب حالة الشاشة، مضاءة أو مطفأة</item>
+    </string-array>
+    <string name="history_2_6_0_title">محرر Monaco وتوحيد التنقل</string>
+    <string-array name="history_2_6_0">
+        <item>محرر Monaco مدمج يعمل دون اتصال لإنشاء السكربتات وتعديلها</item>
+        <item>تبسيط شريط الأدوات في الإشعارات مع عرض رقم الفصل من مجموع الفصول</item>
+        <item>قائمة جانبية موحّدة في القراءة والمتصفح والإعدادات</item>
+    </string-array>
+    <string name="history_2_5_0_title">تصميم جديد لشريط الأدوات السريع ومؤقت نوم مباشر</string>
+    <string-array name="history_2_5_0">
+        <item>تصميم جديد لشريط الأدوات في الإشعارات بأزرار داكنة وأيقونات Material 3</item>
+        <item>عدّ تنازلي مباشر لمؤقت النوم (دقائق وثوانٍ)</item>
+        <item>إصلاح خطأ في عرض سرعة القراءة (⁦1.75x⁩ بدلًا من ⁦1.75xx⁩)</item>
+        <item>توحيد المعاينة في شاشة إعدادات شريط الأدوات</item>
+    </string-array>
+    <string name="history_2_4_4_title">تحسين قناة الإشعارات والتخطيط</string>
+    <string-array name="history_2_4_4">
+        <item>الانتقال إلى القناة ⁦novel_quick_toolbar_channel_v4⁩ بأهمية ⁦IMPORTANCE_DEFAULT⁩ دون صوت أو اهتزاز</item>
+        <item>حذف قنوات الإشعارات القديمة من إعدادات النظام</item>
+        <item>إصلاح مشكلات ظهور الإشعارات في OxygenOS على أجهزة OnePlus وفي Android 16</item>
+    </string-array>
+    <string name="history_2_4_3_title">إصلاح توقف الإشعارات والتحقق من تخطيطها</string>
+    <string-array name="history_2_4_3">
+        <item>استبدال عناصر View غير المدعومة بعنصر ⁦FrameLayout⁩ المسموح به في ⁦@RemoteView⁩</item>
+        <item>اختبار مسبق للتخطيط وبديل آمن في ⁦QuickToolbarForegroundService⁩</item>
+        <item>مجموعة اختبارات آلية جديدة باسم ⁦RemoteViewsValidationTest⁩</item>
+    </string-array>
+    <string name="history_2_4_2_title">شريط أدوات بخدمة أمامية وأدوات تشخيص للمطوّر</string>
+    <string-array name="history_2_4_2">
+        <item>انتقل شريط الأدوات السريع إلى ⁦QuickToolbarForegroundService⁩ (من نوع ⁦specialUse⁩)، ويعود للظهور بعد إزالته</item>
+        <item>سجل متجدد لآخر 60 دقيقة في ⁦AppLogger⁩ مع التقاط سجل النظام للتطبيق</item>
+        <item>شاشة لسجلات المطوّر في صفحة حول التطبيق، فيها بحث وتصفية وتصدير</item>
+        <item>رسائل عند حدوث خطأ أو توقف التطبيق فجأة عبر ⁦AppErrorBus⁩</item>
+    </string-array>
+    <string name="history_2_4_1_title">ظهور شريط الأدوات ومؤقت النوم وتحسين النوافذ</string>
+    <string-array name="history_2_4_1">
+        <item>إصلاح مشكلات ظهور شريط الأدوات السريع في واجهات الشركات المصنّعة المختلفة</item>
+        <item>اختيارات سريعة لمؤقت النوم: 15 و30 و45 و60 دقيقة</item>
+        <item>تصميم جديد للنوافذ يمتد حتى حواف الشاشة</item>
+    </string-array>
+    <string name="history_2_4_0_title">مركز الإعدادات ووضع القراءة في المتصفح</string>
+    <string-array name="history_2_4_0">
+        <item>شاشة إعدادات موحّدة لصوت القراءة وسرعتها وحدّتها</item>
+        <item>وضع قراءة داخل المتصفح مع اختيار حجم الخط ولون الخلفية</item>
+        <item>خيار لإظهار شريط الأدوات الدائم في الإشعارات أو إخفائه</item>
+    </string-array>
+    <string name="history_2_3_0_title">إدارة السكربتات ومركز الوثائق</string>
+    <string-array name="history_2_3_0">
+        <item>إدارة شاملة للسكربتات تدعم ترويسات Tampermonkey وViolentmonkey</item>
+        <item>حفظ السكربتات على الجهاز وتشغيل كل منها معزولًا داخل دالة IIFE</item>
+        <item>مركز وثائق مدمج يعمل بمكتبة Markwon لواجهة السكربتات وشروحها</item>
+    </string-array>
+    <string name="history_2_2_0_title">استعادة النسخة الاحتياطية بعد إعادة التثبيت ودليل الإعداد</string>
+    <string-array name="history_2_2_0">
+        <item>نسخ احتياطي تلقائي لحالة المكتبة وتقدم القراءة مع إمكانية الاستعادة</item>
+        <item>دليل بداية تفاعلي من 3 شاشات يشرح أذونات التخزين والبطارية</item>
+        <item>تنظيف ملفات الإعداد القديمة</item>
+    </string-array>
+    <string name="history_2_1_0_title">الترتيب بالسحب والإفلات وإشعارات متجاوبة</string>
+    <string-array name="history_2_1_0">
+        <item>ترتيب الفصول بالسحب والإفلات مع حركة مرئية</item>
+        <item>شريط تحكم موحّد فيه مؤقت النوم وضبط السرعة</item>
+        <item>تحديث فوري لشاشة القفل والإشعارات عبر جلسة Media3</item>
+    </string-array>
+    <string name="history_2_0_1_title">فهرسة المكتبة وإدارة الفصول</string>
+    <string-array name="history_2_0_1">
+        <item>حماية عند حذف الفصول وإعادة ترتيبها</item>
+        <item>منع تكرار الفصول أثناء التنزيل</item>
+        <item>فهرسة سريعة للمجلدات مع ترتيب طبيعي للأسماء</item>
+    </string-array>
+    <string name="history_2_0_0_title">متصفح ويب مدمج وحفظ الصفحات كاملة</string>
+    <string-array name="history_2_0_0">
+        <item>متصفح مدمج متعدد علامات التبويب يُفتح من قائمة المكتبة</item>
+        <item>حفظ نسخة من الصفحة للقراءة دون اتصال، مع زر عائم للفصل التالي</item>
+        <item>تنزيل تلقائي لفصول الرواية المتتابعة بصفحاتها الكاملة</item>
+        <item>قراءة صوتية تفاعلية مباشرة داخل المتصفح</item>
+    </string-array>
+    <string name="history_1_0_0_title">الإصدار الأول</string>
+    <string-array name="history_1_0_0">
+        <item>قراءة صوتية بمحرك النطق في Android مع تقسيم النص إلى جمل</item>
+        <item>قراءة الروايات دون اتصال مع محدِّدات CSS مخصصة للمحتوى</item>
+        <item>أزرار تحكم في إشعار الوسائط، وشريط تقدم متزامن على شاشة القفل</item>
+        <item>تحديث التطبيق من GitHub ورواية نموذجية عن ميكانيكا الكم</item>
+    </string-array>
+</resources>

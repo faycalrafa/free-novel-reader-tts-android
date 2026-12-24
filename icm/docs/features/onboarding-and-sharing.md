@@ -3,7 +3,8 @@
 ## What it does
 
 - **Onboarding:** three pages at the first start: welcome, notifications, storage.
-- **Sharing in:** the app appears in Android's share menu for links and text.
+- **Sharing in:** the app appears in Android's share menu for links, text, book files and archives, and in
+  "Open with" for books and archives.
 - **Sharing out:** a novel, a chapter or selected paragraphs as file, joined document, zip or audio.
 
 ## How it works
@@ -20,6 +21,8 @@ it is a link:
 |---|---|
 | Link | Open in the browser; open it to save the page; turn it into audio |
 | Text | Turn it into audio with a chosen speed |
+
+Book files and archives (`ACTION_VIEW`, or `ACTION_SEND` with a file) go to [`book-import.md`](book-import.md).
 
 For audio from a link, the page is loaded without a browser, parsed with `ChapterParser` and given to
 `AudioExportService`. Pages that need JavaScript or a login give no text there; the browser can read them.
@@ -65,8 +68,6 @@ menu; the notification has the file as well.
 
 - **New onboarding page:** a composable in `OnboardingSlides.kt`, a branch in the pager, and the page count, which is
   written twice in `OnboardingSlideshow.kt` (`pageCount` and the dots).
-- **Accept shared files:** an intent filter with the file type in `android-app/app/src/main/AndroidManifest.xml`,
-  reading `EXTRA_STREAM` in `handleIncomingShareIntent`, and a copy into app storage, because the read right ends
-  with the activity.
+- **Accept another file type:** see "How to extend" in [`book-import.md`](book-import.md).
 - **New way to share a novel:** a button in `NovelFolderShareDialog` and a job in
   [`audio-studio-export.md`](audio-studio-export.md)'s service.

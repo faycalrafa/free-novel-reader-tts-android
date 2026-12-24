@@ -19,13 +19,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.WebBrowserSettings
+import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.hairlineBorder
+
+private const val SELECTOR_EXAMPLE = ".author-notes, #ad-banner"
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -78,7 +82,7 @@ fun BrowserIgnoredSelectorsScreen(
                         TextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search selectors...") },
+                            placeholder = { Text(stringResource(R.string.settings_ignored_search)) },
                             singleLine = true,
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -90,7 +94,7 @@ fun BrowserIgnoredSelectorsScreen(
                         )
                     } else {
                         Text(
-                            text = "Ignore Elements Selector",
+                            text = stringResource(R.string.settings_ignored_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -106,7 +110,7 @@ fun BrowserIgnoredSelectorsScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.common_back)
                         )
                     }
                 },
@@ -114,15 +118,15 @@ fun BrowserIgnoredSelectorsScreen(
                     if (isSearchActive) {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear_search))
                             }
                         }
                     } else {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search selectors")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.settings_selectors_search))
                         }
                         IconButton(onClick = onResetDefaults) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = "Reset to Defaults")
+                            Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.common_reset_defaults))
                         }
                     }
                 }
@@ -140,7 +144,7 @@ fun BrowserIgnoredSelectorsScreen(
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "CSS selectors configured here are stripped out from the webpage before live TTS reading and chapter downloading.",
+                    text = stringResource(R.string.settings_ignored_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -155,8 +159,9 @@ fun BrowserIgnoredSelectorsScreen(
                     OutlinedTextField(
                         value = newSelectorText,
                         onValueChange = { newSelectorText = it },
-                        label = { Text("New CSS Selector") },
-                        placeholder = { Text(".author-notes, #ad-banner") },
+                        label = { Text(stringResource(R.string.settings_ignored_new)) },
+                        placeholder = { Text(SELECTOR_EXAMPLE, style = CodeTextStyle) },
+                        textStyle = CodeTextStyle.copy(fontSize = 14.sp),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         shape = MaterialTheme.shapes.small
@@ -174,7 +179,7 @@ fun BrowserIgnoredSelectorsScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add")
+                        Text(stringResource(R.string.common_add))
                     }
                 }
             }
@@ -182,7 +187,7 @@ fun BrowserIgnoredSelectorsScreen(
             // Quick Presets Section
             item {
                 Text(
-                    text = "Quick Presets",
+                    text = stringResource(R.string.settings_ignored_presets),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -203,7 +208,7 @@ fun BrowserIgnoredSelectorsScreen(
                                     onAddSelector(preset)
                                 }
                             },
-                            label = { Text(preset, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+                            label = { Text(preset, style = CodeTextStyle, fontSize = 11.sp) }
                         )
                     }
                 }
@@ -218,7 +223,7 @@ fun BrowserIgnoredSelectorsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Active Ignored Selectors (${filteredSelectors.size})",
+                        text = stringResource(R.string.settings_ignored_count, filteredSelectors.size),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
@@ -233,7 +238,7 @@ fun BrowserIgnoredSelectorsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (searchQuery.isNotEmpty()) "No selectors match '$searchQuery'" else "No ignored selectors configured",
+                            text = if (searchQuery.isNotEmpty()) stringResource(R.string.settings_selectors_no_match, searchQuery) else stringResource(R.string.settings_ignored_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -258,8 +263,7 @@ fun BrowserIgnoredSelectorsScreen(
                             Text(
                                 text = selector,
                                 color = LocalAppTokens.current.codeText,
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = CodeTextStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(
@@ -268,7 +272,7 @@ fun BrowserIgnoredSelectorsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
-                                    contentDescription = "Remove selector",
+                                    contentDescription = stringResource(R.string.settings_ignored_remove),
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(18.dp)
                                 )

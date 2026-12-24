@@ -20,6 +20,9 @@ import java.net.URL
 
 private const val TAG = "IncomingShareDialogs"
 
+/** The name of the audio file, the same in every language. */
+private const val SHARED_TEXT_FILE = "Shared_Note"
+
 @Composable
 fun IncomingShareDialogs(
     context: Context,
@@ -63,13 +66,13 @@ fun IncomingShareDialogs(
                             )
                         } else {
                             withContext(Dispatchers.Main) {
-                                Toast.makeText(context, "Could not extract readable text from link", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, context.getString(R.string.dialogs_link_no_text), Toast.LENGTH_LONG).show()
                             }
                         }
                     } catch (e: Exception) {
                         AppLogger.e(TAG, "Failed to audify link: ${e.message}", e)
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "Failed to download link: ${e.message}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.dialogs_link_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
                         }
                     }
                 }
@@ -84,7 +87,7 @@ fun IncomingShareDialogs(
             onSaveAsMp3 = { text, speed ->
                 AudioExportService.startExportText(
                     context = context,
-                    title = "Shared_Note",
+                    title = SHARED_TEXT_FILE,
                     text = text,
                     speed = speed,
                     audioFormat = AudioExportEngine.AudioExportFormat.WAV

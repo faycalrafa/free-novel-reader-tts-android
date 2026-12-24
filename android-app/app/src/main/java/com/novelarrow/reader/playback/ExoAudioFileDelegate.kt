@@ -9,7 +9,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.SilenceMediaSource
+import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.io.File
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -32,7 +34,7 @@ internal class ExoAudioFileDelegate(
         try {
             val uri = Uri.fromFile(file)
             val (_, coverArtworkBytes) = PlaybackNotificationBuilder.getBookCoverArtwork(context)
-            val albumName = file.parentFile?.name ?: "Audio Studio"
+            val albumName = file.parentFile?.name ?: AppText.get(R.string.reader_audio_studio)
             val metadata = MediaMetadata.Builder()
                 .setTitle(file.nameWithoutExtension)
                 .setArtist(albumName)

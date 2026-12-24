@@ -1,6 +1,7 @@
 package com.novelarrow.reader.playback
 
 import android.content.Context
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.parser.ChapterParser
 import com.novelarrow.reader.data.repository.BackgroundPersistenceQueue
@@ -8,6 +9,7 @@ import com.novelarrow.reader.data.repository.BrowserPlaybackSessionManager
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,14 +41,15 @@ internal class CoordinatorPlaybackNavigator(
     var currentNovelId: String? = null
     var currentNovelTitle: String = "BookReader"
     var currentChapterId: String? = null
-    var currentChapterTitle: String = "No chapter loaded"
+    var currentChapterTitle: String = ""
     var currentChapterIndex: Int = 0
     var totalChaptersCount: Int = 0
     val paragraphsFlow = MutableStateFlow<List<Paragraph>>(emptyList())
     var currentParagraphs: List<Paragraph> by paragraphsFlow::value
     var currentParagraphIndex: Int = 0
     var totalParagraphsCount: Int = 0
-    var currentProgressText: String = "Ready"
+    var progressText: () -> String = { AppText.get(R.string.playback_ready) }
+    val currentProgressText: String get() = progressText()
 
     var autoNextChapterEnabled: Boolean = true
     var autoNextOnFinishedPage: Boolean = true
@@ -168,7 +171,7 @@ internal class CoordinatorPlaybackNavigator(
         currentParagraphs = paragraphs
         totalParagraphsCount = paragraphs.size
         currentParagraphIndex = index
-        currentProgressText = "Ch. ${chapterIndex + 1}/$totalChapters • ¶ ${index + 1}/${paragraphs.size}"
+        progressText = PositionText.chapter(chapterIndex, totalChapters, index, paragraphs.size)
 
         val (prevText, nextText) = neighborText(paragraphs, index)
         playbackProgressFlow.update {
@@ -212,7 +215,7 @@ internal class CoordinatorPlaybackNavigator(
             novelId = loaded.novelId,
             novelTitle = loaded.novelTitle,
             chapterId = loaded.chapter.id,
-            chapterTitle = loaded.chapter.title,
+            chapterTitle = loaded.chapter.displayTitle,
             chapterIndex = loaded.chapterIndex,
             totalChapters = loaded.totalChapters,
             paragraphs = loaded.paragraphs,
@@ -225,7 +228,7 @@ internal class CoordinatorPlaybackNavigator(
     /** The next chapter already speaks, right behind the last paragraph: only the session moves on. */
     fun onPreparedChapterStarted(loaded: LoadedChapter, paragraphIndex: Int) {
         applyReaderSession(
-            loaded.novelId, loaded.novelTitle, loaded.chapter.id, loaded.chapter.title, loaded.chapterIndex,
+            loaded.novelId, loaded.novelTitle, loaded.chapter.id, loaded.chapter.displayTitle, loaded.chapterIndex,
             loaded.totalChapters, loaded.paragraphs, paragraphIndex, isPlaying = true
         )
         updateServiceState()
@@ -251,7 +254,7 @@ internal class CoordinatorPlaybackNavigator(
         lastActiveSource = PlaybackSource.BROWSER
         BrowserPlaybackSessionManager.setLastPlaybackSource(context, BrowserPlaybackSessionManager.SOURCE_BROWSER)
         currentNovelId = null
-        currentNovelTitle = "Web Reading"
+        currentNovelTitle = AppText.get(R.string.playback_web_reading)
         currentChapterId = null
         currentChapterTitle = chapterTitle
         currentChapterIndex = 0
@@ -265,13 +268,13 @@ internal class CoordinatorPlaybackNavigator(
         lastActiveBrowserParagraphs = effectiveParas
         lastActiveBrowserParagraphIndex = clampedStart
 
-        currentProgressText = "¶ ${clampedStart + 1}/${effectiveParas.size}"
+        progressText = PositionText.paragraph(clampedStart, effectiveParas.size)
 
         val (prevText, nextText) = neighborText(effectiveParas, clampedStart)
         playbackProgressFlow.update {
             it.copy(
                 isPlaying = true, source = PlaybackSource.BROWSER,
-                novelId = null, novelTitle = "Web Reading",
+                novelId = null, novelTitle = currentNovelTitle,
                 chapterId = null, chapterTitle = chapterTitle,
                 chapterIndex = 0, totalChapters = 1,
                 currentParagraphIndex = clampedStart, totalParagraphs = effectiveParas.size,
@@ -349,10 +352,10 @@ internal class CoordinatorPlaybackNavigator(
     }
 
     private fun updateProgressTextAndService(paraIdx: Int) {
-        currentProgressText = if (currentSource == PlaybackSource.READER && totalChaptersCount > 0) {
-            "Ch. ${currentChapterIndex + 1}/$totalChaptersCount • ¶ ${paraIdx + 1}/$totalParagraphsCount"
+        progressText = if (currentSource == PlaybackSource.READER && totalChaptersCount > 0) {
+            PositionText.chapter(currentChapterIndex, totalChaptersCount, paraIdx, totalParagraphsCount)
         } else {
-            "¶ ${paraIdx + 1}/$totalParagraphsCount"
+            PositionText.paragraph(paraIdx, totalParagraphsCount)
         }
         updateServiceState()
     }

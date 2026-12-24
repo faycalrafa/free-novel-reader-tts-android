@@ -25,6 +25,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,12 +41,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.ui.browser.BrowserViewModel
 import com.novelarrow.reader.ui.common.UnifiedAudioSettingsDialog
 import com.novelarrow.reader.ui.reader.ReaderUiState
@@ -74,7 +77,7 @@ fun GlobalAppDialogs(
                 viewModel.updateContentSelector(selector)
                 viewModel.updateContentSelectorEnabled(enabled)
                 browserViewModel.updateContentSelector(selector)
-                Toast.makeText(context, "CSS content selector updated", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.dialogs_selector_updated), Toast.LENGTH_SHORT).show()
             },
             onDismiss = onDismissCssSelectorDialog
         )
@@ -160,13 +163,13 @@ fun GlobalAppDialogs(
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Restore Previous Data?")
+                    Text(stringResource(R.string.dialogs_restore_title))
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Found saved preferences and reading progress from a previous installation:",
+                        stringResource(R.string.dialogs_restore_found),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Surface(
@@ -182,7 +185,7 @@ fun GlobalAppDialogs(
                         )
                     }
                     Text(
-                        "Would you like to restore your preferences and previously loaded novel folders, or start fresh and delete them?",
+                        stringResource(R.string.dialogs_restore_question),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -201,7 +204,7 @@ fun GlobalAppDialogs(
                         },
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Restore Data")
+                        Text(stringResource(R.string.dialogs_restore_confirm))
                     }
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
@@ -211,7 +214,7 @@ fun GlobalAppDialogs(
                         },
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Delete & Start Fresh", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.dialogs_restore_delete), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(
                         shape = MaterialTheme.shapes.small,
@@ -221,7 +224,7 @@ fun GlobalAppDialogs(
                             viewModel.skipExistingConfigs()
                         }
                     ) {
-                        Text("Skip for Now")
+                        Text(stringResource(R.string.dialogs_restore_skip))
                     }
                 }
             },
@@ -271,6 +274,7 @@ fun GlobalAppDialogs(
                                     item {
                                         Text(
                                             text = err.stackTrace,
+                                            style = LocalTextStyle.current.ltr(),
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 11.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -296,13 +300,13 @@ fun GlobalAppDialogs(
                                 "ERROR: ${err.title}\nMessage: ${err.message}\n\nStackTrace:\n${err.stackTrace.ifBlank { "N/A" }}"
                             )
                             clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Error log copied to clipboard", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.dialogs_error_copied), Toast.LENGTH_SHORT).show()
                         },
                         shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Copy Error Log")
+                        Text(stringResource(R.string.dialogs_error_copy))
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -316,14 +320,14 @@ fun GlobalAppDialogs(
                             },
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Text("Open Dev Logs")
+                            Text(stringResource(R.string.dialogs_error_open_logs))
                         }
                         TextButton(
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.weight(1f),
                             onClick = { AppErrorBus.dismiss() }
                         ) {
-                            Text("Dismiss")
+                            Text(stringResource(R.string.common_dismiss))
                         }
                     }
                 }
@@ -347,12 +351,12 @@ fun NotificationCssSelectorDialog(
         modifier = Modifier.dialogHairline(),
         onDismissRequest = onDismiss,
         title = {
-            Text("HTML Content Selector", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.dialogs_selector_title), fontWeight = FontWeight.SemiBold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Target specific main content container on web pages (e.g., article, #chapter-content, .entry-content). Leave empty for auto-detection.",
+                    stringResource(R.string.dialogs_selector_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
@@ -362,22 +366,23 @@ fun NotificationCssSelectorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Enable Content Selector", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                    Text(stringResource(R.string.dialogs_selector_enable), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                     Switch(checked = enabled, onCheckedChange = { enabled = it }, colors = appSwitchColors())
                 }
 
                 OutlinedTextField(
                     value = selectorText,
                     onValueChange = { selectorText = it },
-                    label = { Text("CSS Selector") },
-                    placeholder = { Text("e.g. #chapter-content, article") },
+                    textStyle = LocalTextStyle.current.ltr(),
+                    label = { Text(stringResource(R.string.settings_css_selector)) },
+                    placeholder = { Text(stringResource(R.string.common_example, "#chapter-content, article")) },
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small
                 )
 
-                Text("Common Presets:", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.dialogs_selector_presets), style = MaterialTheme.typography.labelSmall)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -386,7 +391,7 @@ fun NotificationCssSelectorDialog(
                         FilterChip(
                             selected = selectorText == preset,
                             onClick = { selectorText = preset },
-                            label = { Text(preset, fontSize = 11.sp) }
+                            label = { Text(preset, fontSize = 11.sp, style = LocalTextStyle.current.ltr()) }
                         )
                     }
                 }
@@ -400,12 +405,12 @@ fun NotificationCssSelectorDialog(
                 },
                 shape = MaterialTheme.shapes.small
             ) {
-                Text("Save")
+                Text(stringResource(R.string.common_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

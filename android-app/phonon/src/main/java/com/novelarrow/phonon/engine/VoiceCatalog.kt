@@ -13,6 +13,7 @@ data class PhononVoice(
     val isCharacter: Boolean,
     val description: String,
     val packCode: String? = null,
+    val descriptionAr: String = "",
 ) {
     val language: String get() = locale.language
 }
@@ -31,6 +32,7 @@ object VoiceCatalog {
                 gender = item.optString("gender"),
                 isCharacter = item.optBoolean("character"),
                 description = item.optString("description"),
+                descriptionAr = item.optString("descriptionAr"),
             )
         }
     }

@@ -11,8 +11,10 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +63,7 @@ internal class ServicePlaybackStateCoordinator(
     )
 
     init {
+        AutoParagraphArtworkRenderer.loadFonts(service)
         artworkScope.launch(Dispatchers.Main) { carConnected.collect { cardAnimation.applyConditions() } }
     }
 
@@ -69,9 +72,9 @@ internal class ServicePlaybackStateCoordinator(
 
     var currentNovelTitle: String = "BookReader"
         private set
-    var currentChapterTitle: String = "No chapter loaded"
+    var currentChapterTitle: String = ""
         private set
-    var currentProgressText: String = "Ready"
+    var currentProgressText: String = ""
         private set
     var currentChapterIndex: Int = 0
         private set
@@ -88,6 +91,11 @@ internal class ServicePlaybackStateCoordinator(
         private set
 
     var isForegroundServiceStarted = false
+
+    /** The next update sends the names of the player buttons again. */
+    fun refreshCommandLabels() {
+        lastAppliedSpeedLabel = null
+    }
 
     fun updatePlaybackState(
         isPlaying: Boolean,
@@ -296,10 +304,10 @@ internal class ServicePlaybackStateCoordinator(
         novelTitle: String = currentNovelTitle,
         paragraphProgress: String = currentProgressText
     ): MediaMetadata = MediaMetadata.Builder()
-        .setTitle(if (hideTitles) INVISIBLE_MEDIA_TITLE else chapterTitle.ifBlank { "BookReader" })
-        .setArtist(if (hideTitles) "" else novelTitle.ifBlank { "Text-to-Speech" })
+        .setTitle(if (hideTitles) INVISIBLE_MEDIA_TITLE else PlaybackNotificationBuilder.shownTitle(chapterTitle, totalParagraphsCount))
+        .setArtist(if (hideTitles) "" else novelTitle.ifBlank { AppText.get(R.string.playback_speech) })
         .setAlbumTitle(if (hideTitles) "" else novelTitle.ifBlank { "BookReader" })
-        .setDisplayTitle(if (hideTitles) INVISIBLE_MEDIA_TITLE else chapterTitle.ifBlank { "BookReader" })
+        .setDisplayTitle(if (hideTitles) INVISIBLE_MEDIA_TITLE else PlaybackNotificationBuilder.shownTitle(chapterTitle, totalParagraphsCount))
         .setSubtitle(if (hideTitles) "" else paragraphProgress)
         .setDescription(description)
         .setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)

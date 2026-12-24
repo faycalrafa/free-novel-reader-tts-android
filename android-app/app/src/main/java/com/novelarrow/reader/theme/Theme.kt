@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import com.novelarrow.reader.data.model.ThemeMode
 
 // Every role is set, so no default Material purple can show.
@@ -125,11 +126,12 @@ fun BookReaderTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = themeMode == ThemeMode.DARK
+    val isArabic = LocalConfiguration.current.locales[0].language == "ar"
     CompositionLocalProvider(LocalAppTokens provides if (isDark) DarkAppTokens else LightAppTokens) {
         MaterialTheme(
             colorScheme = appColorScheme(themeMode),
             shapes = AppShapes,
-            typography = Typography,
+            typography = if (isArabic) ArabicTypography else Typography,
             content = content
         )
     }

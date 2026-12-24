@@ -59,11 +59,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.playback.SupportedLanguage
@@ -147,10 +148,7 @@ fun VoiceEngineScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
-                                textStyle = TextStyle(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 16.sp
-                                ),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 decorationBox = { innerTextField ->
                                     Box(
@@ -159,7 +157,7 @@ fun VoiceEngineScreen(
                                     ) {
                                         if (searchQuery.isEmpty()) {
                                             Text(
-                                                text = "Search voices...",
+                                                text = stringResource(R.string.settings_voice_search_hint),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                                 maxLines = 1,
@@ -178,7 +176,7 @@ fun VoiceEngineScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Clear,
-                                        contentDescription = "Clear search",
+                                        contentDescription = stringResource(R.string.common_clear_search),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -186,7 +184,7 @@ fun VoiceEngineScreen(
                         }
                     } else {
                         Text(
-                            text = "Voice Engine",
+                            text = stringResource(R.string.settings_voice_title),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -205,14 +203,14 @@ fun VoiceEngineScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     // Search toggle button
                     if (!isSearchActive) {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search Voices")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.settings_voice_search))
                         }
                     }
 
@@ -234,7 +232,7 @@ fun VoiceEngineScreen(
                                     AudioPlaybackCoordinator.updateVoice(activeForCurrent)
 
                                     hasPendingChanges = false
-                                    Toast.makeText(context, "Voice preferences saved", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.settings_voice_saved), Toast.LENGTH_SHORT).show()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
@@ -244,7 +242,7 @@ fun VoiceEngineScreen(
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Save", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         }
                     }
                 },
@@ -309,7 +307,7 @@ private fun openSystemTtsSettings(context: Context) {
             context.startActivity(fallback)
         } catch (e2: Exception) {
             AppLogger.e("VoiceEngineScreen", "Failed to open device settings: ${e2.message}", e2)
-            Toast.makeText(context, "Could not open system settings", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.settings_voice_no_system_settings), Toast.LENGTH_SHORT).show()
         }
     }
 }

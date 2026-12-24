@@ -2,7 +2,9 @@ package com.novelarrow.reader.data.export
 
 import android.content.Context
 import android.os.Environment
+import com.novelarrow.reader.R
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.io.File
 import java.util.Locale
 
@@ -41,11 +43,11 @@ object AudioLibraryScanner {
     private const val TAG = "AudioLibraryScanner"
 
     fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0) return "0 B"
-        val units = arrayOf("B", "KB", "MB", "GB")
+        if (bytes <= 0) return AppText.get(R.string.data_size_b, "0")
+        val units = listOf(R.string.data_size_b, R.string.browser_size_kb, R.string.browser_size_mb, R.string.data_size_gb)
         val digitGroups = (Math.log10(bytes.toDouble()) / Math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
         val formatted = String.format(Locale.US, "%.1f", bytes / Math.pow(1024.0, digitGroups.toDouble()))
-        return "$formatted ${units[digitGroups]}"
+        return AppText.get(units[digitGroups], formatted)
     }
 
     fun getScanDirectories(context: Context): List<File> {

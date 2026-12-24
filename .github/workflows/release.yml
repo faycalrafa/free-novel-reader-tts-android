@@ -41,15 +41,15 @@ jobs:
       - name: Determine Release Tag
         id: tag_version
         run: |
-          DATE_TAG="v5.2.0"
+          DATE_TAG="v5.3.0"
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_ENV
           echo "RELEASE_TAG=$DATE_TAG" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
         working-directory: android-app
         env:
-          APP_VERSION_NAME: "5.2.0"
-        run: ./gradlew :app:assembleRelease -PappVersionName=5.2.0 --no-daemon
+          APP_VERSION_NAME: "5.3.0"
+        run: ./gradlew :app:assembleRelease -PappVersionName=5.3.0 --no-daemon
 
       - name: Prepare APK Assets
         run: |
@@ -59,9 +59,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: BookReader v5.2.0 (Stable)
+          name: BookReader v5.3.0 (Stable)
           prerelease: false
           body: |
+            ### BookReader v5.3.0 (Stable)
+
+            - **Open books**: PDF, EPUB, FB2, MOBI, AZW3, Word, OpenDocument, RTF, text, Markdown and web pages become novels with chapters. Tap the folder button in the library and choose a book, or use "Open with" and "Share" in another app. Scanned and copy-protected books cannot be read.
+            - **ZIP and GZ archives**: the folder button also opens archives. Every book and every folder of chapter files in them becomes a novel. Adding a folder works as before.
+            - **Web pages with hidden parts**, such as those of shamela.ws, are read aloud, and the next page is found from Arabic links.
+            - **BookReader in Arabic**: the whole app, right to left, with its own font. Choose the language in Settings.
+            - **Arabic books and novels** are shown right to left and split into sentences better when read aloud.
+            - **Phonon Voices 1.1.0**: also in Arabic, a new Studio that turns your text into a WAV or MP3 file, and a button that opens or installs BookReader.
+
             ### BookReader v5.2.0 (Stable)
 
             - **Phonon Voices**, a new companion app: natural voices that run on your phone, also offline. Get it in Voice Engine & Voices. English and French are included, Arabic is a download.

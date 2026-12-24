@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_size_b">%1$s B</string>
+    <string name="data_size_gb">%1$s GB</string>
+    <string name="data_export_chapter">Chapter %1$d/%2$d: %3$s</string>
+    <string name="data_export_paragraph">Chapter %1$d/%2$d • ¶ %3$d/%4$d: %5$s</string>
+    <string name="data_export_synthesizing_chapter">Synthesizing Chapter %1$d/%2$d: %3$s</string>
+    <string name="data_export_synthesizing_paragraph">Synthesizing Chapter %1$d/%2$d • ¶ %3$d/%4$d: %5$s</string>
+    <string name="data_export_merging">Merging audio into single file…</string>
+    <string name="data_export_encoding">Encoding MP3 audio…</string>
+    <string name="data_export_complete">Export complete</string>
+    <string name="data_export_chunk">Synthesizing audio: Chunk %1$d/%2$d</string>
+    <string name="data_export_combining">Combining audio…</string>
+    <string name="data_update_no_notes">Performance improvements and bug fixes.</string>
+    <string name="data_update_no_releases">No releases found for this repository.</string>
+    <string name="data_update_rate_limit">GitHub API rate limit exceeded. Please try again later.</string>
+    <string name="data_update_server_error">GitHub API error (%1$d): %2$s</string>
+    <string name="data_update_unreadable">Could not parse release data from GitHub.</string>
+    <string name="data_update_no_apk">Latest release (%1$s) does not contain an APK asset.</string>
+    <string name="data_update_offline">Cannot reach GitHub. Check your internet connection or verify data access is allowed in device settings.</string>
+    <string name="data_update_failed">Failed to connect to GitHub releases.</string>
+    <string name="data_engine_damaged">The download is damaged. Please try again.</string>
+    <string name="data_engine_unavailable">Phonon Voices is not available right now. Check your connection and try again.</string>
+    <string name="data_engine_download_failed">The download failed. Check your connection and try again.</string>
+    <string name="data_engine_install_failed">The installer could not be opened. Please try again.</string>
+    <string name="data_restore_settings">Custom Settings &amp; Voice Options</string>
+    <string name="data_restore_files">Saved configuration files</string>
+    <string name="data_restore_and">%1$s, %2$s</string>
+    <string name="data_scan_inspecting">Inspecting folder…</string>
+    <string name="data_scan_saving">Saving library database…</string>
+    <string name="data_scan_complete">Refresh complete!</string>
+    <string name="data_chapter_unreadable">The chapter file could not be read.</string>
+    <string name="data_chapter_no_permission">Storage permission was revoked by Android for this chapter file. Please re-import the novel folder into the app.</string>
+    <plurals name="data_restore_novels">
+        <item quantity="one">%1$d Novel Playlist</item>
+        <item quantity="other">%1$d Novel Playlists</item>
+    </plurals>
+    <plurals name="data_restore_folders">
+        <item quantity="one">%1$d Loaded Folder</item>
+        <item quantity="other">%1$d Loaded Folders</item>
+    </plurals>
+    <plurals name="data_restore_progress">
+        <item quantity="one">%1$d Reading Progress Record</item>
+        <item quantity="other">%1$d Reading Progress Records</item>
+    </plurals>
+    <plurals name="data_rule_container">
+        <item quantity="one">Isolated content container (%1$d character captured)</item>
+        <item quantity="other">Isolated content container (%1$d characters captured)</item>
+    </plurals>
+    <plurals name="data_rule_replaced">
+        <item quantity="one">%1$d character replaced</item>
+        <item quantity="other">%1$d characters replaced</item>
+    </plurals>
+    <plurals name="data_rule_header">
+        <item quantity="one">%1$d header character skipped</item>
+        <item quantity="other">%1$d header characters skipped</item>
+    </plurals>
+    <plurals name="data_rule_footer">
+        <item quantity="one">%1$d footer character skipped</item>
+        <item quantity="other">%1$d footer characters skipped</item>
+    </plurals>
+</resources>

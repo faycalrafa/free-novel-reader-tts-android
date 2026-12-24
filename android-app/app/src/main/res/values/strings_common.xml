@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_share">Share</string>
+    <string name="common_ok">OK</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_open">Open</string>
+    <string name="common_back">Back</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_add">Add</string>
+    <string name="common_remove">Remove</string>
+    <string name="common_rename">Rename</string>
+    <string name="common_done">Done</string>
+    <string name="common_dismiss">Dismiss</string>
+    <string name="common_later">Later</string>
+    <string name="common_reset">Reset</string>
+    <string name="common_reset_defaults">Reset to Defaults</string>
+    <string name="common_enable">Enable</string>
+    <string name="common_enabled">Enabled</string>
+    <string name="common_install">Install</string>
+    <string name="common_try_again">Try again</string>
+    <string name="common_search">Search</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_clear_search">Clear search</string>
+    <string name="common_other_search">Try a different search term</string>
+    <string name="common_settings">Settings</string>
+    <string name="common_library_menu">Library Menu</string>
+    <string name="common_play">Play</string>
+    <string name="common_pause">Pause</string>
+    <string name="common_stop">Stop</string>
+    <string name="common_next">Next</string>
+    <string name="common_previous">Previous</string>
+    <string name="common_example">e.g. %1$s</string>
+    <string name="common_speed">%1$sx</string>
+</resources>

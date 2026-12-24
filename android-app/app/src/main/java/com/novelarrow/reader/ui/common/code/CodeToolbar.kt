@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,11 +45,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.theme.CodeTextStyle
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.dialogHairline
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.launch
 
@@ -102,9 +107,9 @@ internal fun CodeHeader(
                 )
                 Text(
                     when {
-                        state.readOnly -> "Read only"
-                        state.isDirty -> "Unsaved changes"
-                        else -> "Saved"
+                        state.readOnly -> stringResource(R.string.code_read_only)
+                        state.isDirty -> stringResource(R.string.code_unsaved)
+                        else -> stringResource(R.string.code_saved)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -112,16 +117,16 @@ internal fun CodeHeader(
                 )
             }
         }
-        if (onRename != null) CodeIconButton(Icons.Outlined.DriveFileRenameOutline, "Rename script", onRename, !state.isBusy)
+        if (onRename != null) CodeIconButton(Icons.Outlined.DriveFileRenameOutline, stringResource(R.string.code_rename), onRename, !state.isBusy)
         if (!state.readOnly) {
             TextButton(
                 onClick = { if (state.isEditing) state.stopEditing() else state.startEditing() },
                 enabled = !state.isBusy,
                 shape = MaterialTheme.shapes.small
-            ) { Text(if (state.isEditing) "View" else "Edit") }
+            ) { Text(if (state.isEditing) stringResource(R.string.code_view) else stringResource(R.string.common_edit)) }
         }
-        if (onSave != null) CodeIconButton(Icons.Outlined.Save, "Save changes", onSave, canSave && !state.isBusy, active = true)
-        CodeIconButton(Icons.Outlined.Close, "Close", onClose)
+        if (onSave != null) CodeIconButton(Icons.Outlined.Save, stringResource(R.string.code_save), onSave, canSave && !state.isBusy, active = true)
+        CodeIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), onClose)
     }
 }
 
@@ -130,59 +135,59 @@ internal fun CodeToolbar(state: CodeEditorState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ready = !state.isBusy
-    fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    fun toast(@StringRes message: Int) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (state.isEditing) {
-            CodeIconButton(Icons.Outlined.SelectAll, "Select all", { state.selectAll() }, ready)
-            CodeIconButton(Icons.Outlined.ContentCut, "Cut selection", {
+            CodeIconButton(Icons.Outlined.SelectAll, stringResource(R.string.code_select_all), { state.selectAll() }, ready)
+            CodeIconButton(Icons.Outlined.ContentCut, stringResource(R.string.code_cut), {
                 val selected = state.selectedText()
                 when {
-                    selected.isEmpty() -> toast("Select the text to cut first")
+                    selected.isEmpty() -> toast(R.string.code_cut_nothing)
                     // The text only leaves the editor once the clipboard has it.
                     copyToClipboard(context, selected) -> state.deleteSelection()
-                    else -> toast("Too much text for the clipboard")
+                    else -> toast(R.string.code_too_long)
                 }
             }, ready)
         }
-        CodeIconButton(Icons.Outlined.ContentCopy, if (state.isEditing) "Copy" else "Copy all", {
+        CodeIconButton(Icons.Outlined.ContentCopy, if (state.isEditing) stringResource(R.string.common_copy) else stringResource(R.string.code_copy_all), {
             val selected = if (state.isEditing) state.selectedText() else ""
             val copied = copyToClipboard(context, selected.ifEmpty { state.text })
             toast(
                 when {
-                    !copied -> "Too much text for the clipboard"
-                    selected.isEmpty() -> "Copied everything"
-                    else -> "Copied selection"
+                    !copied -> R.string.code_too_long
+                    selected.isEmpty() -> R.string.code_copied_all
+                    else -> R.string.code_copied
                 }
             )
         }, ready)
         if (state.isEditing) {
-            CodeIconButton(Icons.Outlined.ContentPaste, "Paste", {
+            CodeIconButton(Icons.Outlined.ContentPaste, stringResource(R.string.code_paste), {
                 val pasted = readClipboard(context)
-                if (pasted.isEmpty()) toast("Clipboard is empty") else state.insert(pasted)
+                if (pasted.isEmpty()) toast(R.string.code_paste_nothing) else state.insert(pasted)
             }, ready)
         }
         if (!state.readOnly) {
-            CodeIconButton(Icons.AutoMirrored.Outlined.Undo, "Undo", { state.undo() }, ready && state.canUndo)
+            CodeIconButton(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.code_undo), { state.undo() }, ready && state.canUndo)
         }
-        CodeIconButton(Icons.Outlined.Search, "Search", {
+        CodeIconButton(Icons.Outlined.Search, stringResource(R.string.common_search), {
             if (state.isSearchOpen) state.closeSearch() else state.isSearchOpen = true
         }, ready, active = state.isSearchOpen)
         if (!state.readOnly) {
-            CodeIconButton(Icons.Outlined.FindReplace, "Search and replace", {
+            CodeIconButton(Icons.Outlined.FindReplace, stringResource(R.string.code_search_replace), {
                 state.isReplaceOpen = !state.isReplaceOpen
                 state.isSearchOpen = true
             }, ready, active = state.isReplaceOpen)
             if (CodeFormatter.canFormat(state.language)) {
-                CodeIconButton(Icons.Outlined.AutoFixHigh, "Format", {
-                    scope.launch { toast(if (state.format()) "Formatted" else "Nothing to format") }
+                CodeIconButton(Icons.Outlined.AutoFixHigh, stringResource(R.string.code_format), {
+                    scope.launch { toast(if (state.format()) R.string.code_formatted else R.string.code_format_nothing) }
                 }, ready)
             }
         }
-        CodeIconButton(Icons.AutoMirrored.Outlined.WrapText, "Wrap long lines", {
+        CodeIconButton(Icons.AutoMirrored.Outlined.WrapText, stringResource(R.string.code_wrap), {
             state.isWrapping = !state.isWrapping
         }, active = state.isWrapping)
     }
@@ -212,20 +217,21 @@ internal fun RenameDialog(currentName: String, onDismiss: () -> Unit, onRename: 
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.dialogHairline(),
-        title = { Text("Rename script", style = MaterialTheme.typography.titleMedium) },
+        title = { Text(stringResource(R.string.code_rename), style = MaterialTheme.typography.titleMedium) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                textStyle = LocalTextStyle.current.ltr(),
+                label = { Text(stringResource(R.string.code_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            Button({ onRename(name.trim()) }, enabled = name.isNotBlank(), shape = MaterialTheme.shapes.small) { Text("Rename") }
+            Button({ onRename(name.trim()) }, enabled = name.isNotBlank(), shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.common_rename)) }
         },
-        dismissButton = { TextButton(onDismiss, shape = MaterialTheme.shapes.small) { Text("Cancel") } }
+        dismissButton = { TextButton(onDismiss, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
@@ -234,9 +240,9 @@ internal fun DiscardDialog(onKeep: () -> Unit, onDiscard: () -> Unit) {
     AlertDialog(
         onDismissRequest = onKeep,
         modifier = Modifier.dialogHairline(),
-        title = { Text("Discard changes?", style = MaterialTheme.typography.titleMedium) },
-        text = { Text("Your changes are not saved.") },
-        confirmButton = { Button(onKeep, shape = MaterialTheme.shapes.small) { Text("Keep editing") } },
-        dismissButton = { TextButton(onDiscard, shape = MaterialTheme.shapes.small) { Text("Discard") } }
+        title = { Text(stringResource(R.string.code_discard_question), style = MaterialTheme.typography.titleMedium) },
+        text = { Text(stringResource(R.string.code_discard_note)) },
+        confirmButton = { Button(onKeep, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.code_keep_editing)) } },
+        dismissButton = { TextButton(onDiscard, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.code_discard)) } }
     )
 }

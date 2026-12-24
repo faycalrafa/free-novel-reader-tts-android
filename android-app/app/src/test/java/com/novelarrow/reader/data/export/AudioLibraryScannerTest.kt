@@ -6,7 +6,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric gives the texts of the resources.
+@RunWith(RobolectricTestRunner::class)
 class AudioLibraryScannerTest {
 
     @Test

@@ -5,10 +5,13 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.browser.WebNovelDownloader
+import com.novelarrow.reader.data.importer.TextDecoding
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.Novel
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.io.File
 
 internal object ChapterFileOperations {
@@ -19,19 +22,19 @@ internal object ChapterFileOperations {
         val fileUriStr = chapter.fileUri
         val localFile = File(fileUriStr)
         if (localFile.exists() && localFile.isFile) {
-            return localFile.readText(Charsets.UTF_8)
+            return TextDecoding.decode(localFile.readBytes())
         } else {
             val uri = Uri.parse(fileUriStr)
             if (uri.scheme == "file") {
-                return File(uri.path ?: "").readText(Charsets.UTF_8)
+                return TextDecoding.decode(File(uri.path ?: "").readBytes())
             } else {
                 try {
                     return context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.bufferedReader(Charsets.UTF_8).readText()
-                    } ?: throw IllegalStateException("Could not read chapter file at ${chapter.fileUri}")
+                        TextDecoding.decode(stream.readBytes())
+                    } ?: throw IllegalStateException(AppText.get(R.string.data_chapter_unreadable))
                 } catch (e: SecurityException) {
                     AppLogger.e(TAG, "Storage permission revoked for chapter ${chapter.title} (${chapter.fileUri}): ${e.message}", e)
-                    throw IllegalStateException("Storage permission was revoked by Android for this chapter file. Please re-import the novel folder into the app.")
+                    throw IllegalStateException(AppText.get(R.string.data_chapter_no_permission))
                 }
             }
         }

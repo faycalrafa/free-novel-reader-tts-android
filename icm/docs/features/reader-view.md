@@ -20,6 +20,8 @@ a paragraph reads from there. A long press selects paragraphs to copy or to turn
   if nothing plays, so play continues what is on screen.
 - **Drawing.** `ReaderContentView` is a `LazyColumn`. Highlight colour and marker bar animate in the draw
   phase only. Every row reserves the same 14 dp gutter, so the text never moves.
+- Arabic text is shown right to left whatever the interface language is, see
+  [`arabic-and-languages.md`](arabic-and-languages.md).
 - `AmbientBackground` draws the scene behind the text while this novel plays.
 - `TtsDock` has the controls, the paragraph slider and the button for active filters. The same dock
   serves browser pages and audio files when those are playing.
@@ -32,7 +34,7 @@ a paragraph reads from there. A long press selects paragraphs to copy or to turn
 | `ui/reader/ReaderViewModel.kt`, `ui/reader/ReaderUiState.kt` | State and the functions screens call |
 | `ui/reader/ReaderContentView.kt` | Paragraph list, highlight, selection |
 | `ui/reader/TtsDock.kt` | Playback dock |
-| `ui/reader/ReaderEmptyState.kt` | Start screen with "continue reading" |
+| `ui/reader/ReaderEmptyState.kt` | Start screen with "Add to library" and "continue reading" |
 | `ui/reader/delegate/ReaderContentLoader.kt` | Chapter loading, progress in the UI state |
 | `ui/reader/delegate/ReaderPlaybackDelegate.kt` | Play, seek and chapter buttons |
 | `ui/reader/delegate/ReaderChapterOperationsDelegate.kt` | Edit, delete, move and mark chapters |

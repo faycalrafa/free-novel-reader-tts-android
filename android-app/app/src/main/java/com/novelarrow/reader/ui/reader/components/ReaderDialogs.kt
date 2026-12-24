@@ -37,12 +37,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.ReaderSettings
 import com.novelarrow.reader.data.model.ThemeMode
 import com.novelarrow.reader.theme.appSwitchColors
@@ -68,11 +72,11 @@ fun SettingsDialog(
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 24.dp)
             .dialogHairline(),
-        title = { Text("Settings") },
+        title = { Text(stringResource(R.string.common_settings)) },
         text = {
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
                 item {
-                    Text("Reading Theme", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.dialogs_theme), style = MaterialTheme.typography.titleSmall)
                     ThemeModeSelector(
                         selected = settings.theme,
                         onSelect = onThemeChange,
@@ -82,7 +86,7 @@ fun SettingsDialog(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Font size slider
-                    Text("Font Size: ${settings.fontSizeSp.toInt()} sp", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.dialogs_font_size, settings.fontSizeSp.toInt()), style = MaterialTheme.typography.titleSmall)
                     Slider(
                         value = settings.fontSizeSp,
                         onValueChange = onFontSizeChange,
@@ -98,7 +102,7 @@ fun SettingsDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Auto-scroll to follow speech", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.dialogs_auto_scroll), style = MaterialTheme.typography.bodyMedium)
                         Switch(
                             colors = appSwitchColors(),
                             checked = settings.autoScroll,
@@ -112,7 +116,7 @@ fun SettingsDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Auto-advance next chapter", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.dialogs_auto_next), style = MaterialTheme.typography.bodyMedium)
                         Switch(
                             colors = appSwitchColors(),
                             checked = settings.autoNextChapter,
@@ -124,7 +128,7 @@ fun SettingsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Close")
+                Text(stringResource(R.string.common_close))
             }
         }
     )
@@ -151,7 +155,7 @@ fun SleepTimerDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Sleep Timer")
+                Text(stringResource(R.string.reader_sleep_timer))
             }
         },
         text = {
@@ -160,7 +164,7 @@ fun SleepTimerDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Audio will automatically pause after this time. If paused mid-timer, it freezes and continues on play. Once finished, playback resumes and resets.",
+                    text = stringResource(R.string.dialogs_sleep_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
@@ -168,7 +172,7 @@ fun SleepTimerDialog(
                 if (currentMinutes > 0 && remainingSeconds > 0) {
                     val mins = remainingSeconds / 60
                     val secs = remainingSeconds % 60
-                    val stateLabel = if (isPlaying) "Counting Down" else "Frozen / Paused"
+                    val remaining = "$mins:${secs.toString().padStart(2, '0')}"
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
@@ -186,7 +190,10 @@ fun SleepTimerDialog(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Current remaining: $mins:${secs.toString().padStart(2, '0')} ($stateLabel)",
+                                text = stringResource(
+                                    if (isPlaying) R.string.dialogs_sleep_running else R.string.dialogs_sleep_frozen,
+                                    remaining
+                                ),
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -196,16 +203,12 @@ fun SleepTimerDialog(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                val presets = listOf(
-                    0 to "Turn Off",
-                    15 to "15 minutes",
-                    20 to "20 minutes",
-                    30 to "30 minutes",
-                    45 to "45 minutes",
-                    60 to "1 hour"
-                )
-
-                presets.forEach { (mins, label) ->
+                listOf(0, 15, 20, 30, 45, 60).forEach { mins ->
+                    val label = when (mins) {
+                        0 -> stringResource(R.string.dialogs_sleep_turn_off)
+                        60 -> stringResource(R.string.dialogs_sleep_hour)
+                        else -> pluralStringResource(R.plurals.dialogs_minutes, mins, mins)
+                    }
                     val isSelected = currentMinutes == mins
                     Button(
                         onClick = {
@@ -243,8 +246,8 @@ fun SleepTimerDialog(
                     OutlinedTextField(
                         value = customText,
                         onValueChange = { customText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Custom min") },
-                        placeholder = { Text("e.g. 90") },
+                        label = { Text(stringResource(R.string.dialogs_sleep_custom)) },
+                        placeholder = { Text(stringResource(R.string.common_example, "90")) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -259,14 +262,14 @@ fun SleepTimerDialog(
                         enabled = (customText.toIntOrNull() ?: 0) > 0,
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Set")
+                        Text(stringResource(R.string.dialogs_sleep_set))
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                Text("Close")
+                Text(stringResource(R.string.common_close))
             }
         }
     )
@@ -314,12 +317,12 @@ fun LibraryScanningOverlay(
                         AppLoadingIndicator(modifier = Modifier.size(36.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Indexing Novel Library",
+                                text = stringResource(R.string.dialogs_scan_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Scanning folders, chapters & playlists...",
+                                text = stringResource(R.string.dialogs_scan_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                             )
@@ -357,7 +360,7 @@ fun LibraryScanningOverlay(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (totalItems > 0) "$currentIndex of $totalItems items" else "Discovering files...",
+                            text = if (totalItems > 0) stringResource(R.string.dialogs_scan_items, currentIndex, totalItems) else stringResource(R.string.dialogs_scan_discovering),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                         )
@@ -379,7 +382,7 @@ fun LibraryScanningOverlay(
                         ) {
                             Text(
                                 text = currentItem,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, textDirection = TextDirection.Content),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),

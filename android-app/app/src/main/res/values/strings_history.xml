@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_5_3_0_title">Books, Arabic &amp; Voice Studio</string>
+    <string-array name="history_5_3_0">
+        <item>Open PDF, EPUB, Word and other books as novels with chapters</item>
+        <item>The folder button in the library also opens books and ZIP or GZ files</item>
+        <item>The app is available in Arabic, with its own font and right to left layout; choose the language in Settings</item>
+        <item>Arabic novels are split into sentences and read aloud better</item>
+        <item>Phonon Voices has a studio that turns your text into an audio file</item>
+        <item>Web pages with hidden parts, such as those of shamela.ws, are read aloud</item>
+    </string-array>
+    <string name="history_5_2_0_title">Phonon Voices</string>
+    <string-array name="history_5_2_0">
+        <item>New companion app Phonon Voices: natural voices that run on your phone, also offline, with English and French included and Arabic as a download</item>
+        <item>Get it, update it and use it from Voice Engine &amp; Voices</item>
+        <item>The option to use the phone\'s default voice is removed; choose the engine directly</item>
+        <item>Audio Studio uses the speech engine you chose, and your own voice for each language</item>
+    </string-array>
+    <string name="history_5_1_0_title">Car Screen for AutoDroid</string>
+    <string-array name="history_5_1_0">
+        <item>In AutoDroid the app now has its own screen: the text follows the voice, scrolls freely, and a tap reads from there</item>
+        <item>Library, chapters with quick jumps, Audio Studio and your open browser tabs, with the player controls always underneath</item>
+        <item>Phone and car share one browser, so a page is never loaded twice</item>
+        <item>The media card stands still while a car is connected</item>
+    </string-array>
+    <string name="history_5_0_1_title">Highlight Fix &amp; All Speech Engines</string>
+    <string-array name="history_5_0_1">
+        <item>The highlighted paragraph follows the voice again instead of staying one behind</item>
+        <item>Speech engines other than Google\'s can be used, and the phone\'s default engine is respected</item>
+        <item>New option to read with the phone\'s default voice</item>
+    </string-array>
+    <string name="history_5_0_0_title">Reliable Playback, New Dark Theme &amp; Living Backgrounds</string>
+    <string-array name="history_5_0_0">
+        <item>Listening resumes at the right chapter and paragraph, and library scans no longer lose your progress</item>
+        <item>The next chapter is prepared in advance, so the pause between chapters is shorter</item>
+        <item>New dark theme with quiet colours; it replaces Dark and Sepia, and Light stays</item>
+        <item>Five redrawn animations for the media card, now also behind the text in the reader</item>
+        <item>A new screen to choose and preview animations; they stand still in battery saver mode</item>
+        <item>A new built-in editor for chapters and scripts, with undo, search and formatting</item>
+        <item>The app download is much smaller</item>
+    </string-array>
+    <string name="history_3_10_1_title">Voice Engine Screen Composable Compilation Hotfix</string>
+    <string-array name="history_3_10_1">
+        <item>Fixed @Composable invocation context error in VoiceEngineScreen by importing full Material 3 components (AlertDialog &amp; TextButton)</item>
+        <item>Seamless switching between installed Android TTS engines directly from the active engine banner</item>
+        <item>Preserved ultra-lean APK size footprint (&lt;18MB) with native TTS architecture</item>
+    </string-array>
+    <string name="history_3_10_0_title">Massive App Streamlining, Native TTS Focus &amp; Navigation Polish</string>
+    <string-array name="history_3_10_0">
+        <item>Eliminated embedded Sherpa-ONNX binaries and offline voice models, slashing APK size by over 65MB</item>
+        <item>Direct Built-in Android TTS engine view as the primary voice selection experience</item>
+        <item>Complete return-to-source back navigation across Reader, Browser, Audio Studio, and Settings</item>
+        <item>Streamlined hardware button controls to native in-app volume key gestures with haptic feedback</item>
+        <item>Redesigned Monaco Code Editor header with clean two-tier layout</item>
+        <item>Connected Unified Audio Settings navigation callbacks within the Audio Studio MP3 view</item>
+    </string-array>
+    <string name="history_3_5_4_title">BookReader Rebranding &amp; Adaptive Launcher Icon Fix</string>
+    <string-array name="history_3_5_4">
+        <item>Unified app-wide branding under BookReader across UI headers, settings, notifications, toasts, and logs</item>
+        <item>Fixed adaptive icon on Android 8.0 through Android 16 with rich terracotta lighting gradient background</item>
+        <item>Bound roundIcon to dedicated circular terracotta assets, resolving the double-border rounded-inside-square issue</item>
+        <item>Upgraded userscripts directory to Downloads/BookReader_Scripts with backward-compatible migration</item>
+        <item>Renamed accessibility service to BookReaderAccessibilityService with full backward compatibility</item>
+    </string-array>
+    <string name="history_3_3_0_title">Loading Animation Overhaul &amp; Squircle Launcher App Icon</string>
+    <string-array name="history_3_3_0">
+        <item>Integrated high-definition animated WebP loading indicator (turning pages &amp; pulsating sound wave) replacing circular progress indicators app-wide</item>
+        <item>Set 3D terracotta squircle cushion icon as default launcher app icon across all Android launchers and stores</item>
+        <item>Preserved dedicated circular 3D icon for in-app screens (About, Reader Home empty state, Onboarding)</item>
+        <item>Implemented responsive AppLoadingIndicator composable with hardware-accelerated AnimatedImageDrawable and safe fallback</item>
+    </string-array>
+    <string name="history_3_2_2_title">Starting Home Screen &amp; Onboarding 3D Icon Suite</string>
+    <string-array name="history_3_2_2">
+        <item>Integrated circular 3D app icon (ic_app_icon_round.webp) on starting home screen empty state</item>
+        <item>Integrated circular 3D app icon (ic_app_icon_round.webp) on onboarding welcome slide</item>
+        <item>Harmonized visual branding and claymorphic aesthetic throughout entire app launch workflow</item>
+    </string-array>
+    <string name="history_3_2_1_title">About Screen Icon Crash Fix &amp; Terracotta 3D Squircle Update</string>
+    <string-array name="history_3_2_1">
+        <item>Fixed Compose painterResource crash in AboutScreen caused by adaptive-icon XML</item>
+        <item>Rendered dedicated circular 3D icon (ic_app_icon_round.webp) in About screen hero card</item>
+        <item>Upgraded standard squircle launcher icon (ic_launcher.webp) with rich terracotta 3D claymorphic cushion</item>
+        <item>Multi-density WebP mipmap suite compiled across mdpi, hdpi, xhdpi, xxhdpi, and xxxhdpi</item>
+    </string-array>
+    <string name="history_3_0_1_title">3D Claymorphic Launcher &amp; Adaptive Icon Asset Suite</string>
+    <string-array name="history_3_0_1">
+        <item>Upgraded application launcher and adaptive icons with high-fidelity 3D claymorphic artwork</item>
+        <item>Added full density WebP mipmap coverage (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi)</item>
+        <item>Configured multi-launcher adaptive viewport masking for Google Pixel, Samsung One UI, and Xiaomi</item>
+        <item>Added high-resolution 512x512 Play Store master asset</item>
+    </string-array>
+    <string name="history_3_0_0_title">BookReader Evolution, Text-to-MP3 Studio &amp; Quick Settings Tile</string>
+    <string-array name="history_3_0_0">
+        <item>Renamed application to BookReader and introduced the Sepia \'Resonant Codex\' adaptive icon</item>
+        <item>Added Quick Settings Tile drawer button to resume playback where last left off</item>
+        <item>Dedicated Text-to-MP3 Studio page next to Archive button with range picker and minute/chapter splits</item>
+        <item>Paragraph multi-selection in Reader mode to copy text or share as MP3 using current voice settings</item>
+        <item>Folder sharing in Library drawer: fuse into single HTML/TXT/MD, zip folder, or audify to MP3</item>
+        <item>Chapter sharing: send raw file directly or audify to MP3</item>
+        <item>System Share target: share web links (open in browser, save frozen HTML, or save as MP3) and raw text</item>
+        <item>Background conversion and zipping service (AudioExportService) with live progress notification and hide capability</item>
+        <item>Automatic saving of export files &gt; 1MB into the Downloads/BookReader folder</item>
+        <item>Full chronological version history changelog screen</item>
+    </string-array>
+</resources>

@@ -1,9 +1,11 @@
 package com.novelarrow.reader.data.parser
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.data.model.RuleType
 import com.novelarrow.reader.data.model.SkipRule
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.util.regex.Pattern
 
 internal object HeaderFooterTrimmer {
@@ -110,7 +112,7 @@ internal object HeaderFooterTrimmer {
                     ruleType = RuleType.HEADER_SKIP,
                     charsFiltered = charsCut,
                     enabled = true,
-                    details = "$charsCut header characters skipped"
+                    details = AppText.plural(R.plurals.data_rule_header, charsCut, charsCut)
                 )
             }
         }
@@ -186,7 +188,7 @@ internal object HeaderFooterTrimmer {
                     ruleType = RuleType.FOOTER_SKIP,
                     charsFiltered = charsCut,
                     enabled = true,
-                    details = "$charsCut footer characters skipped"
+                    details = AppText.plural(R.plurals.data_rule_footer, charsCut, charsCut)
                 )
             }
         }

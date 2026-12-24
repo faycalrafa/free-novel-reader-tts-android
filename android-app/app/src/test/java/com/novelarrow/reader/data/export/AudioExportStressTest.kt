@@ -7,12 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Empirical stress tests for Milestone 3:
  * 1. Monotonicity & extreme bounds of AudioExportEngine.calculateGranularProgress
  * 2. Edge cases, format filtering, zero-byte files, nested directories, special chars in AudioLibraryScanner
  */
+// Robolectric gives the texts of the resources.
+@RunWith(RobolectricTestRunner::class)
 class AudioExportStressTest {
 
     // =========================================================================

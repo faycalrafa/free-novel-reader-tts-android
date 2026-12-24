@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="code_label">Code</string>
+    <string name="code_preparing">Preparing the code</string>
+    <string name="code_read_only">Read only</string>
+    <string name="code_unsaved">Unsaved changes</string>
+    <string name="code_saved">Saved</string>
+    <string name="code_rename">Rename script</string>
+    <string name="code_name">Name</string>
+    <string name="code_view">View</string>
+    <string name="code_save">Save changes</string>
+    <string name="code_select_all">Select all</string>
+    <string name="code_cut">Cut selection</string>
+    <string name="code_cut_nothing">Select the text to cut first</string>
+    <string name="code_too_long">Too much text for the clipboard</string>
+    <string name="code_copy_all">Copy all</string>
+    <string name="code_copied_all">Copied everything</string>
+    <string name="code_copied">Copied selection</string>
+    <string name="code_paste">Paste</string>
+    <string name="code_paste_nothing">Clipboard is empty</string>
+    <string name="code_undo">Undo</string>
+    <string name="code_search_replace">Search and replace</string>
+    <string name="code_format">Format</string>
+    <string name="code_formatted">Formatted</string>
+    <string name="code_format_nothing">Nothing to format</string>
+    <string name="code_wrap">Wrap long lines</string>
+    <string name="code_match_case_on">Match case, on</string>
+    <string name="code_match_case_off">Match case, off</string>
+    <string name="code_match_previous">Previous match</string>
+    <string name="code_match_next">Next match</string>
+    <string name="code_close_search">Close search</string>
+    <string name="code_replace_with">Replace with</string>
+    <string name="code_replace">Replace</string>
+    <string name="code_replace_all">All</string>
+    <string name="code_discard_question">Discard changes?</string>
+    <string name="code_discard_note">Your changes are not saved.</string>
+    <string name="code_keep_editing">Keep editing</string>
+    <string name="code_discard">Discard</string>
+</resources>

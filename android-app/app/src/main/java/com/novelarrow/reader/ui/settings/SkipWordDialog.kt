@@ -6,10 +6,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.SkipWord
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.hairlineBorder
@@ -42,7 +44,7 @@ fun SkipWordDialog(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = if (initialWord == null) "Add Skip Word" else "Edit Skip Word",
+                    text = if (initialWord == null) stringResource(R.string.settings_skip_words_add) else stringResource(R.string.settings_skip_words_edit),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
 
@@ -51,8 +53,8 @@ fun SkipWordDialog(
                 OutlinedTextField(
                     value = wordText,
                     onValueChange = { wordText = it },
-                    label = { Text("Word or Phrase to Silence") },
-                    placeholder = { Text("e.g. damn or Patreon sponsor text") },
+                    label = { Text(stringResource(R.string.settings_skip_words_text)) },
+                    placeholder = { Text(stringResource(R.string.settings_skip_words_example)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small
@@ -66,9 +68,9 @@ fun SkipWordDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Exact word boundary", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.settings_exact_boundary), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                         Text(
-                            if (exactMatch) "Only strips full, distinct words" else "Strips any occurrence anywhere in text",
+                            if (exactMatch) stringResource(R.string.settings_skip_words_exact_on) else stringResource(R.string.settings_skip_words_exact_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -88,7 +90,7 @@ fun SkipWordDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -106,7 +108,7 @@ fun SkipWordDialog(
                         enabled = wordText.isNotBlank(),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Save Word")
+                        Text(stringResource(R.string.settings_skip_words_save))
                     }
                 }
             }

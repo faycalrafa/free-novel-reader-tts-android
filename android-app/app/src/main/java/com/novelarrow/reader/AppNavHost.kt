@@ -1,7 +1,6 @@
 package com.novelarrow.reader
 
 import android.content.Context
-import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,7 +47,7 @@ fun AppNavHost(
     browserUiState: BrowserUiState,
     navigateToSubScreen: (AppScreen) -> Unit,
     subScreenSourceScreen: AppScreen,
-    folderPickerLauncher: ActivityResultLauncher<Uri?>,
+    onAddToLibrary: () -> Unit,
     saveApkLauncher: ActivityResultLauncher<String>,
     onOpenDrawer: () -> Unit,
     onReplayOnboarding: () -> Unit,
@@ -107,7 +106,7 @@ fun AppNavHost(
                                 onCurrentScreenChange(AppScreen.BROWSER)
                             },
                             onOpenDrawer = onOpenDrawer,
-                            onAddFolder = { folderPickerLauncher.launch(null) },
+                            onAddToLibrary = onAddToLibrary,
                             onNavigateToVoiceEngine = { navigateToSubScreen(AppScreen.VOICE_ENGINE) },
                             onNavigateToPronunciationRules = { navigateToSubScreen(AppScreen.SETTINGS_PRONUNCIATION) },
                             onNavigateToSkipWords = { navigateToSubScreen(AppScreen.SETTINGS_SKIP_WORDS) },

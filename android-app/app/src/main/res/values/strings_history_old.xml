@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_2_9_0_title">Screen-Off &amp; System-Wide Hardware Volume Shortcuts</string>
+    <string-array name="history_2_9_0">
+        <item>Added system-wide and screen-off hardware volume button mapping via BookReaderAccessibilityService</item>
+        <item>Integrated MediaSession key interception for locked device controls</item>
+        <item>Configurable hardware button actions for single and double clicks</item>
+    </string-array>
+    <string name="history_2_8_0_title">Library Archive Screen &amp; Action Reveals</string>
+    <string-array name="history_2_8_0">
+        <item>Added long-press action reveal buttons for novels in the Library drawer</item>
+        <item>Introduced dedicated ArchiveScreen to manage archived novels away from the main library</item>
+        <item>One-tap archive and restore workflows for completed books</item>
+    </string-array>
+    <string name="history_2_7_0_title">Hardware Volume Key Mapping Hub</string>
+    <string-array name="history_2_7_0">
+        <item>Configurable hardware volume button mapping for playback, chapter skip, and speech speed</item>
+        <item>Added screen-on and screen-off condition filters for button actions</item>
+    </string-array>
+    <string name="history_2_6_0_title">Monaco Editor &amp; Navigation Harmonization</string>
+    <string-array name="history_2_6_0">
+        <item>Bundled fully offline Monaco Editor for Userscript creation and editing</item>
+        <item>Streamlined notification toolbar layout displaying chapter fractions</item>
+        <item>Unified burger drawer navigation consistently across Reader, Browser, and Settings</item>
+    </string-array>
+    <string name="history_2_5_0_title">Notification Quick Toolbar Redesign &amp; Live Sleep Timer</string>
+    <string-array name="history_2_5_0">
+        <item>Redesigned notification toolbar UI with dark slate pills and Material 3 vector icons</item>
+        <item>Live real-time sleep timer countdown (mm:ss) synchronized via coroutines</item>
+        <item>Fixed speech rate display formatting bug (1.75xx -&gt; 1.75x)</item>
+        <item>Harmonized ToolbarSettingsScreen preview mockup</item>
+    </string-array>
+    <string name="history_2_4_4_title">Notification Channel Hardening &amp; Layout Optimization</string>
+    <string-array name="history_2_4_4">
+        <item>Migrated to novel_quick_toolbar_channel_v4 with IMPORTANCE_DEFAULT and no sound/vibration</item>
+        <item>Pruned obsolete notification channels from system settings</item>
+        <item>Resolved notification visibility issues on OnePlus OxygenOS and Android 16</item>
+    </string-array>
+    <string name="history_2_4_3_title">RemoteViews Crash Hardening &amp; Layout Validation</string>
+    <string-array name="history_2_4_3">
+        <item>Replaced unsupported View tags with @RemoteView-annotated FrameLayout</item>
+        <item>Added defensive in-process pre-inflation test and safe fallback in QuickToolbarForegroundService</item>
+        <item>Introduced automated RemoteViewsValidationTest suite</item>
+    </string-array>
+    <string name="history_2_4_2_title">Foreground Service Toolbar &amp; Dev Diagnostics</string>
+    <string-array name="history_2_4_2">
+        <item>Migrated quick toolbar to QuickToolbarForegroundService (specialUse) with dismiss rebound</item>
+        <item>Added AppLogger 60-minute rolling ring buffer and PID logcat dumper</item>
+        <item>Created DevLogsScreen in About section with search, filtering, and export</item>
+        <item>Integrated AppErrorBus and crash notification dialogs</item>
+    </string-array>
+    <string name="history_2_4_1_title">Toolbar Visibility, Sleep Timer &amp; Dialog Polish</string>
+    <string-array name="history_2_4_1">
+        <item>Resolved quick toolbar visibility bugs across OEM Android skins</item>
+        <item>Enhanced sleep timer controls with 15, 30, 45, 60-minute quick presets</item>
+        <item>Redesigned dialog styling with edge-to-edge support</item>
+    </string-array>
+    <string name="history_2_4_0_title">Global Settings Hub &amp; In-Browser Reading Mode</string>
+    <string-array name="history_2_4_0">
+        <item>Introduced unified GlobalSettingsScreen for TTS voice, speech rate, and pitch</item>
+        <item>Added in-browser reading mode with customized font size and background themes</item>
+        <item>Implemented persistent notification toolbar toggle</item>
+    </string-array>
+    <string name="history_2_3_0_title">Userscript Manager &amp; Documentation Center</string>
+    <string-array name="history_2_3_0">
+        <item>Comprehensive Userscript manager supporting Tampermonkey and Violentmonkey headers</item>
+        <item>Local script storage and execution inside sandboxed IIFEs</item>
+        <item>Integrated Markwon documentation center for Userscript APIs and tutorials</item>
+    </string-array>
+    <string name="history_2_2_0_title">Reinstall Backup Restore &amp; Setup Guide</string>
+    <string-array name="history_2_2_0">
+        <item>Added automated backup and restore for library state and novel progress</item>
+        <item>Interactive 3-view onboarding slideshow explaining storage and battery permissions</item>
+        <item>Cleaned up legacy configuration files</item>
+    </string-array>
+    <string name="history_2_1_0_title">Drag-and-Drop Reordering &amp; Reactive Notifications</string>
+    <string-array name="history_2_1_0">
+        <item>Drag-and-drop chapter reordering with animated feedback</item>
+        <item>Unified media control bar with sleep timer and speed adjustments</item>
+        <item>Reactive lockscreen and notification updates via Media3 session</item>
+    </string-array>
+    <string name="history_2_0_1_title">Library Indexing &amp; Chapter Management</string>
+    <string-array name="history_2_0_1">
+        <item>Chapter deletion and reordering safeguards</item>
+        <item>Duplicate chapter prevention during downloads</item>
+        <item>Fast directory indexing with natural order sorting</item>
+    </string-array>
+    <string name="history_2_0_0_title">Embedded Web Browser &amp; Full Page Captures</string>
+    <string-array name="history_2_0_0">
+        <item>Built-in multi-tab web browser accessible from the library drawer</item>
+        <item>Offline snapshot capture with floating next-chapter button</item>
+        <item>Automated batch downloading for full-page novel scraping</item>
+        <item>Interactive live reading directly inside the browser</item>
+    </string-array>
+    <string name="history_1_0_0_title">Initial Release</string>
+    <string-array name="history_1_0_0">
+        <item>Native Android Text-To-Speech playback with sentence chunking</item>
+        <item>Offline novel reading with custom CSS content selectors</item>
+        <item>System media notification controls and lockscreen seekbar sync</item>
+        <item>GitHub in-app auto-updater and Quantum Mechanics sample novel</item>
+    </string-array>
+</resources>

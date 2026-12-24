@@ -40,14 +40,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.theme.LocalAppTokens
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.ui.reader.components.ActiveFiltersDialog
+import java.util.Locale
 
 @Composable
 private fun formatTimeSeconds(millis: Long): String {
@@ -57,9 +63,9 @@ private fun formatTimeSeconds(millis: Long): String {
     return if (minutes >= 60) {
         val hours = minutes / 60
         val remMins = minutes % 60
-        "%d:%02d:%02d".format(hours, remMins, seconds)
+        "%d:%02d:%02d".format(Locale.US, hours, remMins, seconds)
     } else {
-        "%02d:%02d".format(minutes, seconds)
+        "%02d:%02d".format(Locale.US, minutes, seconds)
     }
 }
 
@@ -217,7 +223,7 @@ fun TtsDock(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FilterAlt,
-                        contentDescription = "Active Rules & Filters",
+                        contentDescription = stringResource(R.string.reader_active_rules),
                         tint = if (flashHandleRed) redFlashColor else if (hasActiveRules) heartbeatColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -232,7 +238,7 @@ fun TtsDock(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "TTS and Audio Settings",
+                        contentDescription = stringResource(R.string.reader_audio_settings),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -247,7 +253,7 @@ fun TtsDock(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close dock",
+                        contentDescription = stringResource(R.string.reader_close_dock),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -267,7 +273,13 @@ fun TtsDock(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isDragging) "Release to jump to $curFormatted" else if (totalChapters > 0) "Ch. ${currentChapterIndex + 1} / $totalChapters" else "Audio Studio",
+                        text = if (isDragging) {
+                            stringResource(R.string.reader_release_to_time, curFormatted)
+                        } else if (totalChapters > 0) {
+                            stringResource(R.string.reader_chapter_short, currentChapterIndex + 1, totalChapters)
+                        } else {
+                            stringResource(R.string.reader_audio_studio)
+                        },
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -277,7 +289,7 @@ fun TtsDock(
                     )
                     Text(
                         text = "$curFormatted / $totalFormatted",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold).ltr(),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -290,9 +302,13 @@ fun TtsDock(
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = if (isBrowserMode) {
-                                if (totalParagraphs > 0) "Para ${displayPara + 1} / $totalParagraphs" else "Live Web TTS"
+                                if (totalParagraphs > 0) {
+                                    stringResource(R.string.reader_paragraph_short, displayPara + 1, totalParagraphs)
+                                } else {
+                                    stringResource(R.string.reader_live_web)
+                                }
                             } else if (totalChapters > 0) {
-                                "Ch. ${currentChapterIndex + 1} / $totalChapters"
+                                stringResource(R.string.reader_chapter_short, currentChapterIndex + 1, totalChapters)
                             } else "",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
@@ -300,7 +316,7 @@ fun TtsDock(
                         )
                         if (isDragging) {
                             Text(
-                                text = "Release to jump to ¶ ${displayPara + 1} ($progressPercent%)",
+                                text = stringResource(R.string.reader_release_to_paragraph, displayPara + 1, progressPercent),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold
@@ -311,7 +327,7 @@ fun TtsDock(
 
                     Text(
                         text = "¶ ${displayPara + 1} / $totalParagraphs ($progressPercent%)",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp).ltr(),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                     )
                 }
@@ -320,7 +336,11 @@ fun TtsDock(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Control buttons row: [Sleep Timer] [Prev] [Play/Pause] [Next] [Speed]
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            // They stay in this order in Arabic too, as media controls do.
+            CompositionLocalProvider(
+                LocalMinimumInteractiveComponentSize provides 0.dp,
+                LocalLayoutDirection provides LayoutDirection.Ltr
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -340,19 +360,19 @@ fun TtsDock(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Timer,
-                                contentDescription = "Sleep Timer",
+                                contentDescription = stringResource(R.string.reader_sleep_timer),
                                 tint = if (sleepTimerMinutes > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             val timerLabel = if (sleepTimerMinutes <= 0) {
-                                "Off"
+                                stringResource(R.string.reader_off)
                             } else if (sleepTimerRemainingSeconds > 0) {
                                 val mins = sleepTimerRemainingSeconds / 60
                                 val secs = sleepTimerRemainingSeconds % 60
                                 "$mins:${secs.toString().padStart(2, '0')}"
                             } else {
-                                "${sleepTimerMinutes}m"
+                                stringResource(R.string.reader_minutes_short, sleepTimerMinutes)
                             }
                             Text(
                                 text = timerLabel,
@@ -372,7 +392,7 @@ fun TtsDock(
                     ) {
                         Icon(
                             Icons.Default.SkipPrevious,
-                            contentDescription = if (isBrowserMode) "Previous Paragraph" else "Previous Chapter",
+                            contentDescription = if (isBrowserMode) stringResource(R.string.model_button_previous_paragraph) else stringResource(R.string.model_button_previous_chapter),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -391,7 +411,7 @@ fun TtsDock(
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = "Play/Pause",
+                            contentDescription = stringResource(R.string.model_button_play_pause),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(26.dp)
                         )
@@ -404,7 +424,7 @@ fun TtsDock(
                     ) {
                         Icon(
                             Icons.Default.SkipNext,
-                            contentDescription = if (isBrowserMode) "Next Paragraph" else "Next Chapter",
+                            contentDescription = if (isBrowserMode) stringResource(R.string.model_button_next_paragraph) else stringResource(R.string.model_button_next_chapter),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -422,7 +442,7 @@ fun TtsDock(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = "${"%.2f".format(speechRate).trimEnd('0').trimEnd('.')}x",
+                                text = stringResource(R.string.common_speed, "%.2f".format(Locale.US, speechRate).trimEnd('0').trimEnd('.')),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,

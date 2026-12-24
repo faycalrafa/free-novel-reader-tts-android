@@ -1,10 +1,13 @@
 package com.novelarrow.reader.data.parser
 
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.ContentSelectorRule
 import com.novelarrow.reader.data.model.PronunciationScopeType
 import com.novelarrow.reader.data.model.RuleImpact
 import com.novelarrow.reader.data.model.RuleType
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
+import com.novelarrow.reader.util.mostlyArabic
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -98,7 +101,7 @@ internal object HtmlContentExtractor {
                 ruleType = RuleType.CONTENT_SELECTOR,
                 charsFiltered = containerChars,
                 enabled = true,
-                details = "Isolated content container ($containerChars characters captured)"
+                details = AppText.plural(R.plurals.data_rule_container, containerChars, containerChars)
             )
         }
 
@@ -122,7 +125,7 @@ internal object HtmlContentExtractor {
                             ruleType = RuleType.IGNORED_SELECTOR,
                             charsFiltered = strippedChars,
                             enabled = true,
-                            details = "$strippedChars characters removed by selector"
+                            details = AppText.plural(R.plurals.browser_rule_removed, strippedChars, strippedChars)
                         )
                     }
                     AppLogger.d(TAG, "Custom ignored selector '$trimmed' removed ${matched.size} elements ($strippedChars chars)")
@@ -183,6 +186,9 @@ internal object HtmlContentExtractor {
         return pairs
     }
 
+    private fun endsSentence(line: String): Boolean =
+        line.last() in ".؟۔" || (line.last() == '…' && mostlyArabic(line))
+
     fun parsePlainText(text: String): List<Pair<String, Boolean>> {
         val lines = text.split("\n\n", "\r\n\r\n", "\n", "\r\n")
         val pairs = mutableListOf<Pair<String, Boolean>>()
@@ -192,7 +198,7 @@ internal object HtmlContentExtractor {
             if (trimmed.length >= 2 && !ContentFilterRules.isNonContentText(trimmed)) {
                 val isHeading = trimmed.startsWith("#") ||
                         trimmed.startsWith("Chapter", ignoreCase = true) ||
-                        trimmed.length < 50 && !trimmed.endsWith(".")
+                        trimmed.length < 50 && !endsSentence(trimmed)
                 pairs.add(trimmed to isHeading)
             }
         }

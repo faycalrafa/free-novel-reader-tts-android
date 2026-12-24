@@ -12,8 +12,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.BrowserBridge
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 
 private const val TAG = "BackgroundAwareWebView"
 
@@ -140,13 +142,13 @@ fun createConfiguredWebView(
 
                         if (request.isRedirect && isExternalHost) {
                             AppLogger.i(TAG, "Prevented server redirect from $currentHost to $targetHost ($targetUrl)")
-                            viewModel.showToast("Redirect prevented: $targetHost")
+                            viewModel.showToast(AppText.get(R.string.browser_redirect_prevented, targetHost))
                             return true
                         }
 
                         if (!request.hasGesture() && isExternalHost) {
                             AppLogger.i(TAG, "Prevented script redirect without gesture from $currentHost to $targetHost ($targetUrl)")
-                            viewModel.showToast("Redirect prevented: $targetHost")
+                            viewModel.showToast(AppText.get(R.string.browser_redirect_prevented, targetHost))
                             return true
                         }
                     }

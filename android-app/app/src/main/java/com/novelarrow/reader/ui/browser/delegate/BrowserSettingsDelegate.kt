@@ -1,6 +1,7 @@
 package com.novelarrow.reader.ui.browser.delegate
 
 import android.app.Application
+import com.novelarrow.reader.R
 import com.novelarrow.reader.browser.engine.WebContentExtractor
 import com.novelarrow.reader.data.model.Paragraph
 import com.novelarrow.reader.data.model.PronunciationRule
@@ -10,6 +11,7 @@ import com.novelarrow.reader.data.model.SkipWord
 import com.novelarrow.reader.data.repository.SettingsRepository
 import com.novelarrow.reader.playback.AudioPlaybackCoordinator
 import com.novelarrow.reader.ui.browser.BrowserUiState
+import com.novelarrow.reader.util.AppText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,7 +60,7 @@ class BrowserSettingsDelegate(
         )
         AudioPlaybackCoordinator.playBrowserParagraphs(
             context = application,
-            chapterTitle = "Voice Preview",
+            chapterTitle = AppText.get(R.string.browser_voice_preview),
             paragraphs = listOf(previewPara),
             startParagraphIndex = 0,
             rate = settings.ttsRate,
@@ -233,7 +235,7 @@ class BrowserSettingsDelegate(
                     result
                 }
             } else {
-                "<html><body><p>No content detected</p></body></html>"
+                "<html><body><p>${AppText.get(R.string.browser_html_empty)}</p></body></html>"
             }
             uiState.update {
                 it.copy(

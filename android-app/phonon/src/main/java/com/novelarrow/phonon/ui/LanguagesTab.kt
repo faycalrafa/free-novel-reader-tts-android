@@ -26,7 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.novelarrow.phonon.R
 import com.novelarrow.phonon.engine.LanguagePack
 import com.novelarrow.phonon.engine.LanguagePacks
 import com.novelarrow.phonon.engine.PackDownloads
@@ -42,8 +45,8 @@ fun LanguagesTab(states: Map<String, PackState>) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             PhononCard {
-                Text("Included", style = MaterialTheme.typography.titleMedium)
-                Text("English, French, German, Spanish, Portuguese", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.included), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.included_languages), style = MaterialTheme.typography.bodyMedium)
             }
         }
         items(LanguagePacks.ALL, key = { it.code }) { pack ->
@@ -57,7 +60,7 @@ fun LanguagesTab(states: Map<String, PackState>) {
         }
         item {
             Text(
-                "Voices work offline once downloaded.",
+                stringResource(R.string.offline_note),
                 modifier = Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -66,19 +69,19 @@ fun LanguagesTab(states: Map<String, PackState>) {
     }
 
     LanguagePacks.ALL.firstOrNull { it.code == removing }?.let { pack ->
-        val name = languageName(pack.locale)
+        val name = languageName(pack.locale, displayLocale())
         AlertDialog(
             onDismissRequest = { removing = null },
             modifier = Modifier.border(hairlineBorder(), MaterialTheme.shapes.extraLarge),
-            title = { Text("Remove $name?") },
-            text = { Text("Its voices are deleted from this phone. You can download them again.") },
+            title = { Text(stringResource(R.string.remove_title, name)) },
+            text = { Text(stringResource(R.string.remove_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     removing = null
                     PackDownloads.remove(context, pack)
-                }) { Text("Remove") }
+                }) { Text(stringResource(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -91,17 +94,21 @@ private fun PackCard(
     onCancel: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val name = languageName(pack.locale)
+    val name = languageName(pack.locale, displayLocale())
     PhononCard {
         Text(name, style = MaterialTheme.typography.titleMedium)
         Text(
-            "${pack.voices.size} voices · ${(pack.bytes / 1_000_000.0).roundToInt()} MB",
+            stringResource(
+                R.string.pack_details,
+                pluralStringResource(R.plurals.voice_count, pack.voices.size, pack.voices.size),
+                stringResource(R.string.megabytes, (pack.bytes / 1_000_000.0).roundToInt()),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when (state) {
             PackState.NotInstalled -> Button(onClick = onDownload, shape = MaterialTheme.shapes.small) {
-                Text("Download")
+                Text(stringResource(R.string.download))
             }
             is PackState.Downloading -> Row(
                 Modifier.fillMaxWidth(),
@@ -109,19 +116,19 @@ private fun PackCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.weight(1f))
-                Text("${(state.progress * 100).roundToInt()}%", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.percent, (state.progress * 100).roundToInt()), style = MaterialTheme.typography.bodySmall)
                 IconButton(onClick = onCancel) {
-                    Icon(Icons.Filled.Close, contentDescription = "Cancel download of $name")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel_download, name))
                 }
             }
-            PackState.Installed -> TextButton(onClick = onRemove) { Text("Remove") }
+            PackState.Installed -> TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
             is PackState.Failed -> {
                 Text(
                     state.message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
-                TextButton(onClick = onDownload) { Text("Try again") }
+                TextButton(onClick = onDownload) { Text(stringResource(R.string.try_again)) }
             }
         }
     }

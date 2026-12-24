@@ -1,5 +1,7 @@
 package com.novelarrow.reader.playback
 
+import android.content.Context
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -10,11 +12,14 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
+import com.novelarrow.reader.R
 import com.novelarrow.reader.ambient.AmbientScene
 import com.novelarrow.reader.ambient.AmbientScenes
 import com.novelarrow.reader.ambient.AmbientStyle
 import com.novelarrow.reader.data.model.MediaCardAnimationTheme
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
+import com.novelarrow.reader.util.mostlyArabic
 import java.io.ByteArrayOutputStream
 
 internal data class AutoParagraphCardInput(
@@ -73,6 +78,28 @@ internal object AutoParagraphArtworkRenderer {
 
     @Volatile
     private var lastTextLayer: Bitmap? = null
+
+    @Volatile
+    private var arabicRegular: Typeface? = null
+
+    @Volatile
+    private var arabicBold: Typeface? = null
+
+    /** Loads the fonts for Arabic text; the renderer has no context of its own. */
+    fun loadFonts(context: Context) {
+        try {
+            arabicRegular = context.resources.getFont(R.font.noto_kufi_arabic_regular)
+            arabicBold = context.resources.getFont(R.font.noto_kufi_arabic_bold)
+        } catch (e: Resources.NotFoundException) {
+            AppLogger.w(TAG, "Arabic font missing, using the system font", e)
+        }
+    }
+
+    internal fun typefaceFor(text: String, bold: Boolean): Typeface {
+        val arabic = if (bold) arabicBold else arabicRegular
+        return arabic?.takeIf { mostlyArabic(text) }
+            ?: Typeface.create(Typeface.DEFAULT, if (bold) Typeface.BOLD else Typeface.NORMAL)
+    }
 
     fun getCached(input: AutoParagraphCardInput): RenderedArtwork? {
         return if (lastKey == input) lastArtwork else null
@@ -170,10 +197,10 @@ internal object AutoParagraphArtworkRenderer {
         val mutedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.mutedTextColor
             textSize = 17f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             setShadowLayer(TEXT_SHADOW_PX, 0f, 0f, palette.bgColor)
         }
-        val prevText = input.previousParagraph.normalizeWhitespace().ifBlank { "Start of chapter" }
+        val prevText = input.previousParagraph.normalizeWhitespace().ifBlank { AppText.get(R.string.playback_chapter_start) }
+        mutedPaint.typeface = typefaceFor(prevText, bold = false)
         drawCenteredLayout(
             canvas = canvas,
             text = prevText,
@@ -202,9 +229,9 @@ internal object AutoParagraphArtworkRenderer {
         val currentPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.currentTextColor
             textSize = 21f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val currentText = input.currentParagraph.normalizeWhitespace()
+        currentPaint.typeface = typefaceFor(currentText, bold = true)
         val cardTextWidth = (CARD_RIGHT - CARD_LEFT - 2 * CARD_TEXT_PAD).toInt()
         drawCenteredLayout(
             canvas = canvas,
@@ -218,7 +245,8 @@ internal object AutoParagraphArtworkRenderer {
         )
 
         // Bottom muted zone (y = 364..464)
-        val nextText = input.nextParagraph.normalizeWhitespace().ifBlank { "End of chapter" }
+        val nextText = input.nextParagraph.normalizeWhitespace().ifBlank { AppText.get(R.string.playback_chapter_end) }
+        mutedPaint.typeface = typefaceFor(nextText, bold = false)
         drawCenteredLayout(
             canvas = canvas,
             text = nextText,

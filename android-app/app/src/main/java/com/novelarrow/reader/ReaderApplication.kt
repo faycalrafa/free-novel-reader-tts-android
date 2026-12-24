@@ -1,8 +1,10 @@
 package com.novelarrow.reader
 
 import android.app.Application
+import android.content.res.Configuration
 import com.novelarrow.reader.util.AppErrorBus
 import com.novelarrow.reader.util.AppLogger
+import com.novelarrow.reader.util.AppText
 import java.io.File
 
 class ReaderApplication : Application() {
@@ -11,11 +13,18 @@ class ReaderApplication : Application() {
         super.onCreate()
         instance = this
         AppLogger.initialize(applicationContext)
+        AppText.refresh(this)
 
         AppLogger.i("ReaderApp", "BookReader starting up...")
 
         setupCrashHandler()
         checkForPreviousCrash()
+    }
+
+    /** The phone's language can change while the app runs. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppText.refresh(this)
     }
 
     private fun setupCrashHandler() {
@@ -48,8 +57,8 @@ class ReaderApplication : Application() {
 
                 AppLogger.e("CrashRecovery", "Recovered crash log from previous session:\n$crashText")
                 AppErrorBus.postError(
-                    title = "Application Crashed in Previous Session",
-                    message = "A fatal crash occurred before the app closed. You can inspect or copy the log below.",
+                    title = AppText.get(R.string.reader_crash_title),
+                    message = AppText.get(R.string.reader_crash_message),
                     throwable = RuntimeException(crashText)
                 )
             }
@@ -61,5 +70,9 @@ class ReaderApplication : Application() {
     companion object {
         lateinit var instance: ReaderApplication
             private set
+
+        /** Null before the application starts, and in plain unit tests. */
+        val instanceOrNull: ReaderApplication?
+            get() = if (::instance.isInitialized) instance else null
     }
 }

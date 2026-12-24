@@ -1,5 +1,6 @@
 package com.novelarrow.reader.ui.browser
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Extension
@@ -51,17 +52,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.model.CustomToolbarButton
 import com.novelarrow.reader.data.model.BrowserNavbarShortcut
 import com.novelarrow.reader.theme.hairlineBorder
 
 data class ReorderableToolbarItem(
     val id: String,
-    val title: String,
     val icon: ImageVector,
+    /** Null for a button of a page or of the user, which has its own [title]. */
+    @StringRes val titleRes: Int? = null,
+    val title: String = "",
     val isCustom: Boolean = false
 )
 
@@ -85,8 +90,8 @@ fun resolveToolbarIcon(name: String): ImageVector {
         "menubook", "menu_book", "reader_mode", "read" -> Icons.AutoMirrored.Filled.MenuBook
         "mouse", "auto_clicker", "clicker" -> Icons.Default.Mouse
         "refresh", "reload" -> Icons.Default.Refresh
-        "chevronleft", "chevron_left", "back" -> Icons.Default.ChevronLeft
-        "chevronright", "chevron_right", "forward" -> Icons.Default.ChevronRight
+        "chevronleft", "chevron_left", "back" -> Icons.AutoMirrored.Filled.NavigateBefore
+        "chevronright", "chevron_right", "forward" -> Icons.AutoMirrored.Filled.NavigateNext
         "save", "save_chapter" -> Icons.Default.Save
         "extension", "extensions", "userscripts" -> Icons.Default.Extension
         "findinpage", "find_in_page", "inspect_clickables" -> Icons.Default.FindInPage
@@ -106,17 +111,17 @@ fun BrowserReorderButtonsScreen(
     // Resolve full list of all available buttons
     val allStandardItems = remember {
         listOf(
-            ReorderableToolbarItem("tts", "TTS Read Aloud", Icons.Default.Headphones),
-            ReorderableToolbarItem("reader_mode", "Reading Mode", Icons.AutoMirrored.Filled.MenuBook),
-            ReorderableToolbarItem("auto_clicker", "Next Chapter (In Page)", Icons.Default.Mouse),
-            ReorderableToolbarItem("multi_download", "Batch Download Loop", Icons.Default.CloudDownload),
-            ReorderableToolbarItem("reload", "Reload Page", Icons.Default.Refresh),
-            ReorderableToolbarItem("forward", "Navigate Forward", Icons.Default.ChevronRight),
-            ReorderableToolbarItem("back", "Navigate Back", Icons.Default.ChevronLeft),
-            ReorderableToolbarItem("save", "Save Chapter HTML", Icons.Default.Save),
-            ReorderableToolbarItem("extensions", "Extensions / Scripts", Icons.Default.Extension),
-            ReorderableToolbarItem("inspect_clickables", "Inspect Page Clickables", Icons.Default.FindInPage),
-            ReorderableToolbarItem("downloads", "Downloads History", Icons.Default.CloudDownload)
+            ReorderableToolbarItem("tts", Icons.Default.Headphones, R.string.browser_button_tts),
+            ReorderableToolbarItem("reader_mode", Icons.AutoMirrored.Filled.MenuBook, R.string.browser_button_reader),
+            ReorderableToolbarItem("auto_clicker", Icons.Default.Mouse, R.string.browser_button_next),
+            ReorderableToolbarItem("multi_download", Icons.Default.CloudDownload, R.string.browser_button_batch),
+            ReorderableToolbarItem("reload", Icons.Default.Refresh, R.string.browser_button_reload),
+            ReorderableToolbarItem("forward", Icons.AutoMirrored.Filled.NavigateNext, R.string.browser_button_forward),
+            ReorderableToolbarItem("back", Icons.AutoMirrored.Filled.NavigateBefore, R.string.browser_button_back),
+            ReorderableToolbarItem("save", Icons.Default.Save, R.string.browser_button_save),
+            ReorderableToolbarItem("extensions", Icons.Default.Extension, R.string.browser_button_extensions),
+            ReorderableToolbarItem("inspect_clickables", Icons.Default.FindInPage, R.string.browser_button_inspect),
+            ReorderableToolbarItem("downloads", Icons.Default.CloudDownload, R.string.browser_button_downloads)
         )
     }
 
@@ -124,6 +129,7 @@ fun BrowserReorderButtonsScreen(
         customButtons.map {
             ReorderableToolbarItem(
                 id = it.id,
+                titleRes = builtInScriptButtonTitle(it),
                 title = it.title,
                 icon = resolveToolbarIcon(it.icon),
                 isCustom = true
@@ -178,13 +184,13 @@ fun BrowserReorderButtonsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Reorder Buttons",
+                        stringResource(R.string.browser_menu_reorder),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
@@ -207,7 +213,7 @@ fun BrowserReorderButtonsScreen(
                     ) {
                         Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Reset")
+                        Text(stringResource(R.string.common_reset))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -232,13 +238,13 @@ fun BrowserReorderButtonsScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = "Right-to-Left Display Order",
+                            text = stringResource(R.string.reorder_title),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "The first 8 buttons are visible in the navigation bar, displayed from right to left (#1 is rightmost, immediately next to the 3-dot overflow menu). Buttons #9 and beyond are placed inside the 3-dot menu.",
+                            text = stringResource(R.string.reorder_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -249,7 +255,7 @@ fun BrowserReorderButtonsScreen(
 
             item {
                 Text(
-                    text = "VISIBLE IN NAV BAR (UP TO 8, RIGHT-TO-LEFT)",
+                    text = stringResource(R.string.reorder_visible),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -264,9 +270,9 @@ fun BrowserReorderButtonsScreen(
             itemsIndexed(navBarItems) { index, item ->
                 val position = index + 1
                 val positionLabel = when (position) {
-                    1 -> "#1 (Rightmost • Next to 3-dot)"
-                    8 -> "#8 (Leftmost in Nav Bar)"
-                    else -> "#$position in Nav Bar"
+                    1 -> stringResource(R.string.reorder_position_first)
+                    8 -> stringResource(R.string.reorder_position_last)
+                    else -> stringResource(R.string.reorder_position, position)
                 }
 
                 ToolbarReorderRow(
@@ -301,7 +307,7 @@ fun BrowserReorderButtonsScreen(
                 item {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "OVERFLOW MENU (POSITIONS 9+)",
+                        text = stringResource(R.string.reorder_overflow),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -315,7 +321,7 @@ fun BrowserReorderButtonsScreen(
                     val position = actualIndex + 1
                     ToolbarReorderRow(
                         item = item,
-                        positionLabel = "#$position • In 3-dot Menu",
+                        positionLabel = stringResource(R.string.reorder_position_menu, position),
                         isFirst = actualIndex == 0,
                         isLast = actualIndex == orderedList.size - 1,
                         isOverflow = true,
@@ -402,7 +408,7 @@ private fun ToolbarReorderRow(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.title,
+                    text = item.titleRes?.let { stringResource(it) } ?: item.title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Text(
@@ -421,7 +427,7 @@ private fun ToolbarReorderRow(
                 ) {
                     Icon(
                         Icons.Default.ArrowUpward,
-                        contentDescription = "Move Up",
+                        contentDescription = stringResource(R.string.reorder_up),
                         tint = if (!isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(18.dp)
                     )
@@ -434,7 +440,7 @@ private fun ToolbarReorderRow(
                 ) {
                     Icon(
                         Icons.Default.ArrowDownward,
-                        contentDescription = "Move Down",
+                        contentDescription = stringResource(R.string.reorder_down),
                         tint = if (!isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(18.dp)
                     )

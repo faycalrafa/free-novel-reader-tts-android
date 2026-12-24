@@ -14,22 +14,26 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.novelarrow.reader.R
 import com.novelarrow.reader.data.userscript.UserscriptEntity
 import com.novelarrow.reader.theme.appSwitchColors
 import com.novelarrow.reader.theme.dialogHairline
 import com.novelarrow.reader.theme.hairlineBorder
+import com.novelarrow.reader.theme.ltr
 import com.novelarrow.reader.theme.panelEdge
 import java.io.File
 
@@ -78,7 +82,7 @@ fun UserscriptManagerDialog(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Userscript Manager",
+                                stringResource(R.string.scripts_manager),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 17.sp
@@ -106,7 +110,7 @@ fun UserscriptManagerDialog(
                             ) {
                                 Icon(
                                     Icons.Default.Refresh,
-                                    contentDescription = "Sync from Downloads",
+                                    contentDescription = stringResource(R.string.scripts_sync),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -118,7 +122,7 @@ fun UserscriptManagerDialog(
                             ) {
                                 Icon(
                                     Icons.Default.Add,
-                                    contentDescription = "Create New Script",
+                                    contentDescription = stringResource(R.string.scripts_create),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -132,7 +136,7 @@ fun UserscriptManagerDialog(
                             ) {
                                 Icon(
                                     Icons.Default.Close,
-                                    contentDescription = "Close",
+                                    contentDescription = stringResource(R.string.common_close),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -160,7 +164,7 @@ fun UserscriptManagerDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Storage: Downloads/BookReader_Scripts/*.user.js",
+                            text = stringResource(R.string.scripts_storage, "Downloads/BookReader_Scripts/*.user.js"),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -181,11 +185,11 @@ fun UserscriptManagerDialog(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                "No Userscripts Found",
+                                stringResource(R.string.scripts_empty),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
-                                "Tap '+' above to create a new userscript, or place .user.js files into your phone's Downloads/BookReader_Scripts folder.",
+                                stringResource(R.string.scripts_empty_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -197,7 +201,7 @@ fun UserscriptManagerDialog(
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Create Userscript")
+                                Text(stringResource(R.string.scripts_create))
                             }
                         }
                     }
@@ -244,7 +248,7 @@ fun UserscriptManagerDialog(
                                                     style = MaterialTheme.typography.titleSmall.copy(
                                                         fontWeight = FontWeight.SemiBold,
                                                         fontSize = 15.sp
-                                                    ),
+                                                    ).ltr(),
                                                     maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -253,7 +257,7 @@ fun UserscriptManagerDialog(
                                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                                 ) {
                                                     Text(
-                                                        text = "v${script.version}",
+                                                        text = stringResource(R.string.reader_version, script.version),
                                                         style = MaterialTheme.typography.labelSmall.copy(
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.SemiBold,
@@ -293,7 +297,7 @@ fun UserscriptManagerDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Matches: ${script.matchPatterns.joinToString(", ")}",
+                                            text = stringResource(R.string.scripts_matches, script.matchPatterns.joinToString(", ")),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontSize = 10.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
@@ -307,7 +311,7 @@ fun UserscriptManagerDialog(
                                     // File path on disk
                                     val fileName = File(script.filePath).name
                                     Text(
-                                        text = "File: $fileName",
+                                        text = stringResource(R.string.scripts_file, fileName),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
@@ -334,7 +338,7 @@ fun UserscriptManagerDialog(
                                         ) {
                                             Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Edit Code", fontSize = 12.sp)
+                                            Text(stringResource(R.string.scripts_edit), fontSize = 12.sp)
                                         }
 
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -349,7 +353,7 @@ fun UserscriptManagerDialog(
                                         ) {
                                             Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Rename", fontSize = 12.sp)
+                                            Text(stringResource(R.string.common_rename), fontSize = 12.sp)
                                         }
 
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -362,7 +366,7 @@ fun UserscriptManagerDialog(
                                         ) {
                                             Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Delete", fontSize = 12.sp)
+                                            Text(stringResource(R.string.common_delete), fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -380,13 +384,13 @@ fun UserscriptManagerDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { scriptToDelete = null },
             title = {
-                Text("Delete Userscript?", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.scripts_delete_title), fontWeight = FontWeight.SemiBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Are you sure you want to delete '${script.name}'?")
+                    Text(stringResource(R.string.scripts_delete_question, script.name))
                     Text(
-                        "This will remove the script and delete the physical file from your Downloads folder:\n${script.filePath}",
+                        stringResource(R.string.scripts_delete_note, script.filePath),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -401,12 +405,12 @@ fun UserscriptManagerDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete Permanently")
+                    Text(stringResource(R.string.scripts_delete_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { scriptToDelete = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -418,17 +422,18 @@ fun UserscriptManagerDialog(
             modifier = Modifier.dialogHairline(),
             onDismissRequest = { scriptToRename = null },
             title = {
-                Text("Rename Userscript", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.scripts_rename), fontWeight = FontWeight.SemiBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Enter a new name for '${script.name}':", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.scripts_rename_note, script.name), style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = renameText,
                         onValueChange = { renameText = it },
+                        textStyle = LocalTextStyle.current.ltr(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Script Name") }
+                        placeholder = { Text(stringResource(R.string.scripts_name)) }
                     )
                 }
             },
@@ -444,12 +449,12 @@ fun UserscriptManagerDialog(
                     },
                     enabled = renameText.isNotBlank()
                 ) {
-                    Text("Rename")
+                    Text(stringResource(R.string.common_rename))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { scriptToRename = null }, shape = MaterialTheme.shapes.small) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

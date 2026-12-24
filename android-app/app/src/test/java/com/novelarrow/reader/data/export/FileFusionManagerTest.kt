@@ -63,6 +63,11 @@ class FileFusionManagerTest {
     }
 
     @Test
+    fun testSanitizeArabicFilename() {
+        assertEquals("رواية_ الجزء ٢", FileFusionManager.sanitizeFilename("رواية/ الجزء ٢"))
+    }
+
+    @Test
     fun testEscapeHtml() {
         val escaped = FileFusionManager.escapeHtml("AT&T <The Beginning> \"Volume 1\" & 'Part 2'")
         assertEquals("AT&amp;T &lt;The Beginning&gt; &quot;Volume 1&quot; &amp; &#39;Part 2&#39;", escaped)

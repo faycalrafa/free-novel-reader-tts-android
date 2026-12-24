@@ -3,6 +3,7 @@ package com.novelarrow.phonon.engine
 import android.content.Context
 import android.system.Os
 import android.util.Log
+import com.novelarrow.phonon.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,7 +59,8 @@ object PhononEngine {
             } catch (t: Throwable) {
                 // Also a missing native library or too little memory, which are Errors.
                 Log.w(TAG, "Cannot load the voice model", t)
-                mutableState.value = EngineState.Failed(t.message ?: "The voices could not be loaded.")
+                val message = (t as? UserError)?.messageRes ?: R.string.voices_load_failed
+                mutableState.value = EngineState.Failed(AppLanguage.context(app).getString(message))
             } finally {
                 done.countDown()
             }

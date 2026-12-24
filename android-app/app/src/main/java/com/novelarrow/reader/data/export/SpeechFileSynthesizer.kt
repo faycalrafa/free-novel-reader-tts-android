@@ -7,6 +7,7 @@ import android.speech.tts.UtteranceProgressListener
 import com.novelarrow.reader.data.model.Chapter
 import com.novelarrow.reader.data.model.ReaderSettings
 import com.novelarrow.reader.data.parser.ChapterParser
+import com.novelarrow.reader.data.parser.SentenceSplitter
 import com.novelarrow.reader.data.repository.LibraryRepository
 import com.novelarrow.reader.util.AppLogger
 import kotlinx.coroutines.CompletableDeferred
@@ -146,9 +147,16 @@ internal object SpeechFileSynthesizer {
 
             val window = remaining.substring(0, MAX_TTS_CHUNK_LENGTH)
             // Try to split at sentence delimiters or punctuation
-            val breakIdx = window.lastIndexOfAny(charArrayOf('.', '!', '?', '\n', '。', '！', '？', ';', '；'))
+            val ends = SentenceSplitter.sentenceEnds(window) + "\n;；"
+            // A dot before a digit belongs to a number.
+            val breakIdx = window.indices.lastOrNull {
+                window[it] in ends && !(window[it] == '.' && remaining.getOrNull(it + 1)?.isDigit() == true)
+            } ?: -1
+            val clause = window.lastIndexOfAny(SentenceSplitter.CLAUSE_BREAKS.toCharArray())
             val splitAt = if (breakIdx > MAX_TTS_CHUNK_LENGTH / 2) {
                 breakIdx + 1
+            } else if (clause > MAX_TTS_CHUNK_LENGTH / 2) {
+                clause + 1
             } else {
                 val spaceIdx = window.lastIndexOf(' ')
                 if (spaceIdx > MAX_TTS_CHUNK_LENGTH / 2) spaceIdx + 1 else MAX_TTS_CHUNK_LENGTH
